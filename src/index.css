@@ -1,0 +1,8 @@
+/* Tailwind v4 — replaces the old @tailwind directives */
+@import "tailwindcss";
+
+/* Flowbite plugin — adds Flowbite's utility classes to Tailwind */
+@plugin "flowbite/plugin";
+
+/* Tell Tailwind to scan Flowbite's own component files for class names */
+@source "../node_modules/flowbite-react/dist";
