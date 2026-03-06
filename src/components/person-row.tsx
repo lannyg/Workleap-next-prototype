@@ -4,6 +4,7 @@ import Image from "next/image";
 import { ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { WorkprintNote } from "@/components/workprint-note";
+import { AskAboutThis } from "@/components/ask-about-this";
 import type { TeamMember } from "@/data/team";
 import type { Signal } from "@/data/signals";
 import { cn } from "@/lib/utils";
@@ -21,7 +22,6 @@ interface PersonRowProps {
   signals: Signal[];
   isExpanded: boolean;
   onToggle: () => void;
-  isLast: boolean;
 }
 
 export function PersonRow({
@@ -29,28 +29,15 @@ export function PersonRow({
   signals,
   isExpanded,
   onToggle,
-  isLast,
 }: PersonRowProps) {
-  const isAlert = member.currentStatus === "alert";
   const isQuiet = member.currentStatus === "quiet";
 
   return (
-    <div
-      className={cn(
-        !isLast && "border-b border-border",
-        isAlert && "border-l-2 border-l-signal-coral bg-signal-coral/[0.03]",
-        !isAlert && "border-l-2 border-l-transparent"
-      )}
-    >
+    <div className="rounded-xl border border-border bg-card overflow-hidden">
       {/* Collapsed row */}
       <button
         onClick={onToggle}
-        className={cn(
-          "flex w-full items-center gap-4 px-5 py-4 text-left transition-colors",
-          isAlert
-            ? "hover:bg-signal-coral/[0.06]"
-            : "hover:bg-secondary/40"
-        )}
+        className="flex w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-secondary/40"
       >
         {/* Avatar */}
         <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full">
@@ -70,7 +57,7 @@ export function PersonRow({
               {member.name}
             </span>
             <span className="text-xs text-muted-foreground truncate hidden sm:inline">
-              {member.role} &middot; {member.tenure}
+              {member.role}
             </span>
           </div>
           <p
@@ -88,7 +75,7 @@ export function PersonRow({
                   key={tag}
                   className={cn(
                     "inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium",
-                    isAlert
+                    member.currentStatus === "alert"
                       ? "bg-signal-coral/10 text-signal-coral"
                       : isQuiet
                         ? "bg-signal-green/10 text-signal-green"
@@ -105,7 +92,7 @@ export function PersonRow({
         {/* Chevron */}
         <ChevronRight
           className={cn(
-            "h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200",
+            "h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
             isExpanded && "rotate-90"
           )}
         />
@@ -113,7 +100,7 @@ export function PersonRow({
 
       {/* Expanded content */}
       <div
-        className="grid transition-[grid-template-rows] duration-200 ease-out"
+        className="grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
         style={{ gridTemplateRows: isExpanded ? "1fr" : "0fr" }}
       >
         <div className="overflow-hidden">
@@ -198,6 +185,8 @@ function SignalDetail({ signal }: { signal: Signal }) {
       </ul>
 
       <WorkprintNote note={signal.workprintNote} />
+
+      <AskAboutThis signal={signal} />
 
       <div className="flex items-center justify-between gap-3 rounded-lg bg-secondary/50 px-3.5 py-2.5">
         <p className="text-[12px] text-foreground/70">

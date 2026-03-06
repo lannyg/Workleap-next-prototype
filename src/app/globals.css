@@ -133,3 +133,28 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Entrance animations */
+@keyframes slide-up-fade {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@utility animate-entrance {
+  animation: slide-up-fade 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Background atmosphere */
+.bg-atmosphere {
+  background-image: linear-gradient(180deg, rgba(37, 69, 255, 0.06) 0%, transparent 50%);
+}
+
+.dark .bg-atmosphere {
+  background-image: linear-gradient(180deg, rgba(77, 107, 255, 0.10) 0%, transparent 50%);
+}

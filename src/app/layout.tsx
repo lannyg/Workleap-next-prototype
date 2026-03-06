@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import { Sidebar } from "@/components/sidebar";
+import { CommandBarProvider } from "@/components/command-bar-context";
+import { CommandBar } from "@/components/command-bar";
 import "./globals.css";
 
 const inter = Inter({
@@ -23,10 +25,17 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <body className={`${inter.variable} antialiased font-sans`}>
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-          <div className="flex h-screen overflow-hidden">
-            <Sidebar />
-            <main className="flex-1 overflow-y-auto">{children}</main>
-          </div>
+          <CommandBarProvider>
+            <div className="flex h-screen overflow-hidden">
+              <Sidebar />
+              <main className="relative flex-1 overflow-hidden bg-atmosphere">
+                <div className="h-full overflow-y-auto">
+                  {children}
+                </div>
+                <CommandBar />
+              </main>
+            </div>
+          </CommandBarProvider>
         </ThemeProvider>
       </body>
     </html>

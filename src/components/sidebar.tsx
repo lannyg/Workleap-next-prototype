@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Image from "next/image";
@@ -35,14 +36,23 @@ const themeOptions = [
 export function Sidebar() {
   const pathname = usePathname();
   const { theme, setTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   return (
     <aside className="flex h-screen w-[240px] flex-col border-r border-border bg-sidebar">
       {/* Logo */}
       <div className="flex items-center gap-2.5 px-5 pt-6 pb-2">
-        <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-signal-purple">
-          <span className="text-xs font-bold text-white">W</span>
-        </div>
+        <Image
+          src={mounted && theme === "dark" ? "/workleap-dark.svg" : "/workleap-light.svg"}
+          alt="Workleap"
+          width={28}
+          height={28}
+          className="rounded-lg"
+        />
         <span className="text-[15px] font-semibold tracking-tight text-foreground">
           Workleap
         </span>
@@ -86,7 +96,7 @@ export function Sidebar() {
             onClick={() => setTheme(opt.value)}
             className={cn(
               "flex flex-1 items-center justify-center rounded-md py-1.5 transition-colors",
-              theme === opt.value
+              mounted && theme === opt.value
                 ? "bg-background text-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground"
             )}

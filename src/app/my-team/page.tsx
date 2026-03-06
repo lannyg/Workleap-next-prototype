@@ -7,7 +7,7 @@ export default function MyTeamPage() {
   return (
     <div className="mx-auto max-w-4xl px-8 py-10">
       {/* Page header */}
-      <header className="mb-8">
+      <header className="mb-8 animate-entrance">
         <h1 className="text-2xl font-semibold tracking-tight text-foreground">
           Good morning, Sarah
         </h1>
@@ -22,10 +22,12 @@ export default function MyTeamPage() {
       {/* People-first triage */}
       <TeamTriageList />
 
-      <Separator className="my-8 bg-border" />
+      <div className="animate-entrance" style={{ animationDelay: "600ms" }}>
+        <Separator className="my-8 bg-border" />
 
-      {/* Handled for you */}
-      <HandledSection items={handledItems} />
+        {/* Handled for you */}
+        <HandledSection items={handledItems} />
+      </div>
     </div>
   );
 }
