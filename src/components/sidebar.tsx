@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Image from "next/image";
+import { useTheme } from "next-themes";
 import {
   Users,
   BarChart3,
@@ -10,6 +11,9 @@ import {
   DollarSign,
   Settings,
   Clock,
+  Sun,
+  Moon,
+  Monitor,
 } from "lucide-react";
 import { manager } from "@/data/team";
 import { cn } from "@/lib/utils";
@@ -22,8 +26,15 @@ const navItems = [
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
+const themeOptions = [
+  { value: "light", icon: Sun },
+  { value: "system", icon: Monitor },
+  { value: "dark", icon: Moon },
+] as const;
+
 export function Sidebar() {
   const pathname = usePathname();
+  const { theme, setTheme } = useTheme();
 
   return (
     <aside className="flex h-screen w-[240px] flex-col border-r border-border bg-sidebar">
@@ -65,6 +76,24 @@ export function Sidebar() {
         <span className="text-xs text-muted-foreground">
           Updated this morning at 6:00am
         </span>
+      </div>
+
+      {/* Theme toggle */}
+      <div className="mx-3 mb-3 flex items-center rounded-lg bg-secondary/50 p-1">
+        {themeOptions.map((opt) => (
+          <button
+            key={opt.value}
+            onClick={() => setTheme(opt.value)}
+            className={cn(
+              "flex flex-1 items-center justify-center rounded-md py-1.5 transition-colors",
+              theme === opt.value
+                ? "bg-background text-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <opt.icon className="h-3.5 w-3.5" />
+          </button>
+        ))}
       </div>
 
       {/* Manager profile */}

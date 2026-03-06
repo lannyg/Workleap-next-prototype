@@ -81,6 +81,25 @@ export function PersonRow({
           >
             {member.statusSummary}
           </p>
+          {member.signalTags && member.signalTags.length > 0 && (
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {member.signalTags.map((tag) => (
+                <span
+                  key={tag}
+                  className={cn(
+                    "inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium",
+                    isAlert
+                      ? "bg-signal-coral/10 text-signal-coral"
+                      : isQuiet
+                        ? "bg-signal-green/10 text-signal-green"
+                        : "bg-signal-amber/10 text-signal-amber"
+                  )}
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Chevron */}

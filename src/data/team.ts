@@ -14,6 +14,7 @@ export interface TeamMember {
   };
   currentStatus: "alert" | "watch" | "quiet";
   statusSummary: string;
+  signalTags?: string[];
 }
 
 export const manager = {
@@ -41,6 +42,7 @@ export const team: TeamMember[] = [
     currentStatus: "alert",
     statusSummary:
       "Jordan may be overwhelmed and pulling back — three patterns that have never shifted together all broke at once.",
+    signalTags: ["High meeting load", "Goal at risk", "Missed 1:1s"],
   },
   {
     id: "marcus-rivera",
@@ -57,6 +59,7 @@ export const team: TeamMember[] = [
     currentStatus: "watch",
     statusSummary:
       "A key working relationship may have stalled — Marcus and Priya's daily collaboration went silent.",
+    signalTags: ["Collaboration gap", "Silent 9 days"],
   },
   {
     id: "priya-sharma",
@@ -73,6 +76,7 @@ export const team: TeamMember[] = [
     currentStatus: "watch",
     statusSummary:
       "Priya went unusually quiet — historically this means something is off.",
+    signalTags: ["Slack quiet", "Collaboration gap"],
   },
   {
     id: "alex-park",
@@ -88,6 +92,7 @@ export const team: TeamMember[] = [
     currentStatus: "watch",
     statusSummary:
       "You made a commitment to Alex that you haven't followed through on yet — the window is closing.",
+    signalTags: ["Overdue feedback", "Presenting soon"],
   },
   {
     id: "nina-torres",
@@ -103,5 +108,6 @@ export const team: TeamMember[] = [
     currentStatus: "quiet",
     statusSummary:
       "Everything looks good. Just shipped a significant milestone.",
+    signalTags: ["Milestone shipped"],
   },
 ];
