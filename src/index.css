@@ -1,54 +1,117 @@
 /* Tailwind v4 — replaces the old @tailwind directives */
 @import "tailwindcss";
 
-/* ShadCN/UI — CSS custom properties for theming
-   These are consumed by Tailwind via @theme inline below.
-   Edit the values here to retheme the entire app. */
+/* ─── Workleap brand design system ──────────────────────────────────────────
+   Primary: Leapin' blue #2545FF, Boardroom navy #0C1754, Onboarding orange
+   #FF5B22, Workin' ivory #F0E9E1, Restin' ivory #F9F8F6, Feedback yellow
+   #FFC13A. Secondary: Lilac #B4ABFF, PTO blue #A0F4FF, Screen green #CCFF42,
+   Wednesday pink #FF9FCA.
+   ────────────────────────────────────────────────────────────────────────── */
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    /* Surfaces — warm ivory family */
+    --background: 40 20% 97%;        /* #F9F8F6 Restin' ivory */
+    --foreground: 231 75% 19%;       /* #0C1754 Boardroom navy */
+    --card: 0 0% 100%;               /* #FFFFFF Wifi white */
+    --card-foreground: 231 75% 19%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 222.2 47.4% 11.2%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 222.2 84% 4.9%;
-    --radius: 0.5rem;
+    --popover-foreground: 231 75% 19%;
+
+    /* Interactive — Leapin' blue */
+    --primary: 231 100% 57%;         /* #2545FF */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 32 33% 91%;         /* #F0E9E1 Workin' ivory */
+    --secondary-foreground: 231 75% 19%;
+
+    /* Muted / subdued */
+    --muted: 32 33% 91%;             /* Workin' ivory */
+    --muted-foreground: 231 20% 48%;
+
+    /* Accent — Leapin' blue */
+    --accent: 231 100% 57%;
+    --accent-foreground: 0 0% 100%;
+
+    /* Destructive — Onboarding orange */
+    --destructive: 15 100% 57%;      /* #FF5B22 */
+    --destructive-foreground: 0 0% 100%;
+
+    /* Chrome — derived from Workin' ivory */
+    --border: 32 20% 87%;
+    --input: 32 20% 87%;
+    --ring: 231 100% 57%;            /* Blue focus ring */
+    --radius: 0.75rem;
+
+    /* Status signals — brand-derived */
+    --healthy: 76 60% 34%;           /* Screen green, darkened for text */
+    --healthy-bg: 76 60% 94%;
+    --watch: 41 80% 42%;             /* Feedback yellow, darkened for text */
+    --watch-bg: 41 100% 94%;
+    --risk: 15 100% 50%;             /* Onboarding orange */
+    --risk-bg: 15 100% 96%;
+
+    /* AI tile — Boardroom navy bg */
+    --ai-tile: 231 75% 19%;          /* #0C1754 */
+    --ai-tile-foreground: 40 20% 97%;/* Restin' ivory text */
+    --ai-tile-muted: 231 40% 62%;
+
+    /* Sidebar */
+    --sidebar: 0 0% 100%;
+    --sidebar-foreground: 231 75% 19%;
+    --sidebar-border: 32 20% 90%;
+    --sidebar-muted: 32 33% 91%;
   }
 
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 212.7 26.8% 83.9%;
+    /* Surfaces — deep navy family */
+    --background: 231 60% 6%;
+    --foreground: 32 33% 91%;        /* Workin' ivory */
+    --card: 231 50% 10%;
+    --card-foreground: 32 33% 91%;
+    --popover: 231 50% 10%;
+    --popover-foreground: 32 33% 91%;
+
+    /* Interactive */
+    --primary: 231 100% 68%;         /* Leapin' blue, lifted */
+    --primary-foreground: 231 75% 10%;
+    --secondary: 231 30% 15%;
+    --secondary-foreground: 32 33% 91%;
+
+    /* Muted */
+    --muted: 231 30% 15%;
+    --muted-foreground: 231 15% 52%;
+
+    /* Accent */
+    --accent: 231 100% 68%;
+    --accent-foreground: 231 75% 10%;
+
+    /* Destructive */
+    --destructive: 15 90% 55%;
+    --destructive-foreground: 0 0% 100%;
+
+    /* Chrome */
+    --border: 231 25% 17%;
+    --input: 231 25% 17%;
+    --ring: 231 100% 68%;
+
+    /* Status signals — lifted for dark */
+    --healthy: 76 55% 50%;
+    --healthy-bg: 76 30% 13%;
+    --watch: 41 80% 55%;
+    --watch-bg: 41 35% 13%;
+    --risk: 15 90% 60%;
+    --risk-bg: 15 35% 13%;
+
+    /* AI tile — light periwinkle bg */
+    --ai-tile: 246 80% 82%;          /* Lilac-tinted #B4ABFF range */
+    --ai-tile-foreground: 231 75% 12%;
+    --ai-tile-muted: 246 30% 38%;
+
+    /* Sidebar */
+    --sidebar: 231 60% 5%;
+    --sidebar-foreground: 32 33% 91%;
+    --sidebar-border: 231 25% 15%;
+    --sidebar-muted: 231 30% 12%;
   }
 }
 
@@ -59,10 +122,15 @@
   body {
     background-color: hsl(var(--background));
     color: hsl(var(--foreground));
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    letter-spacing: -0.011em;
   }
 }
 
-/* Map ShadCN CSS variables to Tailwind v4 theme tokens */
+/* Map CSS variables to Tailwind v4 theme tokens */
 @theme inline {
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
@@ -84,4 +152,28 @@
   --color-input: hsl(var(--input));
   --color-ring: hsl(var(--ring));
   --radius: var(--radius);
+
+  --color-healthy: hsl(var(--healthy));
+  --color-healthy-bg: hsl(var(--healthy-bg));
+  --color-watch: hsl(var(--watch));
+  --color-watch-bg: hsl(var(--watch-bg));
+  --color-risk: hsl(var(--risk));
+  --color-risk-bg: hsl(var(--risk-bg));
+
+  --color-sidebar: hsl(var(--sidebar));
+  --color-sidebar-foreground: hsl(var(--sidebar-foreground));
+  --color-sidebar-border: hsl(var(--sidebar-border));
+  --color-sidebar-muted: hsl(var(--sidebar-muted));
+
+  --color-ai-tile: hsl(var(--ai-tile));
+  --color-ai-tile-foreground: hsl(var(--ai-tile-foreground));
+  --color-ai-tile-muted: hsl(var(--ai-tile-muted));
+
+  --font-editorial: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --font-editorial-wide: 'Lora', Georgia, 'Times New Roman', serif;
+}
+
+/* Smooth theme transitions */
+body, .theme-transition, .theme-transition * {
+  transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
 }

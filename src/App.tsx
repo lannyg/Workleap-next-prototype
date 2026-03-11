@@ -16,20 +16,40 @@ const mono  = "'SF Mono', 'Fira Code', Menlo, monospace";
 const serif = "Georgia, 'Times New Roman', serif";
 const sans  = "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
 
-const token = {
-  ink:         "#111827",   // near-black
-  rule:        "#e2dbd3",   // warm light border
-  bg:          "#f4f0ea",   // warm off-white page
-  white:       "#ffffff",
-  muted:       "#9ca3af",   // secondary text
-  faint:       "#ede8e0",   // tinted surface
-  slackPurple: "#4a154b",   // Slack/Workleap brand purple
-  slackDark:   "#3f0e40",   // Slack sidebar background
-  green:       "#166534",
-  greenBg:     "#f0fdf4",
-  amber:       "#92400e",
-  amberBg:     "#fffbeb",
+// Reactive tokens — read from CSS custom properties so they respond to .dark class
+const getToken = () => {
+  const isDark = typeof document !== "undefined" && document.documentElement.classList.contains("dark");
+  return isDark ? {
+    ink:         "#e5e7eb",
+    rule:        "#2d3748",
+    bg:          "#0f172a",
+    white:       "#1a2332",
+    muted:       "#6b7280",
+    faint:       "#1e293b",
+    slackPurple: "#7c3aed",
+    slackDark:   "#1e1b2e",
+    green:       "#22c55e",
+    greenBg:     "#0f2918",
+    amber:       "#f59e0b",
+    amberBg:     "#292211",
+  } : {
+    ink:         "#111827",
+    rule:        "#e2dbd3",
+    bg:          "#f4f0ea",
+    white:       "#ffffff",
+    muted:       "#9ca3af",
+    faint:       "#ede8e0",
+    slackPurple: "#4a154b",
+    slackDark:   "#3f0e40",
+    green:       "#166534",
+    greenBg:     "#f0fdf4",
+    amber:       "#92400e",
+    amberBg:     "#fffbeb",
+  };
 };
+
+// Default for module-level usage
+let token = getToken();
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Icons
@@ -2163,6 +2183,10 @@ export default function App() {
   const [persona, setPersona]   = useState<"manager" | "ic">(initialPersona);
   const [step, setStep]         = useState(initialStep);
 
+  // Refresh token colors when theme class changes
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  token = getToken();
+
   const maxStep = persona === "manager" ? 4 : 3;
 
   const switchPersona = (p: "manager" | "ic") => {
@@ -2184,8 +2208,10 @@ export default function App() {
 
   // ── Meeting Flow ──
   return (
-    <div style={{
-      background: "linear-gradient(145deg, #e8e3db 0%, #ddd8cf 100%)",
+    <div className="theme-transition" style={{
+      background: document.documentElement.classList.contains("dark")
+        ? "linear-gradient(145deg, #0f172a 0%, #1a2332 100%)"
+        : "linear-gradient(145deg, #e8e3db 0%, #ddd8cf 100%)",
       minHeight: "100vh",
       padding: "32px 24px 80px",
       fontFamily: sans,
