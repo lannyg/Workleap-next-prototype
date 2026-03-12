@@ -2850,125 +2850,130 @@ const DougPostMeeting = () => {
 // IC FLOW- DOUG'S PERSPECTIVE
 // ─────────────────────────────────────────────────────────────────────────────
 
-// IC STEP: Doug surfaces talking points
-const TalkingPointSuggestion = ({ text, onAdd, added }: { text: string; onAdd: () => void; added: boolean }) => (
- <div style={{ display: "flex", gap: 10, alignItems: "center", padding: "10px 0", borderBottom: `1px solid ${token.rule}` }}>
-  <div style={{ flex: 1, fontFamily: sans, fontSize: 13, color: added ? token.muted : token.ink, lineHeight: 1.4 }}>
-   {text}
-  </div>
-  <button
-   onClick={onAdd}
-   disabled={added}
-   style={{
-    all: "unset", cursor: added ? "default" : "pointer",
-    fontFamily: mono, fontSize: 8, letterSpacing: "0.12em", textTransform: "uppercase",
-    padding: "5px 10px", borderRadius: 3,
-    border: `1px solid ${added ? token.rule : token.ink}`,
-    color: added ? token.muted : token.ink,
-    flexShrink: 0,
-   }}
-  >
-   {added ? "Added" : "+ Add"}
-  </button>
- </div>
-);
-
-const AgendaContribution = ({ text, shared, onToggleShare }: { text: string; shared: boolean; onToggleShare: () => void }) => (
- <div style={{ display: "flex", gap: 10, alignItems: "flex-start", padding: "10px 0", borderBottom: `1px solid ${token.rule}` }}>
-  <span style={{ color: token.rule, fontSize: 16, lineHeight: 1, flexShrink: 0, marginTop: 2 }}>·</span>
-  <div style={{ flex: 1 }}>
-   <div style={{ fontFamily: sans, fontSize: 12.5, color: token.ink, lineHeight: 1.4, marginBottom: 5 }}>{text}</div>
-   <button
-    onClick={onToggleShare}
-    style={{ all: "unset", cursor: "pointer", fontFamily: mono, fontSize: 8, letterSpacing: "0.1em", textTransform: "uppercase", color: shared ? token.green : token.muted }}
-   >
-    {shared ? "✓ Sharing with Connie" : "Keep private- tap to share"}
-   </button>
-  </div>
- </div>
-);
-
+// IC STEP: Doug surfaces talking points (styled to match Connie's AgendaModal)
 const DStep2Surface = ({ onAdvance }: { onAdvance: () => void }) => {
+ const monoFont: React.CSSProperties = { fontFamily: "'SF Mono', 'Fira Code', Menlo, Consolas, monospace" };
  const [added, setAdded] = useState([false, false, false]);
  const add = (i: number) => setAdded(a => a.map((v, j) => j === i ? true : v));
  const [shared, setShared] = useState([true, false, false]);
  const toggleShare = (i: number) => setShared(s => s.map((v, j) => j === i ? !v : v));
 
  const suggestions = [
-  "Follow up on the career path conversation from December",
-  "I've been feeling like my work hasn't been getting noticed lately",
-  "I'd like some clarity on where I stand and what's next for me",
+  { text: "Follow up on the career path conversation from December", context: "You raised your career path in your Dec 3 1:1. No follow-up was documented. This might still be unresolved for you." },
+  { text: "I've been feeling like my work hasn't been getting noticed lately", context: "No recognition sent or received in 6 weeks. You're not alone - recognition is lighter across the team right now." },
+  { text: "I'd like some clarity on where I stand and what's next for me", context: "Your last career check-in was in December. Getting alignment now can help shape your next quarter." },
  ];
 
  const hasItems = suggestions.some((_, i) => added[i]);
 
  return (
-   <div className="max-w-full lg:max-w-[85%] xl:max-w-[70%] mx-auto">
-    <div style={{ border: `1px solid ${token.ink}`, background: token.white, padding: "24px 28px", borderRadius: 4 }}>
-     <div style={{ fontFamily: serif, fontSize: 20, fontWeight: 400, marginBottom: 4 }}>
-      What do you want to bring to this 1:1?
+  <div className="h-full bg-background">
+   <div className="h-full overflow-y-auto">
+    <div className="max-w-[680px] mx-auto px-6 py-12 pb-32">
+     {/* Header - matches Connie's AgendaModal */}
+     <div className="mb-8">
+      <p className="text-[10px] font-medium tracking-[0.2em] uppercase text-muted-foreground/50 mb-2" style={monoFont}>
+       Your 1:1 prep
+      </p>
+      <h1 className="text-[28px] font-semibold tracking-tight text-foreground" style={{ fontFamily: "var(--font-editorial-wide)" }}>
+       1:1 with Connie Chen
+      </h1>
+      <p className="text-[13px] text-muted-foreground mt-1">Tomorrow · 10:00 AM · 30 min</p>
      </div>
-     <div style={{ fontFamily: mono, fontSize: 9, color: token.muted, letterSpacing: "0.1em", marginBottom: 20 }}>
-      TOMORROW · CONNIE · 10:00AM
-     </div>
-     <Divider />
 
-     {/* Proactive "Workleap remembers" card */}
-     <div style={{ background: token.faint, border: `1px solid ${token.rule}`, borderLeft: `3px solid ${token.ink}`, padding: "12px 14px", marginBottom: 16, borderRadius: 3 }}>
-      <div style={{ fontFamily: mono, fontSize: 8, letterSpacing: "0.15em", textTransform: "uppercase", color: token.muted, marginBottom: 6 }}>
-       Workleap remembers
-      </div>
-      <p style={{ fontFamily: sans, fontSize: 13, lineHeight: 1.6, color: token.ink, margin: "0 0 10px" }}>
-       You raised your career path in your December 3rd 1:1. There's no record of a follow-up. This might still be unresolved for you.
+     {/* Context strip - Workleap remembers */}
+     <div className="p-4 rounded-xl bg-[hsl(var(--primary)/0.06)] border-l-[3px] border-primary mb-8">
+      <p className="text-[9px] font-semibold tracking-[0.18em] uppercase text-primary mb-1.5" style={monoFont}>Workleap remembers</p>
+      <p className="text-[12px] leading-relaxed text-foreground/80">
+       You raised your career path in your Dec 3 1:1. No follow-up was documented. This might still be unresolved for you.
       </p>
       <button
        onClick={() => add(0)}
        disabled={added[0]}
-       style={{ all: "unset", cursor: added[0] ? "default" : "pointer", fontFamily: sans, fontSize: 12, fontWeight: 600, color: added[0] ? token.muted : token.ink }}
+       className={`mt-2 text-[12px] font-semibold transition-colors ${added[0] ? "text-[#27ae60]" : "text-foreground hover:text-foreground/70"}`}
       >
-       {added[0] ? "✓ Added to your list" : "Add this to your agenda →"}
+       {added[0] ? "Added to your list" : "Add this to your agenda →"}
       </button>
      </div>
 
-     <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: "0.15em", textTransform: "uppercase", color: token.muted, marginBottom: 2 }}>
-      Other things that might be on your mind
-     </div>
-     <div style={{ marginBottom: 16 }}>
-      {suggestions.slice(1).map((s, i) => (
-       <TalkingPointSuggestion key={i} text={s} added={added[i + 1]} onAdd={() => add(i + 1)} />
-      ))}
+     {/* Suggestion cards */}
+     <p className="text-[10px] font-medium tracking-[0.12em] uppercase text-muted-foreground/50 mb-3" style={monoFont}>
+      Things that might be on your mind
+     </p>
+     <div className="space-y-3 mb-8">
+      {suggestions.slice(1).map((s, i) => {
+       const idx = i + 1;
+       const isAdded = added[idx];
+       return (
+        <div key={i} className="border border-border rounded-xl bg-card overflow-hidden transition-all duration-200">
+         <div className="p-5 flex items-start gap-4">
+          <div className="flex-1 min-w-0">
+           <p className={`text-[14px] font-medium transition-colors ${isAdded ? "text-muted-foreground" : "text-card-foreground"}`}>{s.text}</p>
+           <p className="text-[11px] leading-snug text-muted-foreground/60 mt-1.5">{s.context}</p>
+          </div>
+          <button
+           onClick={() => add(idx)}
+           disabled={isAdded}
+           className={`shrink-0 text-[9px] font-medium tracking-[0.1em] uppercase px-3 py-1.5 rounded-lg border transition-all ${
+            isAdded
+             ? "border-[#27ae60]/30 text-[#27ae60] bg-[#27ae6010]"
+             : "border-border text-foreground hover:bg-secondary cursor-pointer"
+           }`}
+           style={monoFont}
+          >
+           {isAdded ? "Added" : "+ Add"}
+          </button>
+         </div>
+        </div>
+       );
+      })}
      </div>
 
+     {/* Your agenda - assembled items */}
      {hasItems && (
-      <>
-       <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: "0.15em", textTransform: "uppercase", color: token.muted, marginBottom: 4, marginTop: 4 }}>
+      <div className="mb-8" style={{ animation: "fadeIn 0.2s ease-out" }}>
+       <p className="text-[10px] font-medium tracking-[0.12em] uppercase text-muted-foreground/50 mb-3" style={monoFont}>
         What you're bringing to this 1:1
-       </div>
-       <div style={{ marginBottom: 12 }}>
+       </p>
+       <div className="space-y-3">
         {suggestions.map((s, i) => added[i] ? (
-         <AgendaContribution key={i} text={s} shared={shared[i]} onToggleShare={() => toggleShare(i)} />
+         <div key={i} className="border border-border rounded-xl bg-card p-5 flex items-start gap-4">
+          <div className="w-7 h-7 rounded-full bg-secondary flex items-center justify-center text-[12px] font-semibold text-muted-foreground shrink-0">
+           {suggestions.filter((_, j) => j <= i && added[j]).length}
+          </div>
+          <div className="flex-1 min-w-0">
+           <p className="text-[14px] font-medium text-card-foreground">{s.text}</p>
+           <button
+            onClick={() => toggleShare(i)}
+            className={`mt-2 text-[9px] font-medium tracking-[0.1em] uppercase transition-colors ${shared[i] ? "text-[#27ae60]" : "text-muted-foreground/50 hover:text-muted-foreground"}`}
+            style={monoFont}
+           >
+            {shared[i] ? "Sharing with Connie" : "Private - tap to share"}
+           </button>
+          </div>
+         </div>
         ) : null)}
        </div>
-       <div style={{ fontFamily: mono, fontSize: 9, color: token.muted, letterSpacing: "0.08em", lineHeight: 1.65, marginBottom: 16 }}>
-        Items shared with Connie will appear in her agenda. Private items are just for you.
-       </div>
-      </>
+       <p className="text-[10px] text-muted-foreground/40 mt-3 leading-relaxed" style={monoFont}>
+        Shared items appear in Connie's agenda. Private items are just for you.
+       </p>
+      </div>
      )}
 
-     <Divider />
-     <button
-      onClick={onAdvance}
-      style={{
-       all: "unset", cursor: "pointer",
-       width: "100%", background: token.ink,
-       color: token.white, fontFamily: sans, fontSize: 13, fontWeight: 600,
-       padding: "13px 20px", textAlign: "center", borderRadius: 4, boxSizing: "border-box",
-      }}
-     >
-      {hasItems ? "I'm ready for this 1:1 →" : "Continue without adding items →"}
-     </button>
+     {/* Footer CTA - matches Connie's AgendaModal */}
+     <div className="mt-8 flex items-center justify-between">
+      <div />
+      <button
+       onClick={onAdvance}
+       className="px-6 py-3 rounded-xl text-[13px] font-semibold text-center transition-opacity hover:opacity-90"
+       style={{ background: "#111827", color: "#fff" }}
+      >
+       {hasItems ? "I'm ready for this 1:1 →" : "Continue without adding items →"}
+      </button>
+     </div>
     </div>
    </div>
+  </div>
  );
 };
 
