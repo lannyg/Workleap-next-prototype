@@ -1083,18 +1083,20 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
           </div>
          )}
 
-         {/* Story + Chart */}
-         <div className="grid grid-cols-[1fr_220px] gap-6 items-start">
-          <div className="space-y-3">
-           <p className="text-[12px] leading-relaxed text-ai-tile-foreground/60">{expandedNarrative.story}</p>
+         {/* Signals + Chart - 50/50 layout */}
+         <div className="grid grid-cols-2 gap-6 items-start">
+          <div className="space-y-2">
+           <p className={cn(monoLabel, "text-ai-tile-muted mb-1")} style={monoFont}>Converging signals</p>
+           {(signalBullets[expandedDeptData.name] || []).map((bullet: string, i: number) => (
+            <div key={i} className="flex items-baseline gap-2">
+             <span className="text-ai-tile-foreground/20 text-[10px] shrink-0">-</span>
+             <p className="text-[12px] leading-snug text-ai-tile-foreground/70">{bullet}</p>
+            </div>
+           ))}
           </div>
-          <div className="bg-ai-tile-foreground/[0.06] rounded-xl p-3"><MultiSignalChart dept={expandedDeptData} darkBg /></div>
-         </div>
-
-         {/* Pattern */}
-         <div>
-          <p className={cn(monoLabel, "text-ai-tile-muted mb-1.5")} style={monoFont}>Pattern</p>
-          <p className="text-[12px] leading-relaxed text-ai-tile-foreground/60">{expandedNarrative.correlations}</p>
+          <div className="bg-ai-tile-foreground/[0.06] rounded-xl p-3" style={{ animation: "chartGrow 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both" }}>
+           <MultiSignalChart dept={expandedDeptData} darkBg />
+          </div>
          </div>
 
          {/* Sources + Teams */}
