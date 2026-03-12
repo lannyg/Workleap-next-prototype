@@ -3231,62 +3231,84 @@ const DougHome = ({ onStartFlow }: { onStartFlow: () => void }) => {
  const [careerTrackerExpanded, setCareerTrackerExpanded] = useState(false);
 
  return (
-  <div className="max-w-full lg:max-w-[85%] xl:max-w-[70%] mx-auto">
+  <div className="max-w-full lg:max-w-[85%] xl:max-w-[70%] mx-auto" style={{ paddingBottom: 64 }}>
    <PageHeader title="Home" />
 
-   {/* Upcoming 1:1 card - actionable */}
-   <div style={{ background: token.white, border: `1px solid ${token.ink}`, borderRadius: 8, padding: 20, marginBottom: 16, cursor: "pointer" }} onClick={onStartFlow}>
-    <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
-     <div>
-      <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase", color: token.muted, marginBottom: 8 }}>Upcoming 1:1</div>
-      <div style={{ fontFamily: sans, fontSize: 15, fontWeight: 600, color: token.ink, marginBottom: 4 }}>1:1 with Connie Torres</div>
-      <div style={{ fontFamily: sans, fontSize: 13, color: token.muted, marginBottom: 10 }}>Tomorrow at 10:00 AM</div>
-      <div style={{ fontFamily: sans, fontSize: 12, color: "#e67e22", fontWeight: 500 }}>Prepare for this 1:1 →</div>
+   {/* ─── TLDR: Dark tile - single most important action ─── */}
+   <div
+    className="w-full bg-ai-tile rounded-2xl cursor-pointer group hover:shadow-lg transition-all duration-300 mb-4"
+    onClick={onStartFlow}
+   >
+    <div className="p-8">
+     <div className="flex items-start justify-between mb-5">
+      <span className="text-[10px] font-medium tracking-[0.2em] uppercase text-ai-tile-muted" style={{ fontFamily: mono }}>YOUR TL;DR</span>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-ai-tile-muted"><polyline points="9 18 15 12 9 6" /></svg>
      </div>
-     <div style={{ width: 40, height: 40, borderRadius: "50%", background: "#B4ABFF30", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 600, color: "#6C5CE7", flexShrink: 0 }}>CT</div>
+     <p className="text-[22px] font-semibold leading-snug text-ai-tile-foreground mb-4" style={{ fontFamily: "var(--font-editorial-wide)" }}>
+      You have a 1:1 with Connie tomorrow. There's an open career conversation with no follow-up - this is your chance to move it forward.
+     </p>
+     <div className="flex items-center gap-3">
+      <div className="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-semibold shrink-0" style={{ background: "rgba(180,171,255,0.2)", color: "#B4ABFF" }}>CT</div>
+      <div>
+       <div className="text-[13px] font-medium text-ai-tile-foreground/90">1:1 with Connie Torres</div>
+       <div className="text-[11px] text-ai-tile-muted">Tomorrow at 10:00 AM</div>
+      </div>
+      <div className="ml-auto text-[12px] font-medium text-ai-tile-foreground/70 group-hover:text-ai-tile-foreground transition-colors">
+       Prepare →
+      </div>
+     </div>
     </div>
    </div>
 
-   {/* Survey to complete */}
-   {!surveyDismissed && (
-    <div style={{ background: token.white, border: `1px solid ${token.rule}`, borderLeft: "3px solid #6366F1", borderRadius: 8, padding: 20, marginBottom: 16 }}>
-     <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
-      <div>
-       <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase", color: token.muted, marginBottom: 8 }}>Action needed</div>
-       <div style={{ fontFamily: sans, fontSize: 14, fontWeight: 600, color: token.ink, marginBottom: 4 }}>Quarterly pulse survey</div>
-       <div style={{ fontFamily: sans, fontSize: 12, color: token.muted, marginBottom: 10 }}>5 minutes - due by Friday</div>
-       <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-        <button
-         onClick={(e) => { e.stopPropagation(); setSurveyDismissed(true); }}
-         style={{ all: "unset", cursor: "pointer", fontFamily: sans, fontSize: 12, fontWeight: 600, color: "#6366F1" }}
-        >
-         Take survey →
-        </button>
-        <button
-         onClick={(e) => { e.stopPropagation(); setSurveyDismissed(true); }}
-         style={{ all: "unset", cursor: "pointer", fontFamily: sans, fontSize: 12, color: token.muted }}
-        >
-         Remind me later
-        </button>
-       </div>
+   {/* ─── Action tiles: smaller, bordered ─── */}
+   <div className="flex gap-3 mb-6">
+    {/* Pulse survey */}
+    {!surveyDismissed && (
+     <div className="flex-1 rounded-xl border border-border p-5">
+      <div className="flex items-start justify-between mb-2">
+       <span className="text-[9px] font-medium tracking-[0.15em] uppercase text-muted-foreground/50" style={{ fontFamily: mono }}>Action needed</span>
+       <OfficevibeIcon size={14} />
       </div>
-      <OfficevibeIcon size={20} />
+      <div className="text-[13px] font-semibold text-foreground mb-1" style={{ fontFamily: sans }}>Quarterly pulse survey</div>
+      <div className="text-[11px] text-muted-foreground mb-3" style={{ fontFamily: sans }}>5 min - due Friday</div>
+      <div className="flex items-center gap-3">
+       <button
+        onClick={(e) => { e.stopPropagation(); setSurveyDismissed(true); }}
+        className="text-[11px] font-semibold text-primary hover:underline"
+        style={{ all: "unset", cursor: "pointer", fontFamily: sans, fontSize: 11, fontWeight: 600, color: "#6366F1" }}
+       >Take survey →</button>
+       <button
+        onClick={(e) => { e.stopPropagation(); setSurveyDismissed(true); }}
+        style={{ all: "unset", cursor: "pointer", fontFamily: sans, fontSize: 11, color: token.muted }}
+       >Later</button>
+      </div>
      </div>
+    )}
+    {/* Recognition gap */}
+    <div className="flex-1 rounded-xl border border-border p-5">
+     <span className="text-[9px] font-medium tracking-[0.15em] uppercase text-muted-foreground/50 block mb-2" style={{ fontFamily: mono }}>Nudge</span>
+     <div className="text-[13px] font-semibold text-foreground mb-1" style={{ fontFamily: sans }}>No recognition sent in 6 weeks</div>
+     <div className="text-[11px] text-muted-foreground mb-3" style={{ fontFamily: sans }}>A quick shoutout goes a long way</div>
+     <button style={{ all: "unset", cursor: "pointer", fontFamily: sans, fontSize: 11, fontWeight: 600, color: "#6366F1" }}>Send recognition →</button>
     </div>
-   )}
+   </div>
+
+   {/* ─── FYI tiles: invisible (no border, subtle or no bg) ─── */}
 
    {/* Career discussion tracker */}
-   <div style={{ background: token.white, border: `1px solid ${token.rule}`, borderRadius: 8, padding: 20, marginBottom: 16 }}>
+   <div className="rounded-xl px-1 mb-3">
     <div
-     style={{ display: "flex", alignItems: "center", justifyContent: "space-between", cursor: "pointer" }}
+     className="flex items-center justify-between cursor-pointer py-3"
      onClick={() => setCareerTrackerExpanded(e => !e)}
     >
      <div>
-      <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase", color: token.muted, marginBottom: 6 }}>Commitments from your manager</div>
-      <div style={{ fontFamily: sans, fontSize: 14, fontWeight: 500, color: token.ink }}>Career path discussion</div>
+      <span className="text-[9px] font-medium tracking-[0.15em] uppercase text-muted-foreground/40 block mb-1" style={{ fontFamily: mono }}>Commitments from your manager</span>
+      <span className="text-[13px] font-medium text-foreground" style={{ fontFamily: sans }}>Career path discussion</span>
+      <span className="text-[11px] text-muted-foreground/60 ml-2" style={{ fontFamily: sans }}>Dec 12 - no follow-up</span>
      </div>
      <svg
-      width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={token.muted} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+      width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+      className="text-muted-foreground/30"
       style={{ transform: careerTrackerExpanded ? "rotate(180deg)" : "rotate(0deg)", transition: "transform 0.2s ease" }}
      >
       <polyline points="6 9 12 15 18 9" />
@@ -3294,47 +3316,44 @@ const DougHome = ({ onStartFlow }: { onStartFlow: () => void }) => {
     </div>
 
     {careerTrackerExpanded && (
-     <div style={{ marginTop: 14, paddingTop: 14, borderTop: `1px solid ${token.rule}` }}>
-      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-       {/* Timeline items */}
-       <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
-        <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#e67e22", flexShrink: 0, marginTop: 4 }} />
-        <div>
-         <div style={{ fontFamily: sans, fontSize: 12, color: token.ink, marginBottom: 2 }}>Dec 12 - You raised interest in a senior role</div>
-         <div style={{ fontFamily: sans, fontSize: 11, color: token.muted }}>Discussed in 1:1 with Connie</div>
-        </div>
+     <div className="pb-4 space-y-3">
+      <div className="flex gap-3 items-start">
+       <div className="w-2 h-2 rounded-full bg-amber-500 shrink-0 mt-1.5" />
+       <div>
+        <div className="text-[12px] text-foreground" style={{ fontFamily: sans }}>Dec 12 - You raised interest in a senior role</div>
+        <div className="text-[11px] text-muted-foreground/60" style={{ fontFamily: sans }}>Discussed in 1:1 with Connie</div>
        </div>
-       <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
-        <div style={{ width: 8, height: 8, borderRadius: "50%", background: token.rule, flexShrink: 0, marginTop: 4 }} />
-        <div>
-         <div style={{ fontFamily: sans, fontSize: 12, color: token.muted, marginBottom: 2 }}>No follow-up recorded</div>
-         <div style={{ fontFamily: sans, fontSize: 11, color: "#e67e22" }}>Unresolved - on your next 1:1 agenda</div>
-        </div>
+      </div>
+      <div className="flex gap-3 items-start">
+       <div className="w-2 h-2 rounded-full bg-border shrink-0 mt-1.5" />
+       <div>
+        <div className="text-[12px] text-muted-foreground" style={{ fontFamily: sans }}>No follow-up recorded</div>
+        <div className="text-[11px] text-amber-600" style={{ fontFamily: sans }}>Unresolved - on your next 1:1 agenda</div>
        </div>
       </div>
 
-      {/* Private context for Doug */}
-      <div style={{ marginTop: 14, padding: "10px 12px", background: "#f5f3ff", border: "1px solid #ede9fe", borderRadius: 6 }}>
-       <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
-        <svg width="10" height="10" viewBox="0 0 16 16" fill="none">
+      {/* Private context */}
+      <div className="p-3 rounded-lg" style={{ background: "#f5f3ff", border: "1px solid #ede9fe" }}>
+       <div className="flex items-center gap-1.5 mb-1.5">
+        <svg width="9" height="9" viewBox="0 0 16 16" fill="none">
          <rect x="3" y="7" width="10" height="7" rx="1.5" stroke="#5b21b6" strokeWidth="1.3" fill="none"/>
          <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" stroke="#5b21b6" strokeWidth="1.3" strokeLinecap="round"/>
         </svg>
-        <span style={{ fontFamily: mono, fontSize: 8, letterSpacing: "0.12em", textTransform: "uppercase", color: "#5b21b6" }}>Workleap context - visible only to you</span>
+        <span className="text-[8px] font-medium tracking-[0.12em] uppercase" style={{ color: "#5b21b6", fontFamily: mono }}>Only you</span>
        </div>
-       <p style={{ fontFamily: sans, fontSize: 11, lineHeight: 1.5, color: "#5b21b6", margin: 0, fontStyle: "italic" }}>
-        Consider framing this as a forward-looking question: "What would help me take the next step?" This gives Connie a concrete way to respond.
+       <p className="text-[11px] leading-relaxed italic m-0" style={{ color: "#5b21b6", fontFamily: sans }}>
+        Try: "What would help me take the next step?" - gives Connie something concrete to respond to.
        </p>
       </div>
      </div>
     )}
    </div>
 
-   {/* Recent feedback */}
-   <div style={{ background: token.white, border: `1px solid ${token.rule}`, borderRadius: 8, padding: 20 }}>
-    <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase", color: token.muted, marginBottom: 12 }}>Your recent feedback</div>
-    <div style={{ fontFamily: sans, fontSize: 13, color: token.muted, lineHeight: 1.6 }}>
-     No feedback received in the last 2 weeks. Your next pulse survey results will be shared on Friday.
+   {/* Recent feedback - invisible tile */}
+   <div className="rounded-xl px-1 py-3">
+    <span className="text-[9px] font-medium tracking-[0.15em] uppercase text-muted-foreground/40 block mb-2" style={{ fontFamily: mono }}>Recent feedback</span>
+    <div className="text-[12px] text-muted-foreground/60 leading-relaxed" style={{ fontFamily: sans }}>
+     No feedback received in the last 2 weeks. Pulse results arrive Friday.
     </div>
    </div>
   </div>

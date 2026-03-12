@@ -978,7 +978,7 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
       <span className="text-[15px] font-semibold tracking-tight text-foreground">Urban Wonders</span>
      </div>
      <div className="w-px h-8 bg-border self-center" />
-     <h1 className="text-[42px] leading-none tracking-tight text-foreground" style={{ fontFamily: "var(--font-editorial-wide)" }}>Org Health</h1>
+     <h1 className="text-[42px] leading-none tracking-tight text-foreground" style={{ fontFamily: "var(--font-editorial-wide)" }}>Home</h1>
      <span className={cn(monoLabel, "text-muted-foreground/50 self-center ml-1")} style={monoFont}>MAR 16, 2026</span>
     </div>
     <button
