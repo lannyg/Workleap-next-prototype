@@ -9,6 +9,7 @@ const sourceConfig: Record<SignalSource, { color: string }> = {
   Pulse: { color: "bg-signal-green/15 text-signal-green" },
   "1:1 Notes": { color: "bg-signal-purple/15 text-signal-purple" },
   Recognition: { color: "bg-signal-green/15 text-signal-green" },
+  GitHub: { color: "bg-foreground/[0.06] text-foreground/60" },
 };
 
 export function SignalSourceTag({ source }: { source: SignalSource }) {

@@ -19,8 +19,6 @@ interface CardStateContextValue {
   sendFeedback: (signalId: string, type: "more" | "less" | "never") => void;
   feedbackGiven: Record<string, "more" | "less" | "never">;
   initializeSignals: (signals: Signal[]) => void;
-  selectedSignalId: string | null;
-  selectSignal: (signalId: string | null) => void;
 }
 
 const CardStateContext = createContext<CardStateContextValue | null>(null);
@@ -42,11 +40,6 @@ export function CardStateProvider({ children }: { children: ReactNode }) {
   const [feedbackGiven, setFeedbackGiven] = useState<
     Record<string, "more" | "less" | "never">
   >({});
-  const [selectedSignalId, setSelectedSignalId] = useState<string | null>(null);
-
-  const selectSignal = useCallback((signalId: string | null) => {
-    setSelectedSignalId(signalId);
-  }, []);
 
   const initializeSignals = useCallback((signals: Signal[]) => {
     const states: Record<string, CardState> = {};
@@ -96,8 +89,6 @@ export function CardStateProvider({ children }: { children: ReactNode }) {
         sendFeedback,
         feedbackGiven,
         initializeSignals,
-        selectedSignalId,
-        selectSignal,
       }}
     >
       {children}

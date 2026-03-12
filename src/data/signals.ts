@@ -5,7 +5,8 @@ export type SignalSource =
   | "Goals"
   | "Pulse"
   | "1:1 Notes"
-  | "Recognition";
+  | "Recognition"
+  | "GitHub";
 
 export type SignalSeverity = "act" | "watch";
 
@@ -36,9 +37,9 @@ export const actSignals: Signal[] = [
     id: "jordan-converging",
     title: "Jordan Lee",
     summary:
-      "Jordan is likely overcommitted and starting to drop things.",
+      "Jordan may be stretched too thin right now.",
     whyItMatters:
-      "Jordan has been consistently steady for 8 months, so a near-doubled meeting load, missed 1:1s, and an at-risk goal all at once is a real departure. Worth checking in before this compounds.",
+      "Jordan's been consistently steady for 8 months, so all three shifting at once is a real departure from their baseline. Individually these happen — together they suggest it's worth checking in before things compound.",
     signalTags: ["High meeting load", "Goal at risk", "Missed 1:1s", "Blocked tickets"],
     details: [
       "Meeting load jumped from a typical 16hrs to 28hrs this week — nearly double their baseline",
@@ -51,9 +52,9 @@ export const actSignals: Signal[] = [
     scope: "individual",
     cardState: "active",
     workprintNote:
-      "Jordan's baseline is 14-18hrs of meetings, weekly 1:1s never missed, goals consistently on track. All three of these are deviations from their established pattern.",
+      "Jordan's baseline is 14–18hrs of meetings, weekly 1:1s never missed, goals consistently on track. All three are deviations from their established pattern.",
     suggestedAction:
-      "I'd suggest rescheduling your 1:1 with Jordan this week. Want me to find a time?",
+      "Rescheduling your 1:1 this week would be a good starting point. Want me to find a time?",
     actionLabel: "Find a time",
     relatedMembers: ["jordan-lee"],
     generatedAt: "Today at 6:00am",
@@ -67,9 +68,9 @@ export const watchSignals: Signal[] = [
     id: "marcus-priya-gap",
     title: "Marcus & Priya",
     summary:
-      "Marcus and Priya have gone completely silent with each other. They normally interact daily — 9 days of zero contact is unprecedented for them.",
+      "Marcus and Priya may have a communication gap forming.",
     whyItMatters:
-      "Priya going quiet in Slack has historically correlated with something being off. This could be nothing, but the pattern is unusual enough to keep an eye on.",
+      "Their design-eng sync has gone completely quiet, and Priya's dropped 60% in shared Slack channels. Could be a workflow change, but the pattern is unusual enough to keep an eye on.",
     signalTags: ["Collaboration gap", "Slack quiet", "9-day silence"],
     details: [
       "Marcus and Priya normally interact daily on the design-eng sync — zero direct interaction in 9 days",
@@ -82,32 +83,32 @@ export const watchSignals: Signal[] = [
     cardState: "active",
     workprintNote:
       "Marcus and Priya collaborate daily. Priya is normally very active in Slack. Both deviations are meaningful for them.",
-    suggestedAction: "It might be worth exploring this gently in your 1:1s this week",
+    suggestedAction: "Worth exploring gently in your 1:1s this week",
     relatedMembers: ["marcus-rivera", "priya-sharma"],
     generatedAt: "Today at 6:00am",
   },
   {
-    id: "alex-commitment",
+    id: "alex-scope-creep",
     title: "Alex Park",
     summary:
-      "Just a heads up — you committed to giving Alex presentation feedback three weeks ago, and the window is closing.",
+      "Alex is getting pulled into work outside his core role.",
     whyItMatters:
-      "Alex is 4 months in and still ramping. Commitments like this carry extra weight for newer team members, and the leadership presentation is in two weeks.",
-    signalTags: ["Overdue feedback", "Presenting soon"],
+      "Alex is 4 months in and still building expertise in his area. Spreading thin this early can slow his ramp and blur ownership lines for the team.",
+    signalTags: ["Off-scope work", "Ramp risk", "Output drop"],
     details: [
-      "You committed to giving Alex presentation feedback in a 1:1 three weeks ago",
-      "No follow-up recorded since then",
-      "Alex is presenting to leadership in two weeks — the time window is closing",
+      "Alex joined 3 meetings this week for the payments workstream — he's not assigned to it",
+      "He's been tagged in 8 Slack threads outside his project area in the last 10 days, up from 1–2 normally",
+      "His commits to his own project dropped 40% over the same period",
     ],
-    sources: ["1:1 Notes", "Calendar"],
+    sources: ["Calendar", "Slack", "GitHub"],
     severity: "watch",
     scope: "individual",
     cardState: "active",
     workprintNote:
-      "Alex is 4 months in and still ramping. Development commitments carry extra weight for newer team members.",
+      "Alex is 4 months in and still ramping. Getting pulled into adjacent workstreams this early can fragment his focus and slow down ownership of his core area.",
     suggestedAction:
-      "I'd recommend blocking 30 minutes this week to review Alex's presentation. Want me to schedule it?",
-    actionLabel: "Schedule review",
+      "Worth a quick chat with Alex about how he's feeling about his workload and where his time is going",
+    actionLabel: "Talk to Alex",
     relatedMembers: ["alex-park"],
     generatedAt: "Today at 6:00am",
   },
@@ -115,9 +116,9 @@ export const watchSignals: Signal[] = [
     id: "pulse-clarity",
     title: "Product Team",
     summary:
-      "Clarity of expectations on your team has dropped 12 points over two consecutive pulse cycles. That's a meaningful shift.",
+      "Clarity of expectations is declining across your team.",
     whyItMatters:
-      "Your team was stable at 78–82 for 14 months — 66 is a real departure. This likely connects to Jordan's at-risk goal and Alex's pending feedback. Both relate to unclear expectations.",
+      "Your team held steady at 78–82 for 14 months. Hitting 66 is a real departure, and it may connect to other signals this week — Jordan's at-risk goal and Alex's blurred ownership lines both touch on expectations.",
     signalTags: ["Pulse survey", "2-cycle decline", "Clarity score 66"],
     details: [
       "\"Clarity of expectations\" dropped 12 points for the second consecutive cycle",
@@ -129,9 +130,9 @@ export const watchSignals: Signal[] = [
     scope: "team",
     cardState: "active",
     workprintNote:
-      "Possible connection — Jordan's goal moved to at risk and Alex's feedback hasn't landed. Both relate to expectations. Worth addressing in team context, not just 1:1s.",
+      "Possible connection — Jordan's goal moved to at risk and Alex is spreading across workstreams. Both relate to clarity of role and expectations. Worth addressing in team context, not just 1:1s.",
     suggestedAction:
-      "It might be worth addressing expectations clarity in your next team meeting — I can help you frame talking points if you'd like",
+      "Consider addressing expectations clarity in your next team meeting — I can help frame talking points",
     relatedMembers: [],
     generatedAt: "Today at 6:00am",
   },
@@ -144,7 +145,7 @@ export const handledSignals: Signal[] = [
     id: "marcus-agenda",
     title: "Marcus Rivera",
     summary:
-      "I drafted your 1:1 agenda with Marcus. Your meeting is tomorrow.",
+      "Your 1:1 agenda with Marcus is ready.",
     whyItMatters:
       "Covers release blockers and the collaboration gap with Priya. Marcus prefers async prep, so getting this to him early gives him time to add his own topics.",
     signalTags: ["1:1 prep", "Release timeline"],
@@ -158,7 +159,7 @@ export const handledSignals: Signal[] = [
     cardState: "needs_review",
     workprintNote:
       "Marcus prefers async prep. Having the agenda ready early gives him time to add his own topics.",
-    suggestedAction: "Take a look before tomorrow. Let me know if you'd change anything",
+    suggestedAction: "Take a look before tomorrow — let me know if you'd change anything",
     actionLabel: "Review agenda",
     relatedMembers: ["marcus-rivera"],
     generatedAt: "Today at 5:45am",
@@ -167,9 +168,9 @@ export const handledSignals: Signal[] = [
     id: "nina-recognition",
     title: "Nina Torres",
     summary:
-      "I drafted a recognition message for Nina. She just shipped the test automation framework — worth acknowledging quickly.",
+      "Nina's recognition message is ready to send.",
     whyItMatters:
-      "Nina's been consistent for 3 years. Tenured team members who reliably deliver can become invisible because they're dependable. Specific recognition for a milestone like this matters for retention.",
+      "Nina's been consistent for 3 years — tenured people who reliably deliver can become invisible. Specific recognition for a milestone like this matters for retention.",
     signalTags: ["Milestone shipped", "Recognition queued"],
     details: [
       "Nina shipped the test automation framework — a multi-month effort",
@@ -190,7 +191,7 @@ export const handledSignals: Signal[] = [
     id: "pulse-reminders",
     title: "Product Team",
     summary:
-      "I went ahead and sent pulse survey reminders to 2 team members who hadn't responded yet.",
+      "Pulse survey reminders sent — 2 responses outstanding.",
     whyItMatters:
       "You're watching the clarity-of-expectations trend, so full participation matters. Reminders typically bring it to 90%+ within 24 hours.",
     signalTags: ["Pulse survey", "Reminders sent"],
