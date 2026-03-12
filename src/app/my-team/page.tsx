@@ -1,32 +1,61 @@
+"use client";
+
 import { TeamTriageList } from "@/components/team-triage-list";
-import { HandledSection } from "@/components/handled-item";
-import { handledItems } from "@/data/signals";
-import { Separator } from "@/components/ui/separator";
+import { SignalDetailPanel } from "@/components/signal-detail-panel";
+import { CardStateProvider, useCardState } from "@/components/card-state-context";
 
 export default function MyTeamPage() {
   return (
-    <div className="mx-auto max-w-4xl px-8 py-10">
-      {/* Page header */}
-      <header className="mb-8 animate-entrance">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-          Good morning, Sarah
-        </h1>
-        <p className="mt-1 text-base text-muted-foreground">
-          Monday, March 17
-        </p>
-        <p className="mt-3 text-sm text-foreground/60">
-          Here&apos;s what needs your attention this week.
-        </p>
-      </header>
+    <CardStateProvider>
+      <PageLayout />
+    </CardStateProvider>
+  );
+}
 
-      {/* People-first triage */}
-      <TeamTriageList />
+function PageLayout() {
+  const { selectedSignalId } = useCardState();
+  const panelOpen = selectedSignalId !== null;
 
-      <div className="animate-entrance" style={{ animationDelay: "600ms" }}>
-        <Separator className="my-8 bg-border" />
+  return (
+    <div className="flex h-full overflow-hidden">
+      {/* Main content — shrinks when panel opens */}
+      <div
+        className="flex-1 min-w-0 overflow-y-auto transition-all duration-300 ease-in-out"
+      >
+        <div
+          className={`mx-auto px-8 pt-20 pb-32 transition-all duration-300 ease-in-out ${
+            panelOpen ? "max-w-2xl" : "max-w-3xl"
+          }`}
+        >
+          {/* Page header — hero greeting */}
+          <header className="mb-6 animate-entrance">
+            <div className="flex items-baseline justify-between gap-4">
+              <h1 className="text-4xl font-bold tracking-tight text-foreground">
+                Good morning, Sarah
+              </h1>
+              <span className="shrink-0 text-sm text-muted-foreground/70">
+                Monday, March 17
+              </span>
+            </div>
+            <p className="mt-1.5 text-[15px] text-muted-foreground">
+              I pulled together a few things for your week.
+            </p>
+          </header>
 
-        {/* Handled for you */}
-        <HandledSection items={handledItems} />
+          {/* The brief */}
+          <TeamTriageList />
+        </div>
+      </div>
+
+      {/* Detail panel — slides in from right */}
+      <div
+        className={`shrink-0 overflow-hidden transition-all duration-300 ease-in-out border-l border-border ${
+          panelOpen ? "w-[420px]" : "w-0 border-l-0"
+        }`}
+      >
+        <div className="w-[420px] h-full">
+          <SignalDetailPanel />
+        </div>
       </div>
     </div>
   );

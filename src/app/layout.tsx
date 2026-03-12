@@ -29,7 +29,7 @@ export default function RootLayout({
             <div className="flex h-screen overflow-hidden">
               <Sidebar />
               <main className="relative flex-1 overflow-hidden bg-atmosphere">
-                <div className="h-full overflow-y-auto">
+                <div className="h-full">
                   {children}
                 </div>
                 <CommandBar />

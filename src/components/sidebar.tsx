@@ -6,12 +6,11 @@ import { usePathname } from "next/navigation";
 import Image from "next/image";
 import { useTheme } from "next-themes";
 import {
-  Users,
-  BarChart3,
-  Target,
+  Compass,
+  Smile,
+  Star,
   DollarSign,
   Settings,
-  Clock,
   Sun,
   Moon,
   Monitor,
@@ -20,10 +19,10 @@ import { manager } from "@/data/team";
 import { cn } from "@/lib/utils";
 
 const navItems = [
-  { href: "/my-team", label: "My Team", icon: Users },
-  { href: "/engagement", label: "Engagement", icon: BarChart3 },
-  { href: "/performance", label: "Performance", icon: Target },
-  { href: "/compensation", label: "Compensation", icon: DollarSign },
+  { href: "/my-team", label: "Sense", icon: Compass },
+  { href: "/engagement", label: "Engage", icon: Smile },
+  { href: "/performance", label: "Perform", icon: Star },
+  { href: "/compensation", label: "Pay", icon: DollarSign },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
@@ -35,7 +34,7 @@ const themeOptions = [
 
 export function Sidebar() {
   const pathname = usePathname();
-  const { theme, setTheme } = useTheme();
+  const { theme, resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -47,7 +46,7 @@ export function Sidebar() {
       {/* Logo */}
       <div className="flex items-center gap-2.5 px-5 pt-6 pb-2">
         <Image
-          src={mounted && theme === "dark" ? "/workleap-dark.svg" : "/workleap-light.svg"}
+          src={mounted && resolvedTheme === "dark" ? "/workleap-dark.svg" : "/workleap-light.svg"}
           alt="Workleap"
           width={28}
           height={28}
@@ -80,13 +79,6 @@ export function Sidebar() {
         })}
       </nav>
 
-      {/* Freshness indicator */}
-      <div className="mx-3 mb-3 flex items-center gap-2 rounded-lg bg-secondary/50 px-3 py-2">
-        <Clock className="h-3.5 w-3.5 text-muted-foreground" />
-        <span className="text-xs text-muted-foreground">
-          Updated this morning at 6:00am
-        </span>
-      </div>
 
       {/* Theme toggle */}
       <div className="mx-3 mb-3 flex items-center rounded-lg bg-secondary/50 p-1">

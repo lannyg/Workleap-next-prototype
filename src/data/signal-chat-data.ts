@@ -78,6 +78,60 @@ const signalChatConfigs: SignalChatConfig[] = [
     fallbackResponse:
       "A sustained drop in \"clarity of expectations\" usually points to communication gaps rather than performance issues. The most effective intervention is typically an explicit realignment conversation, not individual check-ins.",
   },
+  {
+    signalId: "marcus-agenda",
+    suggestedQuestions: [
+      "What's on the agenda?",
+      "Should I add anything about Priya?",
+      "What's Marcus's communication style?",
+    ],
+    responses: {
+      "What's on the agenda?":
+        "The drafted agenda covers three main topics: (1) Release timeline status and remaining blockers — Marcus has been tracking two dependency issues. (2) The collaboration dynamic with Priya — framed as 'How's the design-eng handoff going?' rather than directly referencing the silence. (3) His capacity for the final sprint. The agenda is structured to let Marcus lead, since he prefers to set the pace in 1:1s.",
+      "Should I add anything about Priya?":
+        "The agenda already includes a soft entry point about design-eng collaboration. I'd suggest keeping it general — 'How's the handoff going for you lately?' — rather than saying you've noticed they haven't been talking. If Marcus raises something specific, follow that thread. If he says everything is fine, you can note it and compare with what Priya says in her 1:1.",
+      "What's Marcus's communication style?":
+        "Marcus is async-first and prefers structured conversations. He typically prepares for 1:1s ahead of time, which is why sharing the agenda early helps. He responds better to specific questions than open-ended check-ins. His meeting load (28-34hrs) is high but normal for his role — don't flag it as a concern.",
+    },
+    fallbackResponse:
+      "The 1:1 agenda was drafted based on Marcus's current context — the release timeline, his collaboration patterns, and your upcoming priorities. Review it to make sure the tone and topics feel right for where you are with Marcus.",
+  },
+  {
+    signalId: "nina-recognition",
+    suggestedQuestions: [
+      "What did Nina ship?",
+      "What should the recognition say?",
+      "Why is this important for Nina?",
+    ],
+    responses: {
+      "What did Nina ship?":
+        "Nina shipped a comprehensive test automation framework that she's been building for several months. It covers end-to-end testing for the core product flows, reduces manual QA time by an estimated 40%, and establishes patterns the rest of the team can build on. This was largely a solo effort that she drove from proposal through implementation.",
+      "What should the recognition say?":
+        "The drafted message highlights both the technical achievement and its impact on the team. Something like: 'I want to recognize Nina for shipping the test automation framework — a multi-month effort she drove from concept to completion. This doesn't just improve our testing; it sets a foundation the whole team will benefit from. The quality and thoroughness reflect the standard Nina consistently brings.' Feel free to personalize it with specific details you've observed.",
+      "Why is this important for Nina?":
+        "Nina is 3 years tenured — highly reliable but potentially at risk of feeling taken for granted. Tenured team members who consistently deliver can become invisible precisely because they're so dependable. Timely, specific recognition for a major milestone like this reinforces that high-impact work doesn't go unnoticed, which matters for long-term engagement and retention.",
+    },
+    fallbackResponse:
+      "Nina's test automation framework is a significant milestone — recognizing it promptly reinforces that major contributions are valued. The draft message is ready for your review; you can personalize it before sending.",
+  },
+  {
+    signalId: "pulse-reminders",
+    suggestedQuestions: [
+      "Who hasn't responded yet?",
+      "What's our response rate?",
+      "Why does participation matter?",
+    ],
+    responses: {
+      "Who hasn't responded yet?":
+        "Pulse survey responses are anonymous, so I can't identify specific individuals. What I can tell you is that 3 out of 5 team members have completed the survey so far. The reminders were sent to the 2 who haven't yet — typically, reminders bring participation to 90%+ within 24 hours.",
+      "What's our response rate?":
+        "Your team's current response rate is 60% (3 of 5). Your historical average is 95%, so this cycle is lower than usual. Full participation is especially important right now because you're tracking the clarity-of-expectations decline — incomplete data makes it harder to know if the trend is continuing or improving.",
+      "Why does participation matter?":
+        "With a team of 5, every missing response has a significant impact on the data. At 60% participation, the clarity-of-expectations score could swing 5-8 points based on who hasn't responded yet. Full participation gives you a clearer signal about whether the intervention you're considering is needed or if the previous drop was an anomaly.",
+    },
+    fallbackResponse:
+      "The pulse survey reminders were sent automatically — no action needed from you. Full participation will give you better data on the clarity-of-expectations trend you're monitoring.",
+  },
 ];
 
 export function getSuggestedQuestions(signalId: string): string[] {

@@ -41,7 +41,7 @@ export const team: TeamMember[] = [
     },
     currentStatus: "alert",
     statusSummary:
-      "Jordan may be overwhelmed and pulling back — three patterns that have never shifted together all broke at once.",
+      "Multiple patterns shifted at once this week.",
     signalTags: ["High meeting load", "Goal at risk", "Missed 1:1s"],
   },
   {
@@ -58,7 +58,7 @@ export const team: TeamMember[] = [
     },
     currentStatus: "watch",
     statusSummary:
-      "A key working relationship may have stalled — Marcus and Priya's daily collaboration went silent.",
+      "Collaboration with Priya went silent.",
     signalTags: ["Collaboration gap", "Silent 9 days"],
   },
   {
@@ -75,7 +75,7 @@ export const team: TeamMember[] = [
     },
     currentStatus: "watch",
     statusSummary:
-      "Priya went unusually quiet — historically this means something is off.",
+      "Unusually quiet — that's atypical for her.",
     signalTags: ["Slack quiet", "Collaboration gap"],
   },
   {
@@ -91,7 +91,7 @@ export const team: TeamMember[] = [
     },
     currentStatus: "watch",
     statusSummary:
-      "You made a commitment to Alex that you haven't followed through on yet — the window is closing.",
+      "Your feedback commitment is overdue.",
     signalTags: ["Overdue feedback", "Presenting soon"],
   },
   {
@@ -107,7 +107,7 @@ export const team: TeamMember[] = [
     },
     currentStatus: "quiet",
     statusSummary:
-      "Everything looks good. Just shipped a significant milestone.",
+      "Shipped test automation framework.",
     signalTags: ["Milestone shipped"],
   },
 ];
