@@ -670,9 +670,8 @@ const TldrDataWidgets = ({ departments, monoFont }: { departments: any[]; monoFo
   </svg>
  );
 
- const widget = (metric: string, label: string, value: string | number, delta: number, trendData: number[], isUp: boolean) => {
+ const widget = (metric: string, label: string, value: string | number, delta: number, trendData: number[], isUp: boolean, lineColor: string, deltaColor: string) => {
   const isHovered = hoveredWidget === metric;
-  const color = "#ef4444";
   const deltaStr = isUp ? `+${Math.abs(delta)}` : `${delta}`;
   return (
    <div
@@ -690,12 +689,12 @@ const TldrDataWidgets = ({ departments, monoFont }: { departments: any[]; monoFo
      <div className="flex items-center gap-1.5">
       <span className="text-[12px] font-semibold" style={{ ...monoFont, color: "rgba(255,255,255,0.88)" }}>
        {value}{metric === "turnover" ? "%" : ""}
-       <span className="text-[9px] ml-1" style={{ color }}>{deltaStr}</span>
+       <span className="text-[9px] ml-1" style={{ color: deltaColor }}>{deltaStr}</span>
       </span>
      </div>
     </div>
     <div className="flex items-end justify-between gap-2">
-     <MiniSparkline data={trendData} color={color} />
+     <MiniSparkline data={trendData} color={lineColor} />
      <span className="text-[9px] shrink-0" style={{ ...monoFont, color: "rgba(255,255,255,0.3)" }}>12mo</span>
     </div>
     {/* Share action on hover */}
@@ -740,8 +739,8 @@ const TldrDataWidgets = ({ departments, monoFont }: { departments: any[]; monoFo
 
  return (
   <div className="flex gap-3 w-full">
-   {widget("engagement", "Engagement", eng.engagement, eng.engagementDelta, eng.trends.engagement, false)}
-   {widget("turnover", "Turnover", eng.turnover, eng.turnoverDelta, eng.trends.turnover, true)}
+   {widget("engagement", "Engagement", eng.engagement, eng.engagementDelta, eng.trends.engagement, false, "rgba(255,255,255,0.9)", "#ef4444")}
+   {widget("turnover", "Turnover", eng.turnover, eng.turnoverDelta, eng.trends.turnover, true, "#FF6B6B", "#FF6B6B")}
   </div>
  );
 };
@@ -969,7 +968,7 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
 
  return (
   <>
-  <div style={{ maxWidth: drawerOpen ? "100%" : undefined, transition: "max-width 0.35s cubic-bezier(0.4, 0, 0.2, 1)" }} className={cn("mx-auto relative", drawerOpen ? "" : "max-w-full lg:max-w-[85%] xl:max-w-[70%]")}>
+  <div style={{ maxWidth: drawerOpen ? "100%" : undefined, transition: "max-width 0.35s cubic-bezier(0.4, 0, 0.2, 1)", paddingBottom: 64 }} className={cn("mx-auto relative", drawerOpen ? "" : "max-w-full lg:max-w-[85%] xl:max-w-[70%]")}>
 
    {/* ─── Editorial header with Activity Log ─── */}
    <div className="flex items-baseline justify-between mb-14">
