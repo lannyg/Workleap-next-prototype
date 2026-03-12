@@ -2850,41 +2850,7 @@ const DougPostMeeting = () => {
 // IC FLOW- DOUG'S PERSPECTIVE
 // ─────────────────────────────────────────────────────────────────────────────
 
-// IC STEP 1: Doug's Slack pre-meeting notification
-const DStep1Slack = ({ onAdvance }: { onAdvance: () => void }) => (
- <SlackFullLayout person="doug">
-  <SlackBotRow time="8:15 AM">
-   <p style={{ fontFamily: sans, fontSize: 14, lineHeight: 1.65, color: "#1d1c1d", margin: "0 0 8px" }}>
-    Hey Doug- you have a 1:1 with Connie <strong>tomorrow at 10am</strong>.
-   </p>
-   <p style={{ fontFamily: sans, fontSize: 14, lineHeight: 1.65, color: "#1d1c1d", margin: "0 0 16px" }}>
-    Anything on your mind you'd want to make sure comes up?
-   </p>
-
-   <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-    {[
-     "I have something I want to raise",
-     "I want to talk about my career path",
-     "I'm good- nothing to add",
-    ].map((label, i) => (
-     <button
-      key={i}
-      onClick={onAdvance}
-      style={{ all: "unset", cursor: "pointer", fontFamily: sans, fontSize: 13, border: `1px solid ${token.rule}`, padding: "9px 16px", borderRadius: 20, color: "#444", textAlign: "left" }}
-     >
-      {label}
-     </button>
-    ))}
-   </div>
-
-   <div style={{ fontFamily: mono, fontSize: 9, color: token.muted, marginTop: 10, letterSpacing: "0.08em" }}>
-    tap any option to continue
-   </div>
-  </SlackBotRow>
- </SlackFullLayout>
-);
-
-// IC STEP 2: Doug surfaces talking points
+// IC STEP: Doug surfaces talking points
 const TalkingPointSuggestion = ({ text, onAdd, added }: { text: string; onAdd: () => void; added: boolean }) => (
  <div style={{ display: "flex", gap: 10, alignItems: "center", padding: "10px 0", borderBottom: `1px solid ${token.rule}` }}>
   <div style={{ flex: 1, fontFamily: sans, fontSize: 13, color: added ? token.muted : token.ink, lineHeight: 1.4 }}>
@@ -3500,7 +3466,7 @@ function getUrl(persona: Persona, step: number): string {
 const personaMaxSteps: Record<Persona, number> = {
  nadia: 1,   // Nadia: just her homepage (OrgHealth), navigation only
  connie: 3,  // Connie: My Teams + toast → expanded Doug → post-meeting feedback
- doug: 5,    // Doug: Home → Slack toast → Prep surface → Slack follow-up → Home with tracker
+ doug: 4,    // Doug: Home → Prep surface → Follow-up → Home with tracker
 };
 
 export default function App() {
@@ -3528,7 +3494,6 @@ export default function App() {
   setToastDismissed(false);
   setAutoExpandDoug(false);
   setFeedbackPhase("none");
-  setDougToastDismissed(false);
  };
 
  const advance = () => setStep(s => Math.min(s + 1, maxStep));
@@ -3538,9 +3503,6 @@ export default function App() {
  const [toastDismissed, setToastDismissed] = useState(false);
  const [autoExpandDoug, setAutoExpandDoug] = useState(false);
  const [feedbackPhase, setFeedbackPhase] = useState<"none" | "connie-feedback" | "both-feedback">("none");
-
- // Doug flow state
- const [dougToastDismissed, setDougToastDismissed] = useState(false);
 
  // Handle sidebar navigation
  const handleNavigate = (target: string) => {
@@ -3717,45 +3679,13 @@ export default function App() {
      <WLNextLayout persona={persona} activeNav="home" onNavigate={handleNavigate}>
       <DougHome onStartFlow={() => setStep(2)} />
      </WLNextLayout>
-
-     {/* Slack toast for Doug - appears on his homepage */}
-     {!dougToastDismissed && (
-      <SlackToast
-       onOpen={() => {
-        setDougToastDismissed(true);
-        setStep(2);
-       }}
-       onDismiss={() => setDougToastDismissed(true)}
-       variant="doug"
-      />
-     )}
-
      <StickyFooter {...footerProps} />
     </div>
    );
   }
 
-  // Step 2: Slack - Doug gets prompted (uses existing DStep1Slack content in browser chrome)
+  // Step 2: Doug's prep surface - shared agenda with Connie (stays in WL Next)
   if (step === 2) {
-   return (
-    <div className="theme-transition" style={{
-     background: document.documentElement.classList.contains("dark")
-      ? "linear-gradient(145deg, #0f172a 0%, #1a2332 100%)"
-      : "linear-gradient(145deg, #e8e3db 0%, #ddd8cf 100%)",
-     minHeight: "100vh",
-     padding: "32px 24px 80px",
-     fontFamily: sans,
-    }}>
-     <BrowserChrome url={getUrl(persona, step)}>
-      <DStep1Slack onAdvance={advance} />
-     </BrowserChrome>
-     <StickyFooter {...footerProps} />
-    </div>
-   );
-  }
-
-  // Step 3: Doug's prep surface (WL Next layout)
-  if (step === 3) {
    return (
     <div style={{ fontFamily: sans }}>
      <WLNextLayout persona={persona} activeNav="home" onNavigate={handleNavigate}>
@@ -3766,8 +3696,8 @@ export default function App() {
    );
   }
 
-  // Step 4: Slack follow-up after 1:1
-  if (step === 4) {
+  // Step 3: Follow-up after 1:1
+  if (step === 3) {
    return (
     <div className="theme-transition" style={{
      background: document.documentElement.classList.contains("dark")
@@ -3785,8 +3715,8 @@ export default function App() {
    );
   }
 
-  // Step 5: Back to Doug's homepage with tracker updated
-  if (step === 5) {
+  // Step 4: Back to Doug's homepage with tracker updated
+  if (step === 4) {
    return (
     <div style={{ fontFamily: sans }}>
      <WLNextLayout persona={persona} activeNav="home" onNavigate={handleNavigate}>
