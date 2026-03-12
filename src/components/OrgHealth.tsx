@@ -204,6 +204,46 @@ const narratives: Record<string, NarrativeData> = {
 
 type Dept = typeof departments[0];
 
+// Concise signal bullets for expanded tile - converging data points, not prose
+const signalBullets: Record<string, string[]> = {
+ Engineering: [
+  "Mgr effectiveness 72, ↓6pts since reorg (Sep)",
+  "Engagement 68 ↓4pts - tracks mgr score on ~4wk delay",
+  "Turnover 18% ↑8pts YoY - 3 flight risks flagged",
+  "Slack sentiment negative 3 consecutive weeks",
+  "Jira velocity ↓15% - team is pulling back",
+ ],
+ Sales: [
+  "Comp equity 88% - widest gap in org, ↓4pts YoY",
+  "Engagement 71 ↓4pts while performance holds at 82",
+  "High performers delivering but disengaging - classic pre-exit pattern",
+  "2 senior reps updating LinkedIn in past month",
+ ],
+ Marketing: [
+  "Engagement 78 ↑6pts - inflection at Nov offsite",
+  "Mgr effectiveness 85, 2nd highest in org",
+  "Turnover 8% ↓4pts YoY - retention improving",
+  "Engagement and mgr score rising in lockstep",
+ ],
+ "Customer Success": [
+  "Engagement 76 ↑11pts from 12mo low of 65",
+  "Turnaround tracks to James Park's cadence changes (Aug)",
+  "Mgr effectiveness ↑8pts - weekly standups + consistent 1:1s",
+  "Recovery still fragile - gains < 6 months old",
+ ],
+ "People Ops": [
+  "All signals flat-line healthy - engagement 82, turnover 6%",
+  "Mgr score 90 - highest in org (Ana)",
+  "No intervention needed",
+ ],
+ Finance: [
+  "Mgr effectiveness 74, ↓4pts - same early pattern as Engineering",
+  "1 direct report with no 1:1 in 4 weeks",
+  "Engagement 73 stable but will follow mgr score in ~4wks",
+  "Finance is ~3mo behind Engineering on the same curve",
+ ],
+};
+
 // Department-specific contextual signals- what's driving the headline
 const deptSignals: Record<string, { label: string; level: "risk" | "watch" | "healthy" }[]> = {
  Engineering: [
@@ -891,18 +931,20 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
      </div>
     )}
 
-    {/* Story + Chart */}
-    <div className="grid grid-cols-[1fr_220px] gap-6 items-start">
-     <div className="space-y-3">
-      <p className="text-[13px] leading-relaxed text-muted-foreground">{narrative.story}</p>
+    {/* Signals + Chart - 50/50 layout */}
+    <div className="grid grid-cols-2 gap-6 items-start">
+     <div className="space-y-2">
+      <p className={cn(monoLabel, "text-muted-foreground/50 mb-1")} style={monoFont}>Converging signals</p>
+      {(signalBullets[deptData.name] || []).map((bullet, i) => (
+       <div key={i} className="flex items-baseline gap-2">
+        <span className="text-muted-foreground/30 text-[10px] shrink-0">-</span>
+        <p className="text-[12px] leading-snug text-muted-foreground">{bullet}</p>
+       </div>
+      ))}
      </div>
-     <div className="bg-secondary/30 rounded-xl p-3"><MultiSignalChart dept={deptData} /></div>
-    </div>
-
-    {/* Pattern */}
-    <div>
-     <p className={cn(monoLabel, "text-muted-foreground/50 mb-1.5")} style={monoFont}>Pattern</p>
-     <p className="text-[12px] leading-relaxed text-muted-foreground">{narrative.correlations}</p>
+     <div className="bg-secondary/30 rounded-xl p-3" style={{ animation: "chartGrow 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both" }}>
+      <MultiSignalChart dept={deptData} />
+     </div>
     </div>
 
     {/* Sources + Teams */}
@@ -981,7 +1023,18 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
         {riskDepts.map(d => d.name).join(" and ")}: engagement is slipping and turnover is creeping up{riskDepts.length > 1 ? " in both" : ""}.
        </p>
       </div>
-      {expandedDept !== "Engineering" && <TldrDataWidgets departments={departments} monoFont={monoFont} />}
+      {/* Mini data widgets - animate out when expanding */}
+      <div
+       style={{
+        maxHeight: expandedDept === "Engineering" ? 0 : 80,
+        opacity: expandedDept === "Engineering" ? 0 : 1,
+        transform: expandedDept === "Engineering" ? "scale(1.02) translateY(-8px)" : "scale(1) translateY(0)",
+        transition: "max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease, transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
+        overflow: "hidden",
+       }}
+      >
+       <TldrDataWidgets departments={departments} monoFont={monoFont} />
+      </div>
      </div>
      {/* Expanded detail inside the dark tile */}
      {expandedDept === "Engineering" && expandedDeptData && expandedNarrative && (

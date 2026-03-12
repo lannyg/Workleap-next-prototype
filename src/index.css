@@ -214,3 +214,10 @@ body, .theme-transition, .theme-transition * {
   from { transform: translateY(16px) scale(0.97); opacity: 0; }
   to   { transform: translateY(0) scale(1); opacity: 1; }
 }
+
+/* Chart grows from sparkline size */
+@keyframes chartGrow {
+  from { transform: scaleY(0.3) scaleX(0.5); transform-origin: bottom left; opacity: 0; }
+  40%  { transform: scaleY(0.6) scaleX(0.8); opacity: 0.6; }
+  to   { transform: scaleY(1) scaleX(1); transform-origin: bottom left; opacity: 1; }
+}
