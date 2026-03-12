@@ -399,7 +399,6 @@ type NavItem = { key: string; label: string };
 const personaNav: Record<Persona, NavItem[]> = {
  nadia: [
   { key: "home", label: "Home" },
-  { key: "my-org", label: "My Org" },
   { key: "people", label: "People" },
   { key: "planning", label: "Planning" },
  ],
@@ -3551,8 +3550,8 @@ export default function App() {
    <div style={{ fontFamily: sans }}>
     <WLNextLayout persona={persona} activeNav={activeNav} onNavigate={handleNavigate}>
      <SkeletonPage
-      title={activeNav === "my-org" ? "My Org" : activeNav === "people" ? "People" : activeNav === "planning" ? "Planning" : "Settings"}
-      subtitle={activeNav === "planning" ? "Org charts, headcount planning, and role mapping" : undefined}
+      title={activeNav === "people" ? "People" : activeNav === "planning" ? "Planning" : "Settings"}
+      subtitle={activeNav === "people" ? "Directory, profiles, and Pingboard content" : activeNav === "planning" ? "Org charts, headcount planning, and role mapping" : undefined}
      />
     </WLNextLayout>
     <StickyFooter {...footerProps} />

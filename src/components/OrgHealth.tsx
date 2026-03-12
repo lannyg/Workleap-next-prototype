@@ -469,10 +469,6 @@ const Sidebar = ({ onNavigate }: { onNavigate?: (target: string) => void }) => {
    <div className="px-3 py-1">
     <div className="text-[13px] px-2.5 py-2 bg-primary/[0.06] rounded-lg text-sidebar-foreground font-medium mb-0.5 cursor-pointer">Home</div>
     <div
-     onClick={() => onNavigate?.("my-org")}
-     className="text-[13px] px-2.5 py-2 text-muted-foreground rounded-lg mb-0.5 cursor-pointer hover:bg-foreground/[0.03] transition-colors"
-    >My Org</div>
-    <div
      onClick={() => onNavigate?.("people")}
      className="text-[13px] px-2.5 py-2 text-muted-foreground rounded-lg mb-0.5 cursor-pointer hover:bg-foreground/[0.03] transition-colors"
     >People</div>
