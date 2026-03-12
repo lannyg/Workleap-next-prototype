@@ -589,6 +589,123 @@ const SignalChip = ({ label, level }: { label: string; level: "risk" | "watch" |
  </span>
 );
 
+// ─────────────────────────────────────────────────────────────────────────────
+// TLDR mini data widgets - sparklines with hover share action
+// ─────────────────────────────────────────────────────────────────────────────
+
+const MiniSparkline = ({ data, color, width = 100, height = 28 }: { data: number[]; color: string; width?: number; height?: number }) => {
+ const min = Math.min(...data);
+ const max = Math.max(...data);
+ const range = max - min || 1;
+ const pad = 2;
+ const points = data.map((v, i) =>
+  `${pad + (i / (data.length - 1)) * (width - pad * 2)},${pad + (1 - (v - min) / range) * (height - pad * 2)}`
+ ).join(" ");
+ const lastPt = points.split(" ").pop()!.split(",");
+ return (
+  <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} fill="none" style={{ display: "block" }}>
+   <polyline points={points} stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none" opacity="0.6" />
+   <circle cx={parseFloat(lastPt[0])} cy={parseFloat(lastPt[1])} r="2.5" fill={color} opacity="0.9" />
+  </svg>
+ );
+};
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const TldrDataWidgets = ({ departments, monoFont }: { departments: any[]; monoFont: React.CSSProperties }) => {
+ const eng = departments.find((d: any) => d.name === "Engineering")!;
+ const [hoveredWidget, setHoveredWidget] = useState<string | null>(null);
+ const [shareTooltip, setShareTooltip] = useState<string | null>(null);
+
+ const handleShare = (e: React.MouseEvent, metric: string) => {
+  e.stopPropagation();
+  setShareTooltip(metric);
+  setTimeout(() => setShareTooltip(null), 1800);
+ };
+
+ const shareIcon = (
+  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+   <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+   <polyline points="16 6 12 2 8 6" />
+   <line x1="12" y1="2" x2="12" y2="15" />
+  </svg>
+ );
+
+ const widget = (metric: string, label: string, value: string | number, delta: number, trendData: number[], isUp: boolean) => {
+  const isHovered = hoveredWidget === metric;
+  const color = "#ef4444";
+  const deltaStr = isUp ? `+${Math.abs(delta)}` : `${delta}`;
+  return (
+   <div
+    className="flex-1 rounded-lg px-3.5 py-3 relative cursor-default transition-all duration-200"
+    style={{
+     background: "rgba(255,255,255,0.06)",
+     border: "1px solid rgba(255,255,255,0.10)",
+     ...(isHovered ? { background: "rgba(255,255,255,0.10)", border: "1px solid rgba(255,255,255,0.16)" } : {}),
+    }}
+    onMouseEnter={() => setHoveredWidget(metric)}
+    onMouseLeave={() => setHoveredWidget(null)}
+   >
+    <div className="flex items-center justify-between mb-1.5">
+     <span className="text-[9px] font-medium tracking-[0.15em] uppercase" style={{ ...monoFont, color: "rgba(255,255,255,0.45)" }}>{label}</span>
+     <div className="flex items-center gap-1.5">
+      <span className="text-[12px] font-semibold" style={{ ...monoFont, color: "rgba(255,255,255,0.88)" }}>
+       {value}{metric === "turnover" ? "%" : ""}
+       <span className="text-[9px] ml-1" style={{ color }}>{deltaStr}</span>
+      </span>
+     </div>
+    </div>
+    <div className="flex items-end justify-between gap-2">
+     <MiniSparkline data={trendData} color={color} />
+     <span className="text-[9px] shrink-0" style={{ ...monoFont, color: "rgba(255,255,255,0.3)" }}>12mo</span>
+    </div>
+    {/* Share action on hover */}
+    <div
+     className="absolute top-1.5 right-1.5 transition-all duration-200"
+     style={{ opacity: isHovered ? 1 : 0, pointerEvents: isHovered ? "auto" : "none" }}
+    >
+     <button
+      onClick={(e) => handleShare(e, metric)}
+      className="flex items-center gap-1 px-1.5 py-0.5 rounded-md transition-colors"
+      style={{
+       background: "rgba(255,255,255,0.10)",
+       color: "rgba(255,255,255,0.6)",
+       fontSize: 9,
+       fontFamily: monoFont.fontFamily,
+       border: "none",
+       cursor: "pointer",
+      }}
+      title="Share this data point"
+     >
+      {shareIcon}
+      <span>Share</span>
+     </button>
+    </div>
+    {/* Share confirmation tooltip */}
+    {shareTooltip === metric && (
+     <div
+      className="absolute -top-8 left-1/2 -translate-x-1/2 px-2.5 py-1 rounded-md text-[10px] font-medium whitespace-nowrap"
+      style={{
+       background: "rgba(255,255,255,0.95)",
+       color: "#111",
+       fontFamily: monoFont.fontFamily,
+       animation: "fadeIn 0.15s ease",
+      }}
+     >
+      Copied to share
+     </div>
+    )}
+   </div>
+  );
+ };
+
+ return (
+  <div className="flex gap-3 w-full">
+   {widget("engagement", "Engagement", eng.engagement, eng.engagementDelta, eng.trends.engagement, false)}
+   {widget("turnover", "Turnover", eng.turnover, eng.turnoverDelta, eng.trends.turnover, true)}
+  </div>
+ );
+};
+
 // ═════════════════════════════════════════════════════════════════════════════
 // VARIANT 1: EDITORIAL- Clean editorial layout with drawer details
 // ═════════════════════════════════════════════════════════════════════════════
@@ -864,49 +981,7 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
         {riskDepts.map(d => d.name).join(" and ")}: engagement is slipping and turnover is creeping up{riskDepts.length > 1 ? " in both" : ""}.
        </p>
       </div>
-      {expandedDept !== "Engineering" && (() => {
-       const eng = departments.find(d => d.name === "Engineering")!;
-       const miniSparkline = (data: number[], color: string, invert = false) => {
-        const vals = invert ? data.map(v => -v) : data;
-        const min = Math.min(...vals);
-        const max = Math.max(...vals);
-        const range = max - min || 1;
-        const w = 80, h = 24, pad = 2;
-        const pts = vals.map((v, i) => `${pad + (i / (vals.length - 1)) * (w - pad * 2)},${pad + (1 - (v - min) / range) * (h - pad * 2)}`).join(" ");
-        return (
-         <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} fill="none" style={{ display: "block" }}>
-          <polyline points={pts} stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none" opacity="0.7" />
-          <circle cx={parseFloat(pts.split(" ").pop()!.split(",")[0])} cy={parseFloat(pts.split(" ").pop()!.split(",")[1])} r="2.5" fill={color} opacity="0.9" />
-         </svg>
-        );
-       };
-       return (
-        <div className="flex gap-3 w-full">
-         {/* Engagement declining */}
-         <div className="flex-1 rounded-lg bg-ai-tile-foreground/[0.06] border border-ai-tile-foreground/[0.08] px-3 py-2.5">
-          <div className="flex items-center justify-between mb-1">
-           <span className="text-[9px] font-medium tracking-[0.15em] uppercase text-ai-tile-muted" style={monoFont}>Engagement</span>
-           <span className="text-[11px] font-semibold text-ai-tile-foreground/90" style={monoFont}>{eng.engagement}<span className="text-[9px] ml-1" style={{ color: "#ef4444" }}>{eng.engagementDelta > 0 ? "+" : ""}{eng.engagementDelta}</span></span>
-          </div>
-          <div className="flex items-end justify-between gap-2">
-           {miniSparkline(eng.trends.engagement, "#ef4444")}
-           <span className="text-[9px] text-ai-tile-muted/70 shrink-0" style={monoFont}>12mo</span>
-          </div>
-         </div>
-         {/* Turnover rising */}
-         <div className="flex-1 rounded-lg bg-ai-tile-foreground/[0.06] border border-ai-tile-foreground/[0.08] px-3 py-2.5">
-          <div className="flex items-center justify-between mb-1">
-           <span className="text-[9px] font-medium tracking-[0.15em] uppercase text-ai-tile-muted" style={monoFont}>Turnover</span>
-           <span className="text-[11px] font-semibold text-ai-tile-foreground/90" style={monoFont}>{eng.turnover}%<span className="text-[9px] ml-1" style={{ color: "#ef4444" }}>+{eng.turnoverDelta}</span></span>
-          </div>
-          <div className="flex items-end justify-between gap-2">
-           {miniSparkline(eng.trends.turnover, "#ef4444")}
-           <span className="text-[9px] text-ai-tile-muted/70 shrink-0" style={monoFont}>12mo</span>
-          </div>
-         </div>
-        </div>
-       );
-      })()}
+      {expandedDept !== "Engineering" && <TldrDataWidgets departments={departments} monoFont={monoFont} />}
      </div>
      {/* Expanded detail inside the dark tile */}
      {expandedDept === "Engineering" && expandedDeptData && expandedNarrative && (
