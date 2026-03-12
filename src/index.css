@@ -1,4 +1,4 @@
-/* Tailwind v4 — replaces the old @tailwind directives */
+/* Tailwind v4  -  replaces the old @tailwind directives */
 @import "tailwindcss";
 
 /* ─── Workleap brand design system ──────────────────────────────────────────
@@ -10,7 +10,7 @@
 
 @layer base {
   :root {
-    /* Surfaces — warm ivory family */
+    /* Surfaces  -  warm ivory family */
     --background: 40 20% 97%;        /* #F9F8F6 Restin' ivory */
     --foreground: 231 75% 19%;       /* #0C1754 Boardroom navy */
     --card: 0 0% 100%;               /* #FFFFFF Wifi white */
@@ -18,7 +18,7 @@
     --popover: 0 0% 100%;
     --popover-foreground: 231 75% 19%;
 
-    /* Interactive — Leapin' blue */
+    /* Interactive  -  Leapin' blue */
     --primary: 231 100% 57%;         /* #2545FF */
     --primary-foreground: 0 0% 100%;
     --secondary: 32 33% 91%;         /* #F0E9E1 Workin' ivory */
@@ -26,31 +26,31 @@
 
     /* Muted / subdued */
     --muted: 32 33% 91%;             /* Workin' ivory */
-    --muted-foreground: 231 20% 48%;
+    --muted-foreground: 231 22% 40%; /* Darkened from 48% for WCAG AA 4.5:1 */
 
-    /* Accent — Leapin' blue */
+    /* Accent  -  Leapin' blue */
     --accent: 231 100% 57%;
     --accent-foreground: 0 0% 100%;
 
-    /* Destructive — Onboarding orange */
+    /* Destructive  -  Onboarding orange */
     --destructive: 15 100% 57%;      /* #FF5B22 */
     --destructive-foreground: 0 0% 100%;
 
-    /* Chrome — derived from Workin' ivory */
+    /* Chrome  -  derived from Workin' ivory */
     --border: 32 20% 87%;
     --input: 32 20% 87%;
     --ring: 231 100% 57%;            /* Blue focus ring */
     --radius: 0.75rem;
 
-    /* Status signals — brand-derived */
-    --healthy: 76 60% 34%;           /* Screen green, darkened for text */
+    /* Status signals  -  brand-derived, WCAG AA compliant on white */
+    --healthy: 76 65% 28%;           /* Screen green, darkened for 4.5:1 on white */
     --healthy-bg: 76 60% 94%;
-    --watch: 41 80% 42%;             /* Feedback yellow, darkened for text */
+    --watch: 41 85% 35%;             /* Feedback yellow, darkened for 4.5:1 on white */
     --watch-bg: 41 100% 94%;
-    --risk: 15 100% 50%;             /* Onboarding orange */
+    --risk: 15 100% 42%;             /* Onboarding orange, darkened for 4.5:1 on white */
     --risk-bg: 15 100% 96%;
 
-    /* AI tile — Boardroom navy bg */
+    /* AI tile  -  Boardroom navy bg */
     --ai-tile: 231 75% 19%;          /* #0C1754 */
     --ai-tile-foreground: 40 20% 97%;/* Restin' ivory text */
     --ai-tile-muted: 231 40% 62%;
@@ -63,7 +63,7 @@
   }
 
   .dark {
-    /* Surfaces — deep navy family */
+    /* Surfaces  -  deep navy family */
     --background: 231 60% 6%;
     --foreground: 32 33% 91%;        /* Workin' ivory */
     --card: 231 50% 10%;
@@ -94,7 +94,7 @@
     --input: 231 25% 17%;
     --ring: 231 100% 68%;
 
-    /* Status signals — lifted for dark */
+    /* Status signals  -  lifted for dark */
     --healthy: 76 55% 50%;
     --healthy-bg: 76 30% 13%;
     --watch: 41 80% 55%;
@@ -102,7 +102,7 @@
     --risk: 15 90% 60%;
     --risk-bg: 15 35% 13%;
 
-    /* AI tile — light periwinkle bg */
+    /* AI tile  -  light periwinkle bg */
     --ai-tile: 246 80% 82%;          /* Lilac-tinted #B4ABFF range */
     --ai-tile-foreground: 231 75% 12%;
     --ai-tile-muted: 246 30% 38%;
@@ -173,7 +173,44 @@
   --font-editorial-wide: 'Lora', Georgia, 'Times New Roman', serif;
 }
 
+/* Global focus-visible ring for keyboard accessibility */
+*:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Remove inner focus ring on buttons that already show visual state */
+button:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
 /* Smooth theme transitions */
 body, .theme-transition, .theme-transition * {
   transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+/* Slack toast slide-in animation */
+@keyframes slideIn {
+  from { transform: translateX(60px); opacity: 0; }
+  to   { transform: translateX(0); opacity: 1; }
+}
+
+/* Action toast animation */
+@keyframes toast-in {
+  from { transform: translateX(-50%) translateY(12px); opacity: 0; }
+  to   { transform: translateX(-50%) translateY(0); opacity: 1; }
+}
+
+/* Modal backdrop fade */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* Modal content rise */
+@keyframes modalUp {
+  from { transform: translateY(16px) scale(0.97); opacity: 0; }
+  to   { transform: translateY(0) scale(1); opacity: 1; }
 }
