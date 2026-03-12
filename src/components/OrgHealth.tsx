@@ -475,7 +475,7 @@ const Sidebar = ({ onNavigate }: { onNavigate?: (target: string) => void }) => {
     <div
      onClick={() => onNavigate?.("planning")}
      className="text-[13px] px-2.5 py-2 text-muted-foreground rounded-lg mb-0.5 cursor-pointer hover:bg-foreground/[0.03] transition-colors"
-    >Planning</div>
+    >Org & Planning</div>
    </div>
 
    {/* Bottom: settings, dark mode, user */}
@@ -635,8 +635,6 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
 
  const monoLabel = "text-[10px] font-medium tracking-[0.2em] uppercase";
  const monoFont: React.CSSProperties = { fontFamily: "'SF Mono', 'Fira Code', Menlo, Consolas, monospace" };
-
- const attentionChips = riskDepts.flatMap(d => (deptSignals[d.name] || []).filter(s => s.level === "risk")).slice(0, 3);
 
  // Spotlight-style: focus the input, expand container
  const focusSpotlight = () => {
@@ -866,13 +864,49 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
         {riskDepts.map(d => d.name).join(" and ")}: engagement is slipping and turnover is creeping up{riskDepts.length > 1 ? " in both" : ""}.
        </p>
       </div>
-      {expandedDept !== "Engineering" && (
-       <div className="flex flex-wrap gap-1.5">
-        {attentionChips.map((sig, i) => (
-         <span key={i} className="text-[10px] px-2.5 py-1 rounded-full bg-ai-tile-foreground/10 text-ai-tile-foreground/80 border border-ai-tile-foreground/10">{sig.label}</span>
-        ))}
-       </div>
-      )}
+      {expandedDept !== "Engineering" && (() => {
+       const eng = departments.find(d => d.name === "Engineering")!;
+       const miniSparkline = (data: number[], color: string, invert = false) => {
+        const vals = invert ? data.map(v => -v) : data;
+        const min = Math.min(...vals);
+        const max = Math.max(...vals);
+        const range = max - min || 1;
+        const w = 80, h = 24, pad = 2;
+        const pts = vals.map((v, i) => `${pad + (i / (vals.length - 1)) * (w - pad * 2)},${pad + (1 - (v - min) / range) * (h - pad * 2)}`).join(" ");
+        return (
+         <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} fill="none" style={{ display: "block" }}>
+          <polyline points={pts} stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none" opacity="0.7" />
+          <circle cx={parseFloat(pts.split(" ").pop()!.split(",")[0])} cy={parseFloat(pts.split(" ").pop()!.split(",")[1])} r="2.5" fill={color} opacity="0.9" />
+         </svg>
+        );
+       };
+       return (
+        <div className="flex gap-3 w-full">
+         {/* Engagement declining */}
+         <div className="flex-1 rounded-lg bg-ai-tile-foreground/[0.06] border border-ai-tile-foreground/[0.08] px-3 py-2.5">
+          <div className="flex items-center justify-between mb-1">
+           <span className="text-[9px] font-medium tracking-[0.15em] uppercase text-ai-tile-muted" style={monoFont}>Engagement</span>
+           <span className="text-[11px] font-semibold text-ai-tile-foreground/90" style={monoFont}>{eng.engagement}<span className="text-[9px] ml-1" style={{ color: "#ef4444" }}>{eng.engagementDelta > 0 ? "+" : ""}{eng.engagementDelta}</span></span>
+          </div>
+          <div className="flex items-end justify-between gap-2">
+           {miniSparkline(eng.trends.engagement, "#ef4444")}
+           <span className="text-[9px] text-ai-tile-muted/70 shrink-0" style={monoFont}>12mo</span>
+          </div>
+         </div>
+         {/* Turnover rising */}
+         <div className="flex-1 rounded-lg bg-ai-tile-foreground/[0.06] border border-ai-tile-foreground/[0.08] px-3 py-2.5">
+          <div className="flex items-center justify-between mb-1">
+           <span className="text-[9px] font-medium tracking-[0.15em] uppercase text-ai-tile-muted" style={monoFont}>Turnover</span>
+           <span className="text-[11px] font-semibold text-ai-tile-foreground/90" style={monoFont}>{eng.turnover}%<span className="text-[9px] ml-1" style={{ color: "#ef4444" }}>+{eng.turnoverDelta}</span></span>
+          </div>
+          <div className="flex items-end justify-between gap-2">
+           {miniSparkline(eng.trends.turnover, "#ef4444")}
+           <span className="text-[9px] text-ai-tile-muted/70 shrink-0" style={monoFont}>12mo</span>
+          </div>
+         </div>
+        </div>
+       );
+      })()}
      </div>
      {/* Expanded detail inside the dark tile */}
      {expandedDept === "Engineering" && expandedDeptData && expandedNarrative && (

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Leaf } from "lucide-react";
+import { Leaf, Sparkles } from "lucide-react";
 import OrgHealth from "@/components/OrgHealth";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1111,18 +1111,8 @@ const TeamHealthDashboard = ({ onMemberClick, drawerOpen = false, autoExpandDoug
 
  return (
   <div style={{ maxWidth: drawerOpen ? "100%" : undefined, transition: "max-width 0.35s cubic-bezier(0.4, 0, 0.2, 1)" }} className={drawerOpen ? "mx-auto" : "max-w-full lg:max-w-[85%] xl:max-w-[70%] mx-auto"}>
-   {/* Header - matches OrgHealth editorial style */}
-   <div className="flex items-baseline justify-between mb-14">
-    <div className="flex items-baseline gap-4">
-     <div className="flex items-center gap-2 self-center">
-      <Leaf className="w-5 h-5 text-foreground opacity-70" />
-      <span className="text-[15px] font-semibold tracking-tight text-foreground">Urban Wonders</span>
-     </div>
-     <div className="w-px h-8 bg-border self-center" />
-     <h1 className="text-[42px] leading-none tracking-tight text-foreground" style={{ fontFamily: "var(--font-editorial-wide)" }}>My Teams</h1>
-     <span className="text-[10px] font-medium tracking-[0.2em] uppercase text-muted-foreground/50 self-center ml-1" style={{ fontFamily: mono }}>MAR 16, 2026</span>
-    </div>
-   </div>
+   {/* Header - shared PageHeader component */}
+   <PageHeader title="My Teams" />
 
    {/* Team segmented control */}
    <div className="mb-6 -mt-8">
@@ -3141,13 +3131,41 @@ const DStep3FollowUp = () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Shared Page Header - consistent across all pages
+// Logo | Page name | Date | Log button (right)
+// ─────────────────────────────────────────────────────────────────────────────
+
+const PageHeader = ({ title, onToggleLog }: { title: string; onToggleLog?: () => void }) => (
+ <div className="flex items-baseline justify-between mb-14">
+  <div className="flex items-baseline gap-4">
+   <div className="flex items-center gap-2 self-center">
+    <Leaf className="w-5 h-5 text-foreground opacity-70" />
+    <span className="text-[15px] font-semibold tracking-tight text-foreground">Urban Wonders</span>
+   </div>
+   <div className="w-px h-8 bg-border self-center" />
+   <h1 className="text-[42px] leading-none tracking-tight text-foreground" style={{ fontFamily: "var(--font-editorial-wide)" }}>{title}</h1>
+   <span className="text-[10px] font-medium tracking-[0.2em] uppercase text-muted-foreground/50 self-center ml-1" style={{ fontFamily: mono }}>MAR 16, 2026</span>
+  </div>
+  {onToggleLog && (
+   <button
+    onClick={onToggleLog}
+    className="flex items-center gap-1.5 self-center px-3 py-1.5 rounded-lg border border-border/60 hover:border-border hover:bg-foreground/[0.03] transition-all text-muted-foreground/50 hover:text-muted-foreground/80"
+   >
+    <Sparkles className="w-3.5 h-3.5" />
+    <span className="text-[12px] font-medium">Log</span>
+   </button>
+  )}
+ </div>
+);
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Skeleton page- used for nav destinations that aren't built out yet
 // ─────────────────────────────────────────────────────────────────────────────
 
 const SkeletonPage = ({ title, subtitle }: { title: string; subtitle?: string }) => (
  <div className="max-w-full lg:max-w-[85%] xl:max-w-[70%] mx-auto">
-  <div style={{ fontFamily: serif, fontSize: 22, fontWeight: 400, color: token.ink, marginBottom: 4 }}>{title}</div>
-  {subtitle && <div style={{ fontFamily: mono, fontSize: 9, color: token.muted, letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 24 }}>{subtitle}</div>}
+  <PageHeader title={title} />
+  {subtitle && <div style={{ fontFamily: mono, fontSize: 9, color: token.muted, letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 24, marginTop: -40 }}>{subtitle}</div>}
   <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
    {[1, 2, 3].map(i => (
     <div key={i} style={{ background: token.faint, border: `1px solid ${token.rule}`, borderRadius: 8, padding: 20 }}>
@@ -3168,8 +3186,7 @@ const SkeletonPage = ({ title, subtitle }: { title: string; subtitle?: string })
 
 const ConnieHome = () => (
  <div className="max-w-full lg:max-w-[85%] xl:max-w-[70%] mx-auto">
-  <div style={{ fontFamily: serif, fontSize: 22, fontWeight: 400, color: token.ink, marginBottom: 4 }}>Good morning, Connie</div>
-  <div style={{ fontFamily: mono, fontSize: 9, color: token.muted, letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 24 }}>Wednesday, February 12</div>
+  <PageHeader title="Home" />
 
   {/* Priority card skeleton */}
   <div style={{ background: token.white, border: `1px solid ${token.rule}`, borderRadius: 8, padding: 20, marginBottom: 16 }}>
@@ -3215,8 +3232,7 @@ const DougHome = ({ onStartFlow }: { onStartFlow: () => void }) => {
 
  return (
   <div className="max-w-full lg:max-w-[85%] xl:max-w-[70%] mx-auto">
-   <div style={{ fontFamily: serif, fontSize: 22, fontWeight: 400, color: token.ink, marginBottom: 4 }}>Good morning, Doug</div>
-   <div style={{ fontFamily: mono, fontSize: 9, color: token.muted, letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 24 }}>Wednesday, February 12</div>
+   <PageHeader title="Home" />
 
    {/* Upcoming 1:1 card - actionable */}
    <div style={{ background: token.white, border: `1px solid ${token.ink}`, borderRadius: 8, padding: 20, marginBottom: 16, cursor: "pointer" }} onClick={onStartFlow}>
