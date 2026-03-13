@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { motion } from "motion/react";
 import {
   Users,
   CheckCircle2,
@@ -23,6 +24,8 @@ function getMemberAvatar(memberId: string) {
   return member ? { name: member.name, avatarUrl: member.avatarUrl } : null;
 }
 
+const sharedTransition = { type: "spring" as const, stiffness: 500, damping: 35, mass: 0.5 };
+
 function Avatar({ signal, size = "md" }: { signal: Signal; size?: "sm" | "md" }) {
   const dim = size === "sm" ? "h-7 w-7" : "h-7 w-7";
   const iconDim = size === "sm" ? "h-3.5 w-3.5" : "h-3.5 w-3.5";
@@ -34,7 +37,7 @@ function Avatar({ signal, size = "md" }: { signal: Signal; size?: "sm" | "md" })
 
   if (primaryMember) {
     return (
-      <div className={cn("relative shrink-0 overflow-hidden rounded-full", dim)}>
+      <motion.div layoutId={`avatar-${signal.id}`} transition={sharedTransition} className={cn("relative shrink-0 overflow-hidden rounded-full", dim)}>
         <Image
           src={primaryMember.avatarUrl}
           alt={primaryMember.name}
@@ -42,14 +45,14 @@ function Avatar({ signal, size = "md" }: { signal: Signal; size?: "sm" | "md" })
           className="object-cover"
           unoptimized
         />
-      </div>
+      </motion.div>
     );
   }
 
   return (
-    <div className={cn("flex shrink-0 items-center justify-center rounded-full bg-secondary", dim)}>
+    <motion.div layoutId={`avatar-${signal.id}`} transition={sharedTransition} className={cn("flex shrink-0 items-center justify-center rounded-full bg-secondary", dim)}>
       <Users className={cn(iconDim, "text-muted-foreground")} />
-    </div>
+    </motion.div>
   );
 }
 
@@ -65,22 +68,25 @@ export function InsightRow({ signal, isSelected, onSelect, subtle, cardState }: 
 
   if (subtle) {
     return (
-      <button
+      <motion.button
+        layoutId={`card-${signal.id}`}
+        transition={sharedTransition}
         onClick={onSelect}
+        style={{ borderRadius: 8 }}
         className={cn(
-          "w-full flex items-center gap-3 px-3 py-3 rounded-lg transition-all cursor-pointer text-left group",
+          "w-full flex items-center gap-3 px-3 py-3 transition-all cursor-pointer text-left group",
           isSelected
             ? "bg-foreground/[0.04]"
             : "hover:bg-foreground/[0.02]"
         )}
       >
         <Avatar signal={signal} size="sm" />
-        <p className={cn(
+        <motion.p layoutId={`summary-${signal.id}`} transition={sharedTransition} className={cn(
           "flex-1 min-w-0 text-[15px] leading-snug",
           isDismissed ? "text-foreground/30" : "text-foreground/55"
         )}>
           {signal.summary}
-        </p>
+        </motion.p>
         {isDismissed ? (
           <span className="shrink-0 flex items-center gap-1.5 text-[12px] text-muted-foreground/35">
             <CheckCircle2 className="h-3 w-3" />
@@ -94,30 +100,33 @@ export function InsightRow({ signal, isSelected, onSelect, subtle, cardState }: 
             )}
           />
         )}
-      </button>
+      </motion.button>
     );
   }
 
   // "Things to do" — whole row is one click target
   return (
-    <button
+    <motion.button
+      layoutId={`card-${signal.id}`}
+      transition={sharedTransition}
       onClick={onSelect}
+      style={{ borderRadius: 8 }}
       className={cn(
-        "w-full flex items-center gap-3 px-3 py-3.5 rounded-lg transition-colors cursor-pointer text-left group",
+        "w-full flex items-center gap-3 px-3 py-3.5 transition-colors cursor-pointer text-left group",
         isSelected && "bg-foreground/[0.04]",
         !isSelected && "hover:bg-foreground/[0.02]"
       )}
     >
       <Avatar signal={signal} />
       <div className="flex-1 min-w-0">
-        <p className={cn(
+        <motion.p layoutId={`summary-${signal.id}`} transition={sharedTransition} className={cn(
           "text-[17px] font-medium leading-snug",
           isDismissed
             ? "text-foreground/30"
             : "text-foreground"
         )}>
           {signal.summary}
-        </p>
+        </motion.p>
       </div>
 
       {isDismissed ? (
@@ -141,7 +150,7 @@ export function InsightRow({ signal, isSelected, onSelect, subtle, cardState }: 
           />
         </>
       )}
-    </button>
+    </motion.button>
   );
 }
 

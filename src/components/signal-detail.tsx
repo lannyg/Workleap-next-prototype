@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import Image from "next/image";
+import { motion } from "motion/react";
 import {
   X,
   Users,
@@ -18,6 +19,8 @@ import { useCardState } from "@/components/card-state-context";
 import type { Signal } from "@/data/signals";
 import { team } from "@/data/team";
 import { cn } from "@/lib/utils";
+
+const sharedTransition = { type: "spring" as const, stiffness: 500, damping: 35, mass: 0.5 };
 
 interface SignalDetailProps {
   signal: Signal;
@@ -91,16 +94,16 @@ export function SignalDetail({ signal, onClose }: SignalDetailProps) {
               )}
               {signal.scope === "team" ? (
                 <div className="flex items-center gap-2">
-                  <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-background/80 ring-1 ring-border/50">
+                  <motion.div layoutId={`avatar-${signal.id}`} transition={sharedTransition} className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-background/80 ring-1 ring-border/50">
                     <Users className="h-2.5 w-2.5 text-muted-foreground" />
-                  </div>
+                  </motion.div>
                   <span className="text-[12px] font-medium text-foreground/50">
                     {signal.title}
                   </span>
                 </div>
               ) : primaryMember ? (
                 <div className="flex items-center gap-2">
-                  <div className="relative h-5 w-5 shrink-0 overflow-hidden rounded-full ring-1 ring-background/80">
+                  <motion.div layoutId={`avatar-${signal.id}`} transition={sharedTransition} className="relative h-5 w-5 shrink-0 overflow-hidden rounded-full ring-1 ring-background/80">
                     <Image
                       src={primaryMember.avatarUrl}
                       alt={primaryMember.name}
@@ -108,16 +111,16 @@ export function SignalDetail({ signal, onClose }: SignalDetailProps) {
                       className="object-cover"
                       unoptimized
                     />
-                  </div>
+                  </motion.div>
                   <span className="text-[12px] font-medium text-foreground/50">
                     {primaryMember.name}
                   </span>
                 </div>
               ) : (
                 <div className="flex items-center gap-2">
-                  <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-background/80 ring-1 ring-border/50">
+                  <motion.div layoutId={`avatar-${signal.id}`} transition={sharedTransition} className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-background/80 ring-1 ring-border/50">
                     <Users className="h-2.5 w-2.5 text-muted-foreground" />
-                  </div>
+                  </motion.div>
                   <span className="text-[12px] font-medium text-foreground/50">
                     {signal.title}
                   </span>
@@ -133,7 +136,9 @@ export function SignalDetail({ signal, onClose }: SignalDetailProps) {
           </div>
 
           {/* Headline */}
-          <h1
+          <motion.h1
+            layoutId={`summary-${signal.id}`}
+            transition={sharedTransition}
             className={cn(
               "leading-[1.2] tracking-[-0.02em]",
               isAct
@@ -142,7 +147,7 @@ export function SignalDetail({ signal, onClose }: SignalDetailProps) {
             )}
           >
             {signal.summary}
-          </h1>
+          </motion.h1>
         </div>
       </div>
 

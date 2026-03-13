@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useCallback, useMemo, useEffect } from "react";
+import { LayoutGroup, AnimatePresence, motion } from "motion/react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { TeamTriageList } from "@/components/team-triage-list";
 import { SignalDetail } from "@/components/signal-detail";
@@ -55,84 +56,112 @@ function MyTeamPageInner() {
   }, [selectedSignal, goToPrev, goToNext]);
 
   return (
-    <div className="flex h-full overflow-hidden">
-      {/* Main list */}
-      <div className="flex-1 min-w-0 overflow-y-auto">
-        <div className="mx-auto max-w-3xl px-8 pt-20 pb-32">
-          {/* Page header */}
-          <header className="mb-6 animate-entrance">
-            <div className="flex items-baseline justify-between gap-4">
-              <h1 className="text-3xl font-bold tracking-tight text-foreground">
-                Good morning, Sarah
-              </h1>
-              <span className="shrink-0 text-[13px] text-muted-foreground/50">
-                Monday, March 17
-              </span>
-            </div>
-            <p className="mt-2 text-xl text-muted-foreground/70">
-              Here&apos;s what you need to know right now.
-            </p>
-          </header>
-
-          {/* The brief */}
-          <TeamTriageList
-            selectedSignalId={selectedSignal?.id ?? null}
-            onSelectSignal={handleSelect}
-          />
-        </div>
-      </div>
-
-      {/* Detail modal overlay */}
-      {selectedSignal && (
-        <>
-          {/* Backdrop */}
-          <div
-            className="fixed inset-0 z-40 bg-background/60 backdrop-blur-sm animate-in fade-in duration-200"
-            onClick={handleClose}
-          />
-          {/* Modal + nav buttons — gutter keeps clear of the command bar */}
-          <div className="fixed inset-0 z-50 flex items-center justify-center pointer-events-none">
-            <div className="flex items-center gap-4">
-              {/* Previous button */}
-              <button
-                onClick={goToPrev}
-                disabled={selectedIndex <= 0}
-                className={cn(
-                  "pointer-events-auto flex h-20 w-20 shrink-0 items-center justify-center rounded-full border border-border/50 bg-card/90 backdrop-blur-sm shadow-lg transition-all cursor-pointer",
-                  selectedIndex <= 0
-                    ? "opacity-0 pointer-events-none"
-                    : "opacity-100 hover:bg-card hover:scale-105 hover:shadow-xl active:scale-95"
-                )}
-              >
-                <ChevronLeft className="h-9 w-9 text-foreground/60" />
-              </button>
-
-              {/* Modal card — 2rem top + 10rem bottom (clears command bar + breathing room) */}
-              <div className="pointer-events-auto flex flex-col w-[560px] max-h-[calc(100vh-2rem-10rem)] rounded-2xl shadow-2xl shadow-black/20 ring-1 ring-border/50 overflow-hidden animate-in zoom-in-95 slide-in-from-bottom-3 fade-in duration-250">
-                <SignalDetail
-                  signal={selectedSignal}
-                  onClose={handleClose}
-                />
+    <LayoutGroup>
+      <div className="relative flex h-full overflow-hidden">
+        {/* Main list */}
+        <motion.div className="flex-1 min-w-0 overflow-y-auto" layoutScroll>
+          <div className="mx-auto max-w-3xl px-8 pt-20 pb-32">
+            {/* Page header */}
+            <header className="mb-6 animate-entrance">
+              <div className="flex items-baseline justify-between gap-4">
+                <h1 className="text-3xl font-bold tracking-tight text-foreground">
+                  Good morning, Sarah
+                </h1>
+                <span className="shrink-0 text-[13px] text-muted-foreground/50">
+                  Monday, March 17
+                </span>
               </div>
+              <p className="mt-2 text-xl text-muted-foreground/70">
+                Here&apos;s what you need to know right now.
+              </p>
+            </header>
 
-              {/* Next button */}
-              <button
-                onClick={goToNext}
-                disabled={selectedIndex >= visibleSignals.length - 1}
-                className={cn(
-                  "pointer-events-auto flex h-20 w-20 shrink-0 items-center justify-center rounded-full border border-border/50 bg-card/90 backdrop-blur-sm shadow-lg transition-all cursor-pointer",
-                  selectedIndex >= visibleSignals.length - 1
-                    ? "opacity-0 pointer-events-none"
-                    : "opacity-100 hover:bg-card hover:scale-105 hover:shadow-xl active:scale-95"
-                )}
-              >
-                <ChevronRight className="h-9 w-9 text-foreground/60" />
-              </button>
-            </div>
+            {/* The brief */}
+            <TeamTriageList
+              selectedSignalId={selectedSignal?.id ?? null}
+              onSelectSignal={handleSelect}
+            />
           </div>
-        </>
-      )}
-    </div>
+        </motion.div>
+
+        {/* Detail modal overlay */}
+        <AnimatePresence>
+          {selectedSignal && (
+            <>
+              {/* Backdrop */}
+              <motion.div
+                key="backdrop"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                className="absolute inset-0 z-40 bg-background/60 backdrop-blur-sm"
+                onClick={handleClose}
+              />
+              {/* Modal + nav buttons — gutter keeps clear of the command bar */}
+              <div className="absolute inset-0 z-50 flex items-center justify-center pointer-events-none">
+                <div className="flex items-center gap-4">
+                  {/* Previous button */}
+                  <button
+                    onClick={goToPrev}
+                    disabled={selectedIndex <= 0}
+                    className={cn(
+                      "pointer-events-auto flex h-20 w-20 shrink-0 items-center justify-center rounded-full border border-border/50 bg-card/90 backdrop-blur-sm shadow-lg transition-all cursor-pointer",
+                      selectedIndex <= 0
+                        ? "opacity-0 pointer-events-none"
+                        : "opacity-100 hover:bg-card hover:scale-105 hover:shadow-xl active:scale-95"
+                    )}
+                  >
+                    <ChevronLeft className="h-9 w-9 text-foreground/60" />
+                  </button>
+
+                  {/* Modal card */}
+                  <motion.div
+                    key={selectedSignal.id}
+                    layoutId={`card-${selectedSignal.id}`}
+                    transition={{
+                      type: "spring",
+                      stiffness: 500,
+                      damping: 35,
+                      mass: 0.5,
+                    }}
+                    style={{ borderRadius: 16 }}
+                    className="pointer-events-auto flex flex-col w-[720px] max-h-[calc(100vh-6rem)] shadow-2xl shadow-black/20 ring-1 ring-border/50 overflow-hidden bg-card"
+                  >
+                    <motion.div
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.1, delay: 0.05 }}
+                      className="h-full"
+                    >
+                      <SignalDetail
+                        signal={selectedSignal}
+                        onClose={handleClose}
+                      />
+                    </motion.div>
+                  </motion.div>
+
+                  {/* Next button */}
+                  <button
+                    onClick={goToNext}
+                    disabled={selectedIndex >= visibleSignals.length - 1}
+                    className={cn(
+                      "pointer-events-auto flex h-20 w-20 shrink-0 items-center justify-center rounded-full border border-border/50 bg-card/90 backdrop-blur-sm shadow-lg transition-all cursor-pointer",
+                      selectedIndex >= visibleSignals.length - 1
+                        ? "opacity-0 pointer-events-none"
+                        : "opacity-100 hover:bg-card hover:scale-105 hover:shadow-xl active:scale-95"
+                    )}
+                  >
+                    <ChevronRight className="h-9 w-9 text-foreground/60" />
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
+        </AnimatePresence>
+      </div>
+    </LayoutGroup>
   );
 }
 
