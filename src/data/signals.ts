@@ -26,6 +26,7 @@ export interface Signal {
   workprintNote: string;
   suggestedAction: string;
   actionLabel?: string;
+  todoLabel?: string;
   relatedMembers: string[];
   generatedAt: string;
 }
@@ -56,6 +57,7 @@ export const actSignals: Signal[] = [
     suggestedAction:
       "Rescheduling your 1:1 this week would be a good starting point. Want me to find a time?",
     actionLabel: "Find a time",
+    todoLabel: "See what changed",
     relatedMembers: ["jordan-lee"],
     generatedAt: "Today at 6:00am",
   },
@@ -161,6 +163,7 @@ export const handledSignals: Signal[] = [
       "Marcus prefers async prep. Having the agenda ready early gives him time to add his own topics.",
     suggestedAction: "Take a look before tomorrow — let me know if you'd change anything",
     actionLabel: "Review agenda",
+    todoLabel: "See the agenda",
     relatedMembers: ["marcus-rivera"],
     generatedAt: "Today at 5:45am",
   },
@@ -184,6 +187,7 @@ export const handledSignals: Signal[] = [
       "Nina has been consistent for 3 years. Recognizing major milestones is important for retention of tenured team members.",
     suggestedAction: "Review the message and send when you're ready — you can personalize it first",
     actionLabel: "Review & send",
+    todoLabel: "See the message",
     relatedMembers: ["nina-torres"],
     generatedAt: "Today at 5:45am",
   },

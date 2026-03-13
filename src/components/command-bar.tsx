@@ -170,7 +170,7 @@ export function CommandBar() {
   const ease = "cubic-bezier(0.16, 1, 0.3, 1)";
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-6 z-10 flex justify-center px-8">
+    <div className="pointer-events-none absolute inset-x-0 bottom-6 z-[60] flex justify-center px-8">
       <div
         ref={barRef}
         className={cn(
