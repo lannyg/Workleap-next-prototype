@@ -413,11 +413,13 @@ const ShareModalChart = ({ trendData, lineColor, monoFont, metricUnit }: { trend
 };
 
 const MultiSignalChart = ({ dept, darkBg = false, onShare }: { dept: Dept; darkBg?: boolean; onShare?: () => void }) => {
+ // Chart colors: when on the AI tile (darkBg), read from CSS variables so they
+ // adapt to both light-mode navy tile and dark-mode lilac tile automatically.
  const signalDefs = darkBg ? [
-  { key: "engagement", color: "rgba(255,255,255,0.9)" },
-  { key: "turnover", color: "#FF6B6B" },
-  { key: "performance", color: "#74B9FF" },
-  { key: "mgrEff", color: "#A29BFE" },
+  { key: "engagement", color: "hsl(var(--ai-tile-line-engage))" },
+  { key: "turnover", color: "hsl(var(--ai-tile-line-turnover))" },
+  { key: "performance", color: "hsl(var(--ai-tile-line-perf))" },
+  { key: "mgrEff", color: "hsl(var(--ai-tile-line-mgr))" },
  ] : [
   { key: "engagement", color: "#1a1a1a" },
   { key: "turnover", color: "#e74c3c" },
@@ -425,10 +427,10 @@ const MultiSignalChart = ({ dept, darkBg = false, onShare }: { dept: Dept; darkB
   { key: "mgrEff", color: "#7c6bc4" },
  ];
 
- const legendColor = darkBg ? "rgba(255,255,255,0.5)" : undefined;
- const gridColor = darkBg ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)";
- const axisColor = darkBg ? "rgba(255,255,255,0.3)" : "#999";
- const cursorColor = darkBg ? "rgba(255,255,255,0.15)" : "rgba(0,0,0,0.06)";
+ const legendColor = darkBg ? "hsl(var(--ai-tile-legend) / 0.55)" : undefined;
+ const gridColor = darkBg ? "hsl(var(--ai-tile-foreground) / 0.08)" : "rgba(0,0,0,0.06)";
+ const axisColor = darkBg ? "hsl(var(--ai-tile-foreground) / 0.35)" : "#999";
+ const cursorColor = darkBg ? "hsl(var(--ai-tile-foreground) / 0.15)" : "rgba(0,0,0,0.06)";
 
  // Build recharts data array
  const data = MONTHS_12.map((month, i) => ({
@@ -440,10 +442,10 @@ const MultiSignalChart = ({ dept, darkBg = false, onShare }: { dept: Dept; darkB
  }));
 
  const shareBtnStyle = darkBg
-  ? { background: "rgba(255,255,255,0.10)", border: "1px solid rgba(255,255,255,0.15)", color: "rgba(255,255,255,0.6)" }
+  ? { background: "hsl(var(--ai-tile-foreground) / 0.08)", border: "1px solid hsl(var(--ai-tile-foreground) / 0.12)", color: "hsl(var(--ai-tile-foreground) / 0.55)" }
   : { background: "rgba(0,0,0,0.04)", border: "1px solid rgba(0,0,0,0.08)", color: "rgba(0,0,0,0.45)" };
  const shareBtnHoverStyle = darkBg
-  ? { background: "rgba(255,255,255,0.18)", color: "rgba(255,255,255,0.85)" }
+  ? { background: "hsl(var(--ai-tile-foreground) / 0.15)", color: "hsl(var(--ai-tile-foreground) / 0.8)" }
   : { background: "rgba(0,0,0,0.08)", color: "rgba(0,0,0,0.7)" };
 
  return (
@@ -543,7 +545,7 @@ const DetailDrawer = ({ dept, onClose }: { dept: Dept; onClose: () => void }) =>
      </div>
      <p className="text-[11px] text-muted-foreground/60">{dept.headcount} people · led by {dept.lead}</p>
     </div>
-    <button onClick={onClose} className="p-2 rounded-xl hover:bg-secondary transition-colors"><X className="w-4 h-4 text-muted-foreground/50" /></button>
+    <button onClick={onClose} aria-label="Close" className="p-2.5 rounded-xl hover:bg-secondary transition-colors"><X className="w-4 h-4 text-muted-foreground/50" /></button>
    </div>
 
    {/* Body- scrollable */}
@@ -798,7 +800,7 @@ const AskWorkleapBar = () => {
     ) : (
      <span className="text-[13px] text-muted-foreground">Ask Workleap</span>
     )}
-    <kbd className="text-[10px] text-muted-foreground/60 bg-secondary px-2 py-0.5 rounded-md shrink-0">
+    <kbd className="text-[10px] text-muted-foreground bg-secondary px-2 py-0.5 rounded-md shrink-0">
      {expanded ? "esc" : "⌘K"}
     </kbd>
    </div>
@@ -1198,6 +1200,10 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
       className={cn("p-8", expandedDept && expandedDept !== "Engineering" ? "opacity-30" : "")}
       style={{ transition: "opacity 0.3s ease" }}
       onClick={() => expandedDept === "Engineering" ? closeDept() : openDept("Engineering")}
+      onKeyDown={e => e.key === "Enter" && (expandedDept === "Engineering" ? closeDept() : openDept("Engineering"))}
+      role="button"
+      tabIndex={0}
+      aria-expanded={expandedDept === "Engineering"}
      >
       <div className="flex items-start justify-between mb-5">
        <span className={cn(monoLabel, "text-ai-tile-muted")} style={monoFont}>THE TL;DR</span>
@@ -1350,7 +1356,7 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
        placeholder="Ask Workleap anything..."
        className="flex-1 text-[13px] bg-transparent outline-none text-card-foreground placeholder:text-muted-foreground/50"
       />
-      <kbd className={cn("text-[10px] bg-secondary/60 px-2 py-0.5 rounded-md shrink-0 transition-opacity duration-200", spotlightFocused ? "text-muted-foreground/50" : "text-muted-foreground/60")}>
+      <kbd className={cn("text-[10px] bg-secondary px-2 py-0.5 rounded-md shrink-0 transition-opacity duration-200", spotlightFocused ? "text-muted-foreground/70" : "text-muted-foreground")}>
        {spotlightFocused || aiAnswer ? "esc" : "⌘K"}
       </kbd>
      </div>
@@ -1890,7 +1896,7 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
          <p className="text-[14px] text-card-foreground/70 mt-0.5">4 signals over 12 months</p>
         )}
        </div>
-       <button onClick={() => setShareModal(null)} className="p-2 rounded-xl hover:bg-secondary transition-colors">
+       <button onClick={() => setShareModal(null)} aria-label="Close share modal" className="p-2.5 rounded-xl hover:bg-secondary transition-colors">
         <X className="w-4 h-4 text-muted-foreground/50" />
        </button>
       </div>
@@ -2066,7 +2072,7 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
      <div className="px-6 pt-6 pb-4 border-b border-border">
       <div className="flex items-center justify-between mb-1">
        <h3 className="text-[15px] font-semibold text-card-foreground">{scheduleModal.action.label}</h3>
-       <button onClick={() => setScheduleModal(null)} className="p-1.5 rounded-lg hover:bg-secondary transition-colors"><X className="w-4 h-4 text-muted-foreground/50" /></button>
+       <button onClick={() => setScheduleModal(null)} aria-label="Close" className="p-2.5 rounded-lg hover:bg-secondary transition-colors"><X className="w-4 h-4 text-muted-foreground/50" /></button>
       </div>
       <p className="text-[12px] text-muted-foreground">{scheduleModal.action.detail || "Based on calendar availability, here are some suggested times."}</p>
      </div>
@@ -2295,7 +2301,7 @@ const _V4Minimal = () => {
 
    {/* ─── THE TL;DR ─── */}
    <div className="mb-8">
-    <div onClick={() => toggle("tldr")} className={cn("bg-card border border-border p-6 text-left cursor-pointer transition-all", openSection === "tldr" ? "rounded-t-2xl shadow-sm" : "rounded-2xl hover:shadow-sm")}>
+    <div onClick={() => toggle("tldr")} onKeyDown={e => e.key === "Enter" && toggle("tldr")} role="button" tabIndex={0} aria-expanded={openSection === "tldr"} className={cn("bg-card border border-border p-6 text-left cursor-pointer transition-all", openSection === "tldr" ? "rounded-t-2xl shadow-sm" : "rounded-2xl hover:shadow-sm")}>
      <span className={cn(monoLabel, "text-muted-foreground/50")} style={monoFont}>THE TL;DR</span>
      <p className="text-[14px] leading-relaxed text-card-foreground mt-3">
       One department is in decline, two need watching, and two are thriving. The common thread: management effectiveness predicts everything else by 4–6 weeks.
@@ -2324,7 +2330,7 @@ const _V4Minimal = () => {
 
    {/* ─── NEEDS ATTENTION ─── (dark tile) */}
    <div className="mb-8">
-    <div onClick={() => toggle("attention")} className={cn("bg-ai-tile p-6 text-left cursor-pointer transition-all", openSection === "attention" ? "rounded-t-2xl" : "rounded-2xl hover:shadow-md")}>
+    <div onClick={() => toggle("attention")} onKeyDown={e => e.key === "Enter" && toggle("attention")} role="button" tabIndex={0} aria-expanded={openSection === "attention"} className={cn("bg-ai-tile p-6 text-left cursor-pointer transition-all", openSection === "attention" ? "rounded-t-2xl" : "rounded-2xl hover:shadow-md")}>
      <div className="flex items-center justify-between mb-4">
       <span className={cn(monoLabel, "text-ai-tile-muted")} style={monoFont}>NEEDS ATTENTION</span>
       <ChevronRight className={cn("w-4 h-4 text-ai-tile-muted transition-transform duration-200", openSection === "attention" && "rotate-90")} />
@@ -2354,7 +2360,7 @@ const _V4Minimal = () => {
     <div className="flex-1 min-w-0 space-y-6">
      {/* ON YOUR RADAR */}
      <div>
-      <div onClick={() => toggle("radar")} className={cn("bg-card border border-border p-6 text-left cursor-pointer transition-all", openSection === "radar" ? "rounded-t-2xl shadow-sm" : "rounded-2xl hover:shadow-sm")}>
+      <div onClick={() => toggle("radar")} onKeyDown={e => e.key === "Enter" && toggle("radar")} role="button" tabIndex={0} aria-expanded={openSection === "radar"} className={cn("bg-card border border-border p-6 text-left cursor-pointer transition-all", openSection === "radar" ? "rounded-t-2xl shadow-sm" : "rounded-2xl hover:shadow-sm")}>
        <div className="flex items-center justify-between mb-4">
         <span className={cn(monoLabel, "text-muted-foreground/50")} style={monoFont}>ON YOUR RADAR</span>
         <ChevronRight className={cn("w-4 h-4 text-muted-foreground/60 transition-transform duration-200", openSection === "radar" && "rotate-90")} />
@@ -2380,7 +2386,7 @@ const _V4Minimal = () => {
 
      {/* THRIVING */}
      <div>
-      <div onClick={() => toggle("thriving")} className={cn("bg-card border border-border p-6 text-left cursor-pointer transition-all", openSection === "thriving" ? "rounded-t-2xl shadow-sm" : "rounded-2xl hover:shadow-sm")}>
+      <div onClick={() => toggle("thriving")} onKeyDown={e => e.key === "Enter" && toggle("thriving")} role="button" tabIndex={0} aria-expanded={openSection === "thriving"} className={cn("bg-card border border-border p-6 text-left cursor-pointer transition-all", openSection === "thriving" ? "rounded-t-2xl shadow-sm" : "rounded-2xl hover:shadow-sm")}>
        <div className="flex items-center justify-between mb-4">
         <span className={cn(monoLabel, "text-muted-foreground/50")} style={monoFont}>THRIVING</span>
         <ChevronRight className={cn("w-4 h-4 text-muted-foreground/60 transition-transform duration-200", openSection === "thriving" && "rotate-90")} />
@@ -2407,7 +2413,7 @@ const _V4Minimal = () => {
 
     {/* RIGHT COLUMN- Agent Activity Log */}
     <div className="w-[300px] shrink-0">
-     <div onClick={() => toggle("activity")} className={cn("bg-card border border-border p-5 text-left cursor-pointer transition-all", openSection === "activity" ? "rounded-t-2xl shadow-sm" : "rounded-2xl hover:shadow-sm")}>
+     <div onClick={() => toggle("activity")} onKeyDown={e => e.key === "Enter" && toggle("activity")} role="button" tabIndex={0} aria-expanded={openSection === "activity"} className={cn("bg-card border border-border p-5 text-left cursor-pointer transition-all", openSection === "activity" ? "rounded-t-2xl shadow-sm" : "rounded-2xl hover:shadow-sm")}>
       <div className="flex items-center justify-between">
        <div className="flex items-center gap-2">
         <Sparkles className="w-3.5 h-3.5 text-muted-foreground/50" />
@@ -2538,7 +2544,7 @@ export default function OrgHealth({
          <Sparkles className="w-4 h-4 text-muted-foreground/50" />
          <h2 className="text-[17px] font-semibold tracking-tight text-card-foreground">Agent Activity Log</h2>
         </div>
-        <button onClick={() => setActivityDrawerOpen(false)} className="p-2 rounded-xl hover:bg-secondary transition-colors"><X className="w-4 h-4 text-muted-foreground/50" /></button>
+        <button onClick={() => setActivityDrawerOpen(false)} aria-label="Close activity drawer" className="p-2.5 rounded-xl hover:bg-secondary transition-colors"><X className="w-4 h-4 text-muted-foreground/50" /></button>
        </div>
        <div className="flex-1 overflow-y-auto px-6 py-4">
         <p className="text-[12px] text-muted-foreground/50 mb-4">Automated actions taken by Workleap AI on your behalf. These are routine tasks that don't require human decisions.</p>

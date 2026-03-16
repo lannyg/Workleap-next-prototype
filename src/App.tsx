@@ -550,10 +550,10 @@ const MeetingSidebar = ({ persona, activeNav = "home", onNavigate }: { persona: 
    {/* Mobile overlay sidebar */}
    {mobileOpen && (
     <>
-     <div className="md:hidden fixed inset-0 bg-black/30 z-50" onClick={() => setMobileOpen(false)} />
+     <div className="md:hidden fixed inset-0 bg-black/30 z-50" onClick={() => setMobileOpen(false)} role="presentation" />
      <div className="md:hidden fixed inset-y-0 left-0 z-50 w-[220px] bg-sidebar border-r border-sidebar-border flex flex-col overflow-y-auto shadow-xl animate-in slide-in-from-left duration-200">
       {/* Close button */}
-      <button onClick={() => setMobileOpen(false)} className="absolute top-4 right-4 p-1 rounded-md text-muted-foreground hover:text-sidebar-foreground transition-colors">
+      <button onClick={() => setMobileOpen(false)} aria-label="Close menu" className="absolute top-4 right-4 p-2.5 rounded-md text-muted-foreground hover:text-sidebar-foreground transition-colors">
        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
       {sidebarContent}

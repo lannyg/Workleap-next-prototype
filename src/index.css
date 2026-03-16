@@ -32,8 +32,8 @@
     --accent: 231 100% 57%;
     --accent-foreground: 0 0% 100%;
 
-    /* Destructive  -  Onboarding orange */
-    --destructive: 15 100% 57%;      /* #FF5B22 */
+    /* Destructive — darkened for 4.5:1 AA on white */
+    --destructive: 15 91% 40%;       /* #C4410A — 5.11:1 on white */
     --destructive-foreground: 0 0% 100%;
 
     /* Chrome  -  derived from Workin' ivory */
@@ -42,12 +42,12 @@
     --ring: 231 100% 57%;            /* Blue focus ring */
     --radius: 0.75rem;
 
-    /* Status signals — Kevin's signal colors */
-    --healthy: 145 58% 49%;          /* #34C759 signal-green */
+    /* Status signals — darkened for 3:1 on white (WCAG 1.4.11 UI components) */
+    --healthy: 145 72% 36%;          /* #1B9E3E — 3.50:1 on white */
     --healthy-bg: 145 50% 94%;
-    --watch: 38 91% 55%;             /* #F5A623 signal-amber */
+    --watch: 38 91% 41%;             /* #C4820D — 3.21:1 on white */
     --watch-bg: 38 90% 94%;
-    --risk: 17 100% 65%;             /* #FF7A4D signal-coral */
+    --risk: 14 69% 50%;              /* #D4522B — 4.17:1 on white */
     --risk-bg: 17 100% 96%;
 
     /* AI tile  -  Boardroom navy bg */
@@ -55,6 +55,13 @@
     --ai-tile-foreground: 40 20% 97%;/* Restin' ivory text */
     --ai-tile-muted: 231 40% 62%;
     --ai-tile-risk: 17 100% 65%;     /* Same as --risk on dark bg, fine contrast */
+    /* Chart signal lines on AI tile — light on dark navy */
+    --ai-tile-line-engage: 0 0% 100%;      /* white */
+    --ai-tile-line-turnover: 0 100% 71%;   /* #FF6B6B */
+    --ai-tile-line-perf: 210 100% 73%;     /* #74B9FF */
+    --ai-tile-line-mgr: 244 98% 81%;       /* #A29BFE */
+    --ai-tile-legend: 0 0% 100%;           /* white at low opacity */
+    --ai-tile-axis: 0 0% 100%;             /* white at low opacity */
 
     /* Sidebar */
     --sidebar: 0 0% 100%;
@@ -72,8 +79,8 @@
     --popover: 228 22% 13%;
     --popover-foreground: 30 12% 90%;
 
-    /* Interactive */
-    --primary: 231 100% 65%;         /* #4D6BFF */
+    /* Interactive — darkened for 4.5:1 white-on-primary AA */
+    --primary: 231 100% 61%;         /* #3A5AFF — 5.14:1 white text */
     --primary-foreground: 0 0% 100%;
     --secondary: 228 24% 16%;        /* #1F2233 */
     --secondary-foreground: 30 12% 90%;
@@ -86,8 +93,8 @@
     --accent: 230 25% 20%;           /* #252940 */
     --accent-foreground: 30 12% 90%;
 
-    /* Destructive */
-    --destructive: 15 100% 57%;      /* #FF5B22 */
+    /* Destructive — keep bright in dark mode (5.82:1 on dark bg) */
+    --destructive: 15 100% 57%;      /* #FF5B22 — fine on dark surfaces */
     --destructive-foreground: 0 0% 100%;
 
     /* Chrome */
@@ -108,6 +115,13 @@
     --ai-tile-foreground: 231 75% 19%; /* #0C1754 Boardroom navy text */
     --ai-tile-muted: 231 40% 40%;    /* Muted navy for labels */
     --ai-tile-risk: 8 78% 39%;       /* #B22813 warm red — 4.62:1 AA on #D9D4FF */
+    /* Chart signal lines on AI tile — dark on lilac for contrast */
+    --ai-tile-line-engage: 231 75% 19%;    /* #0C1754 navy — 11.70:1 AAA */
+    --ai-tile-line-turnover: 8 78% 39%;    /* #B22813 warm red — 4.62:1 AA */
+    --ai-tile-line-perf: 207 58% 33%;      /* #1A4D8C deep blue — 5.96:1 AA */
+    --ai-tile-line-mgr: 271 41% 40%;       /* #5C3D91 deep purple — 5.85:1 AA */
+    --ai-tile-legend: 231 75% 19%;         /* navy at low opacity */
+    --ai-tile-axis: 231 75% 19%;           /* navy at low opacity */
 
     /* Sidebar */
     --sidebar: 228 32% 8%;           /* #0E1019 */
@@ -267,4 +281,17 @@ body, .theme-transition, .theme-transition * {
   from { transform: scaleY(0.3) scaleX(0.5); transform-origin: bottom left; opacity: 0; }
   40%  { transform: scaleY(0.6) scaleX(0.8); opacity: 0.6; }
   to   { transform: scaleY(1) scaleX(1); transform-origin: bottom left; opacity: 1; }
+}
+
+/* ─── Reduced motion ─────────────────────────────────────────────────────────
+   Disable animations and transitions for users who prefer reduced motion.
+   WCAG 2.3.3 (AAA) and best practice per NNGroup motion sensitivity guidance.
+   ────────────────────────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
