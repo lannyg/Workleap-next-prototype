@@ -4,7 +4,7 @@ import { useRef, useEffect, useCallback } from "react";
 import { Brain, ArrowUp, Sparkles, X, Paperclip } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCommandBar } from "@/components/command-bar-context";
-import { getSuggestedQuestions } from "@/data/signal-chat-data";
+import { useUser } from "@/components/user-context";
 import { useState } from "react";
 
 /**
@@ -98,6 +98,7 @@ export function CommandBar() {
     sendMessage,
   } = useCommandBar();
 
+  const { getSuggestedQuestions } = useUser();
   const [input, setInput] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);

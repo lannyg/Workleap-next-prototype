@@ -47,6 +47,8 @@ export function CardStateProvider({ children }: { children: ReactNode }) {
       states[signal.id] = signal.cardState;
     }
     setInitialStates(states);
+    setStateOverrides({});
+    setFeedbackGiven({});
   }, []);
 
   const getCardState = useCallback(

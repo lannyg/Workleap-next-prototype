@@ -8,7 +8,7 @@ import {
 import { ChevronDown } from "lucide-react";
 import { InsightRow, ActivityRow } from "@/components/insight-card";
 import { useCardState } from "@/components/card-state-context";
-import { allSignals } from "@/data/signals";
+import { useUser } from "@/components/user-context";
 import type { Signal } from "@/data/signals";
 import { cn } from "@/lib/utils";
 
@@ -39,15 +39,16 @@ function classifySignal(
 
 export function TeamTriageList({ selectedSignalId, onSelectSignal }: TeamTriageListProps) {
   const { getCardState, initializeSignals } = useCardState();
+  const { activeUser } = useUser();
   const [activityOpen, setActivityOpen] = useState(false);
 
   useEffect(() => {
-    initializeSignals(allSignals);
-  }, [initializeSignals]);
+    initializeSignals(activeUser.signals);
+  }, [initializeSignals, activeUser.signals]);
 
   const signalsByGroup = useMemo(() => {
     const groups: Record<Group, Signal[]> = { todo: [], radar: [], activity: [] };
-    for (const signal of allSignals) {
+    for (const signal of activeUser.signals) {
       const group = classifySignal(signal, getCardState);
       groups[group].push(signal);
     }

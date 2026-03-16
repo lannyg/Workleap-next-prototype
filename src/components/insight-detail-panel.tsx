@@ -19,7 +19,7 @@ import {
 import { useCommandBar } from "@/components/command-bar-context";
 import { useCardState } from "@/components/card-state-context";
 import type { Signal } from "@/data/signals";
-import { team } from "@/data/team";
+import { useUser } from "@/components/user-context";
 import { cn } from "@/lib/utils";
 
 interface InsightDetailPanelProps {
@@ -27,14 +27,10 @@ interface InsightDetailPanelProps {
   onClose: () => void;
 }
 
-function getMemberAvatar(memberId: string) {
-  const member = team.find((m) => m.id === memberId);
-  return member ? { name: member.name, avatarUrl: member.avatarUrl } : null;
-}
-
 export function InsightDetailPanel({ signal, onClose }: InsightDetailPanelProps) {
   const { getCardState, dismiss, sendFeedback, feedbackGiven } = useCardState();
   const { open } = useCommandBar();
+  const { activeUser } = useUser();
   const cardState = getCardState(signal.id);
   const feedback = feedbackGiven[signal.id];
   const [snoozeOpen, setSnoozeOpen] = useState(false);
@@ -44,7 +40,10 @@ export function InsightDetailPanel({ signal, onClose }: InsightDetailPanelProps)
 
   const primaryMember =
     signal.scope === "individual" && signal.relatedMembers.length > 0
-      ? getMemberAvatar(signal.relatedMembers[0])
+      ? (() => {
+          const member = activeUser.team.find((m) => m.id === signal.relatedMembers[0]);
+          return member ? { name: member.name, avatarUrl: member.avatarUrl } : null;
+        })()
       : null;
 
   const severityBadge =

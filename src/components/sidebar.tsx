@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Image from "next/image";
@@ -14,8 +14,10 @@ import {
   Sun,
   Moon,
   Monitor,
+  ArrowLeftRight,
+  Check,
 } from "lucide-react";
-import { manager } from "@/data/team";
+import { useUser } from "@/components/user-context";
 import { cn } from "@/lib/utils";
 
 const navItems = [
@@ -36,10 +38,30 @@ export function Sidebar() {
   const pathname = usePathname();
   const { theme, resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const { activeUser, switchUser, allUsers } = useUser();
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // Close menu on outside click
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handler = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [menuOpen]);
+
+  const handleSwitchUser = (id: string) => {
+    switchUser(id);
+    setMenuOpen(false);
+  };
 
   return (
     <aside className="flex h-screen w-[240px] flex-col border-r border-border bg-sidebar">
@@ -99,26 +121,76 @@ export function Sidebar() {
       </div>
 
       {/* Manager profile */}
-      <div className="border-t border-border px-4 py-4">
+      <div className="relative border-t border-border px-4 py-4" ref={menuRef}>
         <div className="flex items-center gap-3">
           <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full">
             <Image
-              src={manager.avatarUrl}
-              alt={manager.name}
+              src={activeUser.manager.avatarUrl}
+              alt={activeUser.manager.name}
               fill
               className="object-cover"
               unoptimized
             />
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium text-foreground">
-              {manager.name}
+              {activeUser.manager.name}
             </p>
             <p className="truncate text-xs text-muted-foreground">
-              {manager.role}
+              {activeUser.manager.role}
             </p>
           </div>
+          <button
+            onClick={() => setMenuOpen(!menuOpen)}
+            className={cn(
+              "flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors cursor-pointer",
+              menuOpen
+                ? "bg-secondary text-foreground"
+                : "text-muted-foreground hover:bg-secondary/50 hover:text-foreground"
+            )}
+          >
+            <ArrowLeftRight className="h-3.5 w-3.5" />
+          </button>
         </div>
+
+        {/* Account switcher dropdown */}
+        {menuOpen && (
+          <div className="absolute bottom-full left-3 right-3 mb-2 rounded-lg border border-border bg-card shadow-lg animate-in fade-in slide-in-from-bottom-2 duration-150 z-50">
+            <div className="py-1.5">
+              <div className="px-3 py-1.5 text-[11px] font-medium text-muted-foreground/60 uppercase tracking-wider">
+                Switch account
+              </div>
+              {allUsers.map((user) => (
+                <button
+                  key={user.id}
+                  onClick={() => handleSwitchUser(user.id)}
+                  className="flex w-full items-center gap-3 px-3 py-2 text-sm hover:bg-secondary/50 transition-colors cursor-pointer"
+                >
+                  <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full">
+                    <Image
+                      src={user.manager.avatarUrl}
+                      alt={user.manager.name}
+                      fill
+                      className="object-cover"
+                      unoptimized
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1 text-left">
+                    <p className="truncate text-sm text-foreground">
+                      {user.manager.name}
+                    </p>
+                    <p className="truncate text-[11px] text-muted-foreground">
+                      {user.manager.role} · {user.manager.teamSize} report{user.manager.teamSize !== 1 ? "s" : ""}
+                    </p>
+                  </div>
+                  {user.id === activeUser.id && (
+                    <Check className="h-3.5 w-3.5 shrink-0 text-signal-green" />
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </aside>
   );

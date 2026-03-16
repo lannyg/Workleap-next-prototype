@@ -8,7 +8,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import type { Signal } from "@/data/signals";
-import { team } from "@/data/team";
+import { useUser } from "@/components/user-context";
 import { cn } from "@/lib/utils";
 
 interface InsightRowProps {
@@ -19,20 +19,19 @@ interface InsightRowProps {
   cardState: string;
 }
 
-function getMemberAvatar(memberId: string) {
-  const member = team.find((m) => m.id === memberId);
-  return member ? { name: member.name, avatarUrl: member.avatarUrl } : null;
-}
-
 const sharedTransition = { type: "spring" as const, stiffness: 500, damping: 35, mass: 0.5 };
 
 function Avatar({ signal, size = "md" }: { signal: Signal; size?: "sm" | "md" }) {
+  const { activeUser } = useUser();
   const dim = size === "sm" ? "h-7 w-7" : "h-7 w-7";
   const iconDim = size === "sm" ? "h-3.5 w-3.5" : "h-3.5 w-3.5";
 
   const primaryMember =
     signal.scope === "individual" && signal.relatedMembers.length > 0
-      ? getMemberAvatar(signal.relatedMembers[0])
+      ? (() => {
+          const member = activeUser.team.find((m) => m.id === signal.relatedMembers[0]);
+          return member ? { name: member.name, avatarUrl: member.avatarUrl } : null;
+        })()
       : null;
 
   if (primaryMember) {

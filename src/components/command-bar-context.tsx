@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import type { Signal } from "@/data/signals";
-import { getChatResponse } from "@/data/signal-chat-data";
+import { useUser } from "@/components/user-context";
 
 interface ChatMessage {
   id: string;
@@ -37,6 +37,7 @@ export function useCommandBar() {
 }
 
 export function CommandBarProvider({ children }: { children: ReactNode }) {
+  const { getChatResponse } = useUser();
   const [isOpen, setIsOpen] = useState(false);
   const [activeSignal, setActiveSignal] = useState<Signal | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -87,7 +88,7 @@ export function CommandBarProvider({ children }: { children: ReactNode }) {
         setIsTyping(false);
       }, delay);
     },
-    [isTyping, activeSignal?.id]
+    [isTyping, activeSignal?.id, getChatResponse]
   );
 
   // Cmd/Ctrl+K shortcut

@@ -17,7 +17,7 @@ import {
 import { useCommandBar } from "@/components/command-bar-context";
 import { useCardState } from "@/components/card-state-context";
 import type { Signal } from "@/data/signals";
-import { team } from "@/data/team";
+import { useUser } from "@/components/user-context";
 import { cn } from "@/lib/utils";
 
 const sharedTransition = { type: "spring" as const, stiffness: 500, damping: 35, mass: 0.5 };
@@ -27,14 +27,10 @@ interface SignalDetailProps {
   onClose: () => void;
 }
 
-function getMemberAvatar(memberId: string) {
-  const member = team.find((m) => m.id === memberId);
-  return member ? { name: member.name, avatarUrl: member.avatarUrl } : null;
-}
-
 export function SignalDetail({ signal, onClose }: SignalDetailProps) {
   const { open } = useCommandBar();
   const { getCardState, dismiss, undoDismiss } = useCardState();
+  const { activeUser } = useUser();
   const cardState = getCardState(signal.id);
   const isDone = cardState === "dismissed" || cardState === "done_by_ai";
   const isAct = signal.severity === "act";
@@ -65,7 +61,10 @@ export function SignalDetail({ signal, onClose }: SignalDetailProps) {
 
   const primaryMember =
     signal.scope === "individual" && signal.relatedMembers.length > 0
-      ? getMemberAvatar(signal.relatedMembers[0])
+      ? (() => {
+          const member = activeUser.team.find((m) => m.id === signal.relatedMembers[0]);
+          return member ? { name: member.name, avatarUrl: member.avatarUrl } : null;
+        })()
       : null;
 
   return (

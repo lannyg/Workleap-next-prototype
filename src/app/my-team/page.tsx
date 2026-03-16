@@ -6,13 +6,14 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { TeamTriageList } from "@/components/team-triage-list";
 import { SignalDetail } from "@/components/signal-detail";
 import { CardStateProvider, useCardState } from "@/components/card-state-context";
-import { allSignals } from "@/data/signals";
+import { useUser } from "@/components/user-context";
 import type { Signal } from "@/data/signals";
 import { cn } from "@/lib/utils";
 
 function MyTeamPageInner() {
   const [selectedSignal, setSelectedSignal] = useState<Signal | null>(null);
   const { getCardState } = useCardState();
+  const { activeUser } = useUser();
 
   const handleSelect = useCallback((signal: Signal) => {
     setSelectedSignal((prev) => (prev?.id === signal.id ? null : signal));
@@ -22,10 +23,15 @@ function MyTeamPageInner() {
     setSelectedSignal(null);
   }, []);
 
+  // Close modal on user switch
+  useEffect(() => {
+    setSelectedSignal(null);
+  }, [activeUser.id]);
+
   // Build flat ordered list of visible signals for prev/next navigation
   const visibleSignals = useMemo(() => {
-    return allSignals.filter((s) => getCardState(s.id) !== "dismissed");
-  }, [getCardState]);
+    return activeUser.signals.filter((s) => getCardState(s.id) !== "dismissed");
+  }, [getCardState, activeUser.signals]);
 
   const selectedIndex = useMemo(() => {
     if (!selectedSignal) return -1;
@@ -65,7 +71,7 @@ function MyTeamPageInner() {
             <header className="mb-6 animate-entrance">
               <div className="flex items-baseline justify-between gap-4">
                 <h1 className="text-3xl font-bold tracking-tight text-foreground">
-                  Good morning, Sarah
+                  Good morning, {activeUser.manager.firstName}
                 </h1>
                 <span className="shrink-0 text-[13px] text-muted-foreground/50">
                   Monday, March 17

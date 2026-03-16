@@ -4,6 +4,7 @@ import { ThemeProvider } from "next-themes";
 import { Sidebar } from "@/components/sidebar";
 import { CommandBarProvider } from "@/components/command-bar-context";
 import { CommandBar } from "@/components/command-bar";
+import { UserProvider } from "@/components/user-context";
 import "./globals.css";
 
 const inter = Inter({
@@ -25,17 +26,19 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <body className={`${inter.variable} antialiased font-sans`}>
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-          <CommandBarProvider>
-            <div className="flex h-screen overflow-hidden">
-              <Sidebar />
-              <main className="relative flex-1 overflow-hidden bg-atmosphere">
-                <div className="h-full">
-                  {children}
-                </div>
-                <CommandBar />
-              </main>
-            </div>
-          </CommandBarProvider>
+          <UserProvider>
+            <CommandBarProvider>
+              <div className="flex h-screen overflow-hidden">
+                <Sidebar />
+                <main className="relative flex-1 overflow-hidden bg-atmosphere">
+                  <div className="h-full">
+                    {children}
+                  </div>
+                  <CommandBar />
+                </main>
+              </div>
+            </CommandBarProvider>
+          </UserProvider>
         </ThemeProvider>
       </body>
     </html>
