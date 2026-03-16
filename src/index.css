@@ -42,18 +42,19 @@
     --ring: 231 100% 57%;            /* Blue focus ring */
     --radius: 0.75rem;
 
-    /* Status signals  -  brand-derived, WCAG AA compliant on white */
-    --healthy: 76 65% 28%;           /* Screen green, darkened for 4.5:1 on white */
-    --healthy-bg: 76 60% 94%;
-    --watch: 41 85% 35%;             /* Feedback yellow, darkened for 4.5:1 on white */
-    --watch-bg: 41 100% 94%;
-    --risk: 15 100% 42%;             /* Onboarding orange, darkened for 4.5:1 on white */
-    --risk-bg: 15 100% 96%;
+    /* Status signals — Kevin's signal colors */
+    --healthy: 145 58% 49%;          /* #34C759 signal-green */
+    --healthy-bg: 145 50% 94%;
+    --watch: 38 91% 55%;             /* #F5A623 signal-amber */
+    --watch-bg: 38 90% 94%;
+    --risk: 17 100% 65%;             /* #FF7A4D signal-coral */
+    --risk-bg: 17 100% 96%;
 
     /* AI tile  -  Boardroom navy bg */
     --ai-tile: 231 75% 19%;          /* #0C1754 */
     --ai-tile-foreground: 40 20% 97%;/* Restin' ivory text */
     --ai-tile-muted: 231 40% 62%;
+    --ai-tile-risk: 17 100% 65%;     /* Same as --risk on dark bg, fine contrast */
 
     /* Sidebar */
     --sidebar: 0 0% 100%;
@@ -63,55 +64,56 @@
   }
 
   .dark {
-    /* Surfaces  -  deep navy family */
-    --background: 231 60% 6%;
-    --foreground: 32 33% 91%;        /* Workin' ivory */
-    --card: 231 50% 10%;
-    --card-foreground: 32 33% 91%;
-    --popover: 231 50% 10%;
-    --popover-foreground: 32 33% 91%;
+    /* Surfaces — Kevin's dark palette */
+    --background: 228 27% 10%;       /* #131620 */
+    --foreground: 30 12% 90%;        /* #E8E6E3 */
+    --card: 228 22% 13%;             /* #1A1D2A */
+    --card-foreground: 30 12% 90%;
+    --popover: 228 22% 13%;
+    --popover-foreground: 30 12% 90%;
 
     /* Interactive */
-    --primary: 231 100% 68%;         /* Leapin' blue, lifted */
-    --primary-foreground: 231 75% 10%;
-    --secondary: 231 30% 15%;
-    --secondary-foreground: 32 33% 91%;
+    --primary: 231 100% 65%;         /* #4D6BFF */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 228 24% 16%;        /* #1F2233 */
+    --secondary-foreground: 30 12% 90%;
 
     /* Muted */
-    --muted: 231 30% 15%;
-    --muted-foreground: 231 15% 52%;
+    --muted: 228 24% 16%;            /* #1F2233 */
+    --muted-foreground: 230 9% 57%;  /* #8A8D9A */
 
     /* Accent */
-    --accent: 231 100% 68%;
-    --accent-foreground: 231 75% 10%;
+    --accent: 230 25% 20%;           /* #252940 */
+    --accent-foreground: 30 12% 90%;
 
     /* Destructive */
-    --destructive: 15 90% 55%;
+    --destructive: 15 100% 57%;      /* #FF5B22 */
     --destructive-foreground: 0 0% 100%;
 
     /* Chrome */
-    --border: 231 25% 17%;
-    --input: 231 25% 17%;
-    --ring: 231 100% 68%;
+    --border: 0 0% 100% / 0.10;
+    --input: 230 25% 20%;            /* #252940 */
+    --ring: 231 100% 65%;            /* #4D6BFF */
 
-    /* Status signals  -  lifted for dark */
-    --healthy: 76 55% 50%;
-    --healthy-bg: 76 30% 13%;
-    --watch: 41 80% 55%;
-    --watch-bg: 41 35% 13%;
-    --risk: 15 90% 60%;
-    --risk-bg: 15 35% 13%;
+    /* Status signals — Kevin's signal colors */
+    --healthy: 145 58% 49%;          /* #34C759 signal-green */
+    --healthy-bg: 145 40% 12%;
+    --watch: 38 91% 55%;             /* #F5A623 signal-amber */
+    --watch-bg: 38 40% 12%;
+    --risk: 17 100% 65%;             /* #FF7A4D signal-coral */
+    --risk-bg: 17 40% 12%;
 
-    /* AI tile  -  light periwinkle bg */
-    --ai-tile: 246 80% 82%;          /* Lilac-tinted #B4ABFF range */
-    --ai-tile-foreground: 231 75% 12%;
-    --ai-tile-muted: 246 30% 38%;
+    /* AI tile — Group chat lilac bg with dark text in dark mode */
+    --ai-tile: 248 100% 91%;         /* #D9D4FF lilac */
+    --ai-tile-foreground: 231 75% 19%; /* #0C1754 Boardroom navy text */
+    --ai-tile-muted: 231 40% 40%;    /* Muted navy for labels */
+    --ai-tile-risk: 8 78% 39%;       /* #B22813 warm red — 4.62:1 AA on #D9D4FF */
 
     /* Sidebar */
-    --sidebar: 231 60% 5%;
-    --sidebar-foreground: 32 33% 91%;
-    --sidebar-border: 231 25% 15%;
-    --sidebar-muted: 231 30% 12%;
+    --sidebar: 228 32% 8%;           /* #0E1019 */
+    --sidebar-foreground: 30 12% 90%;
+    --sidebar-border: 0 0% 100% / 0.08;
+    --sidebar-muted: 230 25% 20%;
   }
 }
 
@@ -168,9 +170,54 @@
   --color-ai-tile: hsl(var(--ai-tile));
   --color-ai-tile-foreground: hsl(var(--ai-tile-foreground));
   --color-ai-tile-muted: hsl(var(--ai-tile-muted));
+  --color-ai-tile-risk: hsl(var(--ai-tile-risk));
 
   --font-editorial: 'Playfair Display', Georgia, 'Times New Roman', serif;
   --font-editorial-wide: 'Lora', Georgia, 'Times New Roman', serif;
+}
+
+/* Background atmosphere — radial mesh gradient + noise texture (from Kevin's prototype) */
+.bg-atmosphere {
+  background-color: hsl(var(--background));
+  background-image:
+    radial-gradient(ellipse 90% 70% at 5% -10%, rgba(37, 69, 255, 0.18) 0%, transparent 65%),
+    radial-gradient(ellipse 70% 55% at 90% 5%, rgba(255, 91, 34, 0.12) 0%, transparent 55%),
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(180, 171, 255, 0.14) 0%, transparent 60%),
+    radial-gradient(ellipse 55% 45% at 95% 50%, rgba(37, 69, 255, 0.08) 0%, transparent 50%),
+    radial-gradient(ellipse 50% 40% at 0% 65%, rgba(204, 255, 66, 0.07) 0%, transparent 50%),
+    radial-gradient(ellipse 60% 50% at 40% 80%, rgba(255, 91, 34, 0.05) 0%, transparent 55%);
+}
+
+.bg-atmosphere::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 200px 200px;
+  opacity: 0.08;
+  mix-blend-mode: overlay;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Dark mode — stronger blue/purple glows, subtler noise */
+.dark .bg-atmosphere {
+  background-color: hsl(var(--background));
+  background-image:
+    radial-gradient(ellipse 90% 70% at 5% -10%, rgba(77, 107, 255, 0.25) 0%, transparent 65%),
+    radial-gradient(ellipse 70% 55% at 90% 5%, rgba(255, 122, 77, 0.14) 0%, transparent 55%),
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(180, 171, 255, 0.18) 0%, transparent 60%),
+    radial-gradient(ellipse 55% 45% at 95% 50%, rgba(77, 107, 255, 0.10) 0%, transparent 50%),
+    radial-gradient(ellipse 50% 40% at 0% 65%, rgba(214, 255, 107, 0.06) 0%, transparent 50%),
+    radial-gradient(ellipse 60% 50% at 40% 80%, rgba(255, 122, 77, 0.06) 0%, transparent 55%);
+}
+
+.dark .bg-atmosphere::before {
+  opacity: 0.05;
+  mix-blend-mode: color-dodge;
+  background-size: 350px 350px;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.4' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 /* Global focus-visible ring for keyboard accessibility */

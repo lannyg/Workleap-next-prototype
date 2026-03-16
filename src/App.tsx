@@ -428,13 +428,35 @@ const MeetingSidebar = ({ persona, activeNav = "home", onNavigate }: { persona: 
  const navItems = personaNav[persona];
  const showSettings = persona === "nadia";
 
- const [isDark, setIsDark] = useState(() => document.documentElement.classList.contains("dark"));
- const [mobileOpen, setMobileOpen] = useState(false);
- const toggleDarkMode = () => {
-  document.documentElement.classList.toggle("dark");
-  setIsDark(d => !d);
-  token = getToken();
+ // Theme state: "light" | "system" | "dark"
+ const getInitialTheme = (): "light" | "system" | "dark" => {
+  const saved = localStorage.getItem("theme-preference");
+  if (saved === "light" || saved === "system" || saved === "dark") return saved;
+  return "system";
  };
+ const [themeMode, setThemeMode] = useState<"light" | "system" | "dark">(getInitialTheme);
+ const [mobileOpen, setMobileOpen] = useState(false);
+
+ // Apply theme to <html> based on themeMode
+ useEffect(() => {
+  localStorage.setItem("theme-preference", themeMode);
+  if (themeMode === "dark") {
+   document.documentElement.classList.add("dark");
+  } else if (themeMode === "light") {
+   document.documentElement.classList.remove("dark");
+  } else {
+   // System: follow OS preference
+   const mq = window.matchMedia("(prefers-color-scheme: dark)");
+   const apply = () => {
+    if (mq.matches) document.documentElement.classList.add("dark");
+    else document.documentElement.classList.remove("dark");
+   };
+   apply();
+   mq.addEventListener("change", apply);
+   return () => mq.removeEventListener("change", apply);
+  }
+  token = getToken();
+ }, [themeMode]);
 
  const handleNav = (key: string) => {
   onNavigate?.(key);
@@ -477,19 +499,25 @@ const MeetingSidebar = ({ persona, activeNav = "home", onNavigate }: { persona: 
       </div>
      </div>
     )}
-    {/* Dark mode toggle */}
-    <div className="px-5 py-3 flex items-center justify-between">
-     <span className="text-[13px] text-muted-foreground">Dark mode</span>
-     <button
-      onClick={toggleDarkMode}
-      className="relative w-9 h-5 rounded-full transition-colors duration-200"
-      style={{ background: isDark ? "#6C5CE7" : "#d1d5db" }}
-     >
-      <span
-       className="absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform duration-200"
-       style={{ transform: isDark ? "translateX(16px)" : "translateX(0)" }}
-      />
-     </button>
+    {/* Light / System / Dark theme toggle — 3-way pill switcher */}
+    <div className="mx-3 mb-3 flex items-center rounded-lg bg-secondary/50 p-1">
+     {([
+      { value: "light" as const, label: "☀️" },
+      { value: "system" as const, label: "🖥" },
+      { value: "dark" as const, label: "🌙" },
+     ]).map((opt) => (
+      <button
+       key={opt.value}
+       onClick={() => setThemeMode(opt.value)}
+       className={`flex flex-1 items-center justify-center rounded-md py-1.5 text-xs transition-colors ${
+        themeMode === opt.value
+         ? "bg-background text-foreground shadow-sm"
+         : "text-muted-foreground hover:text-foreground"
+       }`}
+      >
+       {opt.label}
+      </button>
+     ))}
     </div>
     {/* User */}
     <div className="px-5 py-4 flex items-center gap-3 border-t border-sidebar-border">
@@ -1843,7 +1871,7 @@ const WLNextLayout = ({ persona, activeNav = "home", children, drawer, drawerOpe
   <MeetingSidebar persona={persona} activeNav={activeNav} onNavigate={onNavigate} />
   {/* Main content - responsive padding, shrinks when drawer opens */}
   <div
-   className="flex-1 overflow-auto pt-16 md:pt-8 pb-28 pl-4 md:pl-8 pr-4 md:pr-12"
+   className="relative flex-1 overflow-auto pt-16 md:pt-8 pb-28 pl-4 md:pl-8 pr-4 md:pr-12 bg-atmosphere"
    style={{
     paddingRight: drawerOpen ? 16 : undefined,
     transition: "padding-right 0.35s cubic-bezier(0.4, 0, 0.2, 1)",

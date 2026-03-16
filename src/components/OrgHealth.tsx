@@ -14,10 +14,10 @@ import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianG
 
 // ─── Theme context ───────────────────────────────────────────────────────────
 
-type Theme = "light" | "dark";
-const ThemeContext = createContext<{ theme: Theme; toggle: () => void }>({
- theme: "light",
- toggle: () => {},
+type ThemeMode = "light" | "system" | "dark";
+const ThemeContext = createContext<{ themeMode: ThemeMode; setThemeMode: (m: ThemeMode) => void }>({
+ themeMode: "system",
+ setThemeMode: () => {},
 });
 
 const useTheme = () => useContext(ThemeContext);
@@ -336,11 +336,81 @@ const ChartTooltip = ({ active, payload, label, darkBg }: { active?: boolean; pa
 };
 
 // Share icon for chart toolbar buttons
-const ShareIconSvg = ({ size = 13, className = "" }: { size?: number; className?: string }) => (
- <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+const ShareIconSvg = ({ size = 13, className = "", style }: { size?: number; className?: string; style?: React.CSSProperties }) => (
+ <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} style={style}>
   <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" y1="2" x2="12" y2="15" />
  </svg>
 );
+
+// ─── Share modal single-metric chart with hover ─────────────────────────────
+// Shows a larger interactive chart inside the share modal, with crosshair hover
+// to reveal individual monthly values.
+const ShareModalChart = ({ trendData, lineColor, monoFont, metricUnit }: { trendData: number[]; lineColor: string; monoFont: React.CSSProperties; metricUnit: string }) => {
+ const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+ const chartW = 480, chartH = 150, padL = 36, padR = 12, padT = 12, padB = 24;
+ const cW = chartW - padL - padR, cH = chartH - padT - padB;
+ const min = Math.min(...trendData), max = Math.max(...trendData);
+ const range = max - min || 1;
+
+ const pts = trendData.map((v, i) => ({
+  x: padL + (i / (trendData.length - 1)) * cW,
+  y: padT + (1 - (v - min) / range) * cH,
+  val: v,
+  month: MONTHS_12[i],
+ }));
+
+ const polyline = pts.map(p => `${p.x},${p.y}`).join(" ");
+
+ return (
+  <svg
+   width="100%" viewBox={`0 0 ${chartW} ${chartH}`} className="block" style={{ cursor: "crosshair" }}
+   onMouseMove={(e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) / rect.width * chartW;
+    const closest = pts.reduce((best, p, i) => Math.abs(p.x - mx) < Math.abs(pts[best].x - mx) ? i : best, 0);
+    setHoverIdx(closest);
+   }}
+   onMouseLeave={() => setHoverIdx(null)}
+  >
+   {/* Grid lines */}
+   {[0, 0.5, 1].map((f, i) => {
+    const yPos = padT + (1 - f) * cH;
+    const val = Math.round(min + f * range);
+    return (
+     <g key={i}>
+      <line x1={padL} y1={yPos} x2={chartW - padR} y2={yPos} className="stroke-border" strokeWidth={1} />
+      <text x={padL - 6} y={yPos + 3} textAnchor="end" className="fill-muted-foreground" fontSize={9} style={monoFont}>{val}</text>
+     </g>
+    );
+   })}
+   {/* Month labels */}
+   {MONTHS_12.map((m, i) => (
+    <text key={i} x={padL + (i / 11) * cW} y={chartH - 4} textAnchor="middle" className="fill-muted-foreground" fontSize={9} style={monoFont}>{m}</text>
+   ))}
+   {/* Line */}
+   <polyline points={polyline} fill="none" stroke={lineColor} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" opacity={0.85} />
+   {/* Last point dot (always visible) */}
+   <circle cx={pts[pts.length - 1].x} cy={pts[pts.length - 1].y} r="4" fill={lineColor} opacity={hoverIdx !== null ? 0.3 : 0.9} />
+   {/* Hover crosshair + dot + value label */}
+   {hoverIdx !== null && (
+    <>
+     <line x1={pts[hoverIdx].x} y1={padT} x2={pts[hoverIdx].x} y2={chartH - padB} className="stroke-muted-foreground" strokeWidth={1} opacity={0.2} />
+     <circle cx={pts[hoverIdx].x} cy={pts[hoverIdx].y} r="4.5" fill={lineColor} opacity="1" />
+     {/* Value tooltip */}
+     <rect x={pts[hoverIdx].x - 24} y={pts[hoverIdx].y - 22} width={48} height={18} rx={4} className="fill-card" stroke={lineColor} strokeWidth={0.5} opacity="0.95" />
+     <text x={pts[hoverIdx].x} y={pts[hoverIdx].y - 10} textAnchor="middle" className="fill-card-foreground" fontSize={10} fontWeight={600} style={monoFont}>
+      {pts[hoverIdx].val}{metricUnit}
+     </text>
+     {/* Month label at bottom */}
+     <rect x={pts[hoverIdx].x - 16} y={chartH - padB + 2} width={32} height={14} rx={3} className="fill-secondary" />
+     <text x={pts[hoverIdx].x} y={chartH - padB + 12} textAnchor="middle" className="fill-card-foreground" fontSize={8} fontWeight={500} style={monoFont}>
+      {pts[hoverIdx].month}
+     </text>
+    </>
+   )}
+  </svg>
+ );
+};
 
 const MultiSignalChart = ({ dept, darkBg = false, onShare }: { dept: Dept; darkBg?: boolean; onShare?: () => void }) => {
  const signalDefs = darkBg ? [
@@ -436,9 +506,12 @@ const MultiSignalChart = ({ dept, darkBg = false, onShare }: { dept: Dept; darkB
  );
 };
 
-const SeverityDot = ({ level, size = "w-2 h-2" }: { level: "risk" | "watch" | "healthy"; size?: string }) => (
- <div className={cn("rounded-full shrink-0", riskColor(level), size)} />
-);
+/** SeverityDot — pass `onTile` when rendered on the AI tile so risk dots
+ *  use the high-contrast --ai-tile-risk color instead of the default --risk. */
+const SeverityDot = ({ level, size = "w-2 h-2", onTile = false }: { level: "risk" | "watch" | "healthy"; size?: string; onTile?: boolean }) => {
+ const color = level === "risk" && onTile ? "bg-ai-tile-risk" : riskColor(level);
+ return <div className={cn("rounded-full shrink-0", color, size)} />;
+};
 
 const SourceChip = ({ label }: { label: string }) => (
  <span className="text-[10px] text-muted-foreground/60 bg-secondary px-2.5 py-0.5 rounded-full">{label}</span>
@@ -567,7 +640,7 @@ const DetailDrawer = ({ dept, onClose }: { dept: Dept; onClose: () => void }) =>
 // ─── Sidebar ─────────────────────────────────────────────────────────────────
 
 const Sidebar = ({ onNavigate }: { onNavigate?: (target: string) => void }) => {
- const { theme, toggle } = useTheme();
+ const { themeMode, setThemeMode } = useTheme();
  const [mobileOpen, setMobileOpen] = useState(false);
 
  const handleNav = (target: string) => {
@@ -607,19 +680,25 @@ const Sidebar = ({ onNavigate }: { onNavigate?: (target: string) => void }) => {
       Settings
      </div>
     </div>
-    {/* Dark mode toggle */}
-    <div className="px-5 py-3 flex items-center justify-between">
-     <span className="text-[13px] text-muted-foreground">Dark mode</span>
-     <button
-      onClick={toggle}
-      className="relative w-9 h-5 rounded-full transition-colors duration-200"
-      style={{ background: theme === "dark" ? "#6C5CE7" : "#d1d5db" }}
-     >
-      <span
-       className="absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform duration-200"
-       style={{ transform: theme === "dark" ? "translateX(16px)" : "translateX(0)" }}
-      />
-     </button>
+    {/* Light / System / Dark theme toggle — 3-way pill switcher */}
+    <div className="mx-3 mb-3 flex items-center rounded-lg bg-secondary/50 p-1">
+     {([
+      { value: "light" as const, label: "☀️" },
+      { value: "system" as const, label: "🖥" },
+      { value: "dark" as const, label: "🌙" },
+     ]).map((opt) => (
+      <button
+       key={opt.value}
+       onClick={() => setThemeMode(opt.value)}
+       className={`flex flex-1 items-center justify-center rounded-md py-1.5 text-xs transition-colors ${
+        themeMode === opt.value
+         ? "bg-background text-foreground shadow-sm"
+         : "text-muted-foreground hover:text-foreground"
+       }`}
+      >
+       {opt.label}
+      </button>
+     ))}
     </div>
     {/* User */}
     <div className="px-5 py-4 flex items-center gap-3 border-t border-sidebar-border">
@@ -758,8 +837,8 @@ const TldrDataWidgets = ({ departments, monoFont, onShare }: { departments: any[
   const deltaStr = isUp ? `+${Math.abs(delta)}` : `${delta}`;
   const hp = hoveredPoint?.metric === metric ? hoveredPoint : null;
 
-  // Sparkline with hover interaction
-  const sparkW = 100, sparkH = 28, pad = 2;
+  // Sparkline with hover interaction — generous padding so line + dots aren't clipped
+  const sparkW = 100, sparkH = 36, pad = 6;
   const min = Math.min(...trendData), max = Math.max(...trendData), range = max - min || 1;
   const pts = trendData.map((v, i) => ({
    x: pad + (i / (trendData.length - 1)) * (sparkW - pad * 2),
@@ -768,47 +847,39 @@ const TldrDataWidgets = ({ departments, monoFont, onShare }: { departments: any[
    month: MONTHS_12[i],
   }));
 
+  // Theme-responsive colors — read from the AI tile CSS variables so they
+  // adapt to both the light (dark navy bg) and dark (lilac bg) tile styles
+  const fgSoft = "hsl(var(--ai-tile-foreground) / 0.45)";
+  const fgMed = "hsl(var(--ai-tile-foreground) / 0.88)";
+  const fgFaint = "hsl(var(--ai-tile-foreground) / 0.06)";
+  const fgHover = "hsl(var(--ai-tile-foreground) / 0.10)";
+  const fgBorder = "hsl(var(--ai-tile-foreground) / 0.10)";
+  const fgBorderHover = "hsl(var(--ai-tile-foreground) / 0.18)";
+
   return (
    <div
     className="flex-1 rounded-lg px-3.5 py-3 transition-all duration-200"
     style={{
-     background: isHovered ? "rgba(255,255,255,0.10)" : "rgba(255,255,255,0.06)",
-     border: isHovered ? "1px solid rgba(255,255,255,0.18)" : "1px solid rgba(255,255,255,0.10)",
+     background: isHovered ? fgHover : fgFaint,
+     border: isHovered ? `1px solid ${fgBorderHover}` : `1px solid ${fgBorder}`,
     }}
     onMouseEnter={() => setHoveredWidget(metric)}
     onMouseLeave={() => { setHoveredWidget(null); setHoveredPoint(null); }}
    >
+    {/* Header row: label + value */}
     <div className="flex items-center justify-between mb-1.5">
-     <span className="text-[9px] font-medium tracking-[0.15em] uppercase" style={{ ...monoFont, color: "rgba(255,255,255,0.45)" }}>{label}</span>
-     <div className="flex items-center gap-2">
-      {/* Share button - visible on card hover, in header row (toolbar pattern) */}
-      <button
-       onClick={(e) => { e.stopPropagation(); onShare?.(metric); }}
-       className="flex items-center justify-center rounded-md transition-all duration-150"
-       style={{
-        width: 22, height: 18,
-        background: isHovered ? "rgba(255,255,255,0.12)" : "transparent",
-        border: isHovered ? "1px solid rgba(255,255,255,0.15)" : "1px solid transparent",
-        opacity: isHovered ? 1 : 0,
-        cursor: "pointer",
-        transition: "opacity 0.15s ease, background 0.15s ease",
-       }}
-       title="Share"
-      >
-       <ShareIconSvg size={10} className="text-white/70" />
-      </button>
-      <span className="text-[12px] font-semibold" style={{ ...monoFont, color: "rgba(255,255,255,0.88)" }}>
-       {hp ? hp.val : value}{metric === "turnover" ? "%" : ""}
-       {!hp && <span className="text-[9px] ml-1" style={{ color: deltaColor }}>{deltaStr}</span>}
-       {hp && <span className="text-[9px] ml-1" style={{ color: "rgba(255,255,255,0.4)" }}>{hp.month}</span>}
-      </span>
-     </div>
+     <span className="text-[9px] font-medium tracking-[0.15em] uppercase" style={{ ...monoFont, color: fgSoft }}>{label}</span>
+     <span className="text-[12px] font-semibold" style={{ ...monoFont, color: fgMed }}>
+      {hp ? hp.val : value}{metric === "turnover" ? "%" : ""}
+      {!hp && <span className="text-[9px] ml-1" style={{ color: deltaColor }}>{deltaStr}</span>}
+      {hp && <span className="text-[9px] ml-1" style={{ color: fgSoft }}>{hp.month}</span>}
+     </span>
     </div>
+    {/* Sparkline row */}
     <div className="flex items-end justify-between gap-2">
-     {/* Interactive sparkline with hover points */}
      <svg
       width={sparkW} height={sparkH} viewBox={`0 0 ${sparkW} ${sparkH}`} fill="none"
-      style={{ display: "block", cursor: "crosshair" }}
+      style={{ display: "block", cursor: "crosshair", overflow: "visible" }}
       onMouseMove={(e) => {
        const rect = e.currentTarget.getBoundingClientRect();
        const mx = (e.clientX - rect.left) / rect.width * sparkW;
@@ -826,12 +897,37 @@ const TldrDataWidgets = ({ departments, monoFont, onShare }: { departments: any[
       {/* Hover point */}
       {hp && (
        <>
-        <line x1={pts[hp.index].x} y1={0} x2={pts[hp.index].x} y2={sparkH} stroke="rgba(255,255,255,0.2)" strokeWidth="1" />
+        <line x1={pts[hp.index].x} y1={0} x2={pts[hp.index].x} y2={sparkH} stroke={fgSoft} strokeWidth="1" />
         <circle cx={pts[hp.index].x} cy={pts[hp.index].y} r="3" fill={lineColor} opacity="1" />
        </>
       )}
      </svg>
-     <span className="text-[9px] shrink-0" style={{ ...monoFont, color: "rgba(255,255,255,0.3)" }}>12mo</span>
+     <span className="text-[9px] shrink-0" style={{ ...monoFont, color: "hsl(var(--ai-tile-foreground) / 0.3)" }}>12mo</span>
+    </div>
+    {/* Share button row — larger pill style, appears on hover below the sparkline */}
+    <div className="flex justify-end mt-1.5" style={{ opacity: isHovered ? 1 : 0, transition: "opacity 0.15s ease" }}>
+     <button
+      onClick={(e) => { e.stopPropagation(); onShare?.(metric); }}
+      className="flex items-center gap-1.5 px-2 py-1 rounded-md text-[10px] font-medium transition-all duration-150 hover:shadow-sm shrink-0"
+      style={{
+       background: "hsl(var(--ai-tile-foreground) / 0.08)",
+       border: "1px solid hsl(var(--ai-tile-foreground) / 0.12)",
+       color: "hsl(var(--ai-tile-foreground) / 0.55)",
+       cursor: "pointer",
+      }}
+      onMouseEnter={(e) => {
+       e.currentTarget.style.background = "hsl(var(--ai-tile-foreground) / 0.15)";
+       e.currentTarget.style.color = "hsl(var(--ai-tile-foreground) / 0.8)";
+      }}
+      onMouseLeave={(e) => {
+       e.currentTarget.style.background = "hsl(var(--ai-tile-foreground) / 0.08)";
+       e.currentTarget.style.color = "hsl(var(--ai-tile-foreground) / 0.55)";
+      }}
+      title="Share"
+     >
+      <ShareIconSvg size={11} style={{ color: "currentColor" }} />
+      <span>Share</span>
+     </button>
     </div>
    </div>
   );
@@ -839,8 +935,8 @@ const TldrDataWidgets = ({ departments, monoFont, onShare }: { departments: any[
 
  return (
   <div className="flex gap-3 w-full">
-   {widget("engagement", "Engagement", eng.engagement, eng.engagementDelta, eng.trends.engagement, false, "rgba(255,255,255,0.9)", "#ef4444")}
-   {widget("turnover", "Turnover", eng.turnover, eng.turnoverDelta, eng.trends.turnover, true, "#FF6B6B", "#FF6B6B")}
+   {widget("engagement", "Engagement", eng.engagement, eng.engagementDelta, eng.trends.engagement, false, "hsl(var(--ai-tile-foreground) / 0.9)", "hsl(var(--ai-tile-risk))")}
+   {widget("turnover", "Turnover", eng.turnover, eng.turnoverDelta, eng.trends.turnover, true, "hsl(var(--ai-tile-risk))", "hsl(var(--ai-tile-risk))")}
   </div>
  );
 };
@@ -1117,7 +1213,7 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
        Engineering needs your attention this week. Turnover signals are converging, and the Q1 comp review opens Monday.
       </p>
       <div className="flex items-start gap-2 mb-5">
-       <SeverityDot level="risk" size="w-2.5 h-2.5 mt-[5px] shrink-0" />
+       <SeverityDot level="risk" size="w-2.5 h-2.5 mt-[5px] shrink-0" onTile />
        <p className="text-[14px] font-medium leading-relaxed text-ai-tile-foreground/90">
         3 flight risks flagged in Engineering. Manager effectiveness is dropping, and engagement is following.
        </p>
@@ -1125,17 +1221,14 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
       {/* Mini data widgets - animate out when expanding */}
       <div
        style={{
-        maxHeight: expandedDept === "Engineering" ? 0 : 80,
+        maxHeight: expandedDept === "Engineering" ? 0 : 120,
         opacity: expandedDept === "Engineering" ? 0 : 1,
         transform: expandedDept === "Engineering" ? "scale(1.02) translateY(-8px)" : "scale(1) translateY(0)",
         transition: "max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease, transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
         overflow: "hidden",
        }}
       >
-       {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events,jsx-a11y/no-static-element-interactions */}
-       <div onClick={(e) => e.stopPropagation()}>
-        <TldrDataWidgets departments={departments} monoFont={monoFont} onShare={(metric) => setShareModal({ metric })} />
-       </div>
+       <TldrDataWidgets departments={departments} monoFont={monoFont} onShare={(metric) => setShareModal({ metric })} />
       </div>
      </div>
      {/* Expanded detail inside the dark tile */}
@@ -1744,79 +1837,29 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
    <div className="pb-16" />
   </div>
 
-  {/* ─── Share Modal (sparkline metric or full chart) ─── */}
+  {/* ─── Share Data Point Modal ─── */}
+  {/* ─── Share Modal ─── */}
   {shareModal && (() => {
    const isChart = shareModal.metric === "chart";
    const deptName = shareModal.deptName || "Engineering";
-   const dept = departments.find(d => d.name === deptName)!;
-   const narrative = narratives[deptName];
+   const dept = departments.find(d => d.name === deptName) || departments[0];
 
-   if (isChart) {
-    // Full multi-signal chart share
-    const contextLines = (signalBullets[deptName] || []).slice(0, 3);
-    return (
-     <div className="fixed inset-0 z-50 flex items-center justify-center" style={{ animation: "fadeIn 0.15s ease" }}>
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShareModal(null)} />
-      <div className="relative bg-card rounded-2xl border border-border shadow-2xl w-[560px] max-w-[90vw] overflow-hidden" style={{ animation: "modalUp 0.25s cubic-bezier(0.16, 1, 0.3, 1)" }}>
-       <div className="flex items-center justify-between px-6 pt-6 pb-4">
-        <div>
-         <p className={cn(monoLabel, "text-muted-foreground/50 mb-1")} style={monoFont}>{deptName} - 12 month trend</p>
-         <h2 className="text-[22px] font-semibold tracking-tight text-card-foreground" style={{ fontFamily: "var(--font-editorial-wide)" }}>
-          {narrative.headline}
-         </h2>
-        </div>
-        <button onClick={() => setShareModal(null)} className="p-2 rounded-xl hover:bg-secondary transition-colors shrink-0">
-         <X className="w-4 h-4 text-muted-foreground/50" />
-        </button>
-       </div>
-       <div className="px-6 pb-4">
-        <div className="bg-secondary/30 rounded-xl p-4">
-         <MultiSignalChart dept={dept} />
-        </div>
-       </div>
-       <div className="px-6 pb-4">
-        <p className={cn(monoLabel, "text-muted-foreground/50 mb-2")} style={monoFont}>Key signals</p>
-        <div className="space-y-1.5">
-         {contextLines.map((line, i) => (
-          <div key={i} className="flex items-baseline gap-2">
-           <span className="text-muted-foreground/30 text-[10px] shrink-0">-</span>
-           <p className="text-[13px] leading-snug text-card-foreground/80">{line}</p>
-          </div>
-         ))}
-        </div>
-        <p className="text-[11px] text-muted-foreground/40 mt-3" style={monoFont}>
-         Data from {dept.sources.join(", ")} · Updated Mar 14, 2026
-        </p>
-       </div>
-       <div className="border-t border-border px-6 py-4 flex items-center justify-between">
-        <button onClick={() => setShareModal(null)} className="text-[12px] text-muted-foreground/60 hover:text-muted-foreground transition-colors">Cancel</button>
-        <div className="flex items-center gap-2">
-         <button onClick={() => setShareModal(null)} className="inline-flex items-center gap-2 text-[12px] font-medium px-4 py-2 rounded-lg bg-secondary text-card-foreground hover:bg-secondary/80 transition-all duration-200">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>
-          Export
-         </button>
-         <button onClick={() => setShareModal(null)} className="inline-flex items-center gap-2 text-[12px] font-medium px-4 py-2 rounded-xl text-white hover:opacity-90 transition-all duration-200" style={{ background: "#111827" }}>
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" y1="2" x2="12" y2="15" /></svg>
-          Share
-         </button>
-        </div>
-       </div>
-      </div>
-     </div>
-    );
-   }
-
-   // Single metric sparkline share (engagement or turnover)
+   // For single-metric modals (engagement / turnover)
    const isEngagement = shareModal.metric === "engagement";
-   const metricLabel = isEngagement ? "Engagement" : "Turnover";
+   const metricLabel = isChart ? "Multi-Signal Overview" : isEngagement ? "Engagement" : "Turnover";
    const metricValue = isEngagement ? dept.engagement : dept.turnover;
    const metricDelta = isEngagement ? dept.engagementDelta : dept.turnoverDelta;
    const metricUnit = isEngagement ? "" : "%";
-   const trendData = isEngagement ? dept.trends.engagement : dept.trends.turnover;
+   const singleTrendData = isEngagement ? dept.trends.engagement : dept.trends.turnover;
    const deltaColor = "hsl(var(--risk))";
    const lineColor = isEngagement ? "hsl(var(--foreground))" : "hsl(var(--risk))";
-   const contextLines = isEngagement ? [
-    "Dropped 8pts over 12 months - steepest decline in the org.",
+
+   const contextLines = isChart ? [
+    `${deptName} health score: ${dept.healthScore} — ${dept.riskLevel === "risk" ? "needs attention" : dept.riskLevel === "watch" ? "monitor closely" : "trending well"}.`,
+    `Top signal: ${dept.topSignal}`,
+    `Engagement ${dept.engagementDelta > 0 ? "up" : "down"} ${Math.abs(dept.engagementDelta)}pts, turnover at ${dept.turnover}%.`,
+   ] : isEngagement ? [
+    "Dropped 8pts over 12 months — steepest decline in the org.",
     "Tracks manager effectiveness on a ~4 week delay.",
     "Inflection point: September reorg announcement.",
    ] : [
@@ -1825,64 +1868,53 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
     "Correlated with declining manager effectiveness.",
    ];
 
-   const chartW = 440, chartH = 140, padL = 36, padR = 8, padT = 8, padB = 24;
-   const cW = chartW - padL - padR, cH = chartH - padT - padB;
-   const min = Math.min(...trendData), max = Math.max(...trendData);
-   const range = max - min || 1;
-   const pts = trendData.map((v, i) =>
-    `${padL + (i / (trendData.length - 1)) * cW},${padT + (1 - (v - min) / range) * cH}`
-   ).join(" ");
-
    return (
     <div className="fixed inset-0 z-50 flex items-center justify-center" style={{ animation: "fadeIn 0.15s ease" }}>
      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShareModal(null)} />
-     <div className="relative bg-card rounded-2xl border border-border shadow-2xl w-[520px] max-w-[90vw] overflow-hidden" style={{ animation: "modalUp 0.25s cubic-bezier(0.16, 1, 0.3, 1)" }}>
+     <div className="relative bg-card rounded-2xl border border-border shadow-2xl w-[560px] max-w-[90vw] overflow-hidden" style={{ animation: "modalUp 0.25s cubic-bezier(0.16, 1, 0.3, 1)" }}>
+      {/* Header */}
       <div className="flex items-center justify-between px-6 pt-6 pb-4">
        <div>
-        <p className={cn(monoLabel, "text-muted-foreground/50 mb-1")} style={monoFont}>{deptName} - {metricLabel}</p>
-        <div className="flex items-baseline gap-2">
-         <span className="text-[32px] font-semibold tracking-tight text-card-foreground" style={{ fontFamily: "var(--font-editorial-wide)" }}>
-          {metricValue}{metricUnit}
-         </span>
-         <span className="text-[14px] font-medium" style={{ color: deltaColor }}>
-          {metricDelta > 0 ? "+" : ""}{metricDelta} pts <span className="text-muted-foreground/50 font-normal">12mo</span>
-         </span>
-        </div>
+        <p className={cn(monoLabel, "text-muted-foreground/50 mb-1")} style={monoFont}>{deptName} — {metricLabel}</p>
+        {!isChart && (
+         <div className="flex items-baseline gap-2">
+          <span className="text-[32px] font-semibold tracking-tight text-card-foreground" style={{ fontFamily: "var(--font-editorial-wide)" }}>
+           {metricValue}{metricUnit}
+          </span>
+          <span className="text-[14px] font-medium" style={{ color: deltaColor }}>
+           {metricDelta > 0 ? "+" : ""}{metricDelta}{isEngagement ? "pts" : "pp"} <span className="text-muted-foreground/50 font-normal">12mo</span>
+          </span>
+         </div>
+        )}
+        {isChart && (
+         <p className="text-[14px] text-card-foreground/70 mt-0.5">4 signals over 12 months</p>
+        )}
        </div>
        <button onClick={() => setShareModal(null)} className="p-2 rounded-xl hover:bg-secondary transition-colors">
         <X className="w-4 h-4 text-muted-foreground/50" />
        </button>
       </div>
+
+      {/* Chart */}
       <div className="px-6 pb-4">
        <div className="bg-secondary/30 rounded-xl p-4">
-        <svg width="100%" viewBox={`0 0 ${chartW} ${chartH}`} className="block">
-         {[0, 0.5, 1].map((f, i) => {
-          const yPos = padT + (1 - f) * cH;
-          const val = Math.round(min + f * range);
-          return (
-           <g key={i}>
-            <line x1={padL} y1={yPos} x2={chartW - padR} y2={yPos} className="stroke-border" strokeWidth={1} />
-            <text x={padL - 6} y={yPos + 3} textAnchor="end" className="fill-muted-foreground" fontSize={9}>{val}</text>
-           </g>
-          );
-         })}
-         {MONTHS_12.map((m, i) => (
-          <text key={i} x={padL + (i / 11) * cW} y={chartH - 4} textAnchor="middle" className="fill-muted-foreground" fontSize={9}>{m}</text>
-         ))}
-         <polyline points={pts} fill="none" stroke={lineColor} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" opacity={0.85} />
-         {(() => {
-          const lastPt = pts.split(" ").pop()!.split(",");
-          return <circle cx={parseFloat(lastPt[0])} cy={parseFloat(lastPt[1])} r="4" fill={lineColor} opacity="0.9" />;
-         })()}
-        </svg>
+        {isChart ? (
+         /* Multi-signal chart — uses the recharts component with hover tooltips */
+         <MultiSignalChart dept={dept} />
+        ) : (
+         /* Single metric — interactive SVG with hover */
+         <ShareModalChart trendData={singleTrendData} lineColor={lineColor} monoFont={monoFont} metricUnit={metricUnit} />
+        )}
        </div>
       </div>
+
+      {/* Context */}
       <div className="px-6 pb-4">
        <p className={cn(monoLabel, "text-muted-foreground/50 mb-2")} style={monoFont}>Context</p>
        <div className="space-y-1.5">
         {contextLines.map((line, i) => (
          <div key={i} className="flex items-baseline gap-2">
-          <span className="text-muted-foreground/30 text-[10px] shrink-0">-</span>
+          <span className="text-muted-foreground/30 text-[10px] shrink-0">—</span>
           <p className="text-[13px] leading-snug text-card-foreground/80">{line}</p>
          </div>
         ))}
@@ -1891,6 +1923,8 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
         Data from {dept.sources.join(", ")} · Updated Mar 14, 2026
        </p>
       </div>
+
+      {/* Actions */}
       <div className="border-t border-border px-6 py-4 flex items-center justify-between">
        <button onClick={() => setShareModal(null)} className="text-[12px] text-muted-foreground/60 hover:text-muted-foreground transition-colors">Cancel</button>
        <div className="flex items-center gap-2">
@@ -2296,7 +2330,7 @@ const _V4Minimal = () => {
       <ChevronRight className={cn("w-4 h-4 text-ai-tile-muted transition-transform duration-200", openSection === "attention" && "rotate-90")} />
      </div>
      <div className="flex items-start gap-2.5 mb-4">
-      <SeverityDot level="risk" size="w-2.5 h-2.5 mt-[7px] shrink-0" />
+      <SeverityDot level="risk" size="w-2.5 h-2.5 mt-[7px] shrink-0" onTile />
       <p className="text-[17px] font-semibold leading-snug text-ai-tile-foreground">
        {riskDepts.map(d => d.name).join(" and ")}: engagement is slipping and turnover is creeping up{riskDepts.length > 1 ? " in both" : ""}.
       </p>
@@ -2429,24 +2463,37 @@ export default function OrgHealth({
  // variant removed - using V3Editorial only
  const [selectedDept, setSelectedDept] = useState<string | null>(null);
  const [activityDrawerOpen, setActivityDrawerOpen] = useState(false);
- const [theme, setTheme] = useState<Theme>(() => {
-  if (typeof document !== "undefined") {
-   return document.documentElement.classList.contains("dark") ? "dark" : "light";
-  }
-  return "light";
- });
-
- const toggleTheme = () => {
-  const next = theme === "light" ? "dark" : "light";
-  setTheme(next);
-  document.documentElement.classList.toggle("dark", next === "dark");
+ // Theme state: "light" | "system" | "dark"
+ const getInitialTheme = (): ThemeMode => {
+  const saved = localStorage.getItem("theme-preference");
+  if (saved === "light" || saved === "system" || saved === "dark") return saved as ThemeMode;
+  return "system";
  };
+ const [themeMode, setThemeMode] = useState<ThemeMode>(getInitialTheme);
+
+ useEffect(() => {
+  localStorage.setItem("theme-preference", themeMode);
+  if (themeMode === "dark") {
+   document.documentElement.classList.add("dark");
+  } else if (themeMode === "light") {
+   document.documentElement.classList.remove("dark");
+  } else {
+   const mq = window.matchMedia("(prefers-color-scheme: dark)");
+   const apply = () => {
+    if (mq.matches) document.documentElement.classList.add("dark");
+    else document.documentElement.classList.remove("dark");
+   };
+   apply();
+   mq.addEventListener("change", apply);
+   return () => mq.removeEventListener("change", apply);
+  }
+ }, [themeMode]);
 
  const selected = selectedDept ? departments.find(d => d.name === selectedDept) : null;
  const handleSelectDept = (name: string) => { setSelectedDept(name === selectedDept ? null : name); setActivityDrawerOpen(false); };
 
  return (
-  <ThemeContext.Provider value={{ theme, toggle: toggleTheme }}>
+  <ThemeContext.Provider value={{ themeMode, setThemeMode }}>
    <div className="flex h-screen bg-background theme-transition">
     <Sidebar onNavigate={(target) => {
      if (externalNavigate) externalNavigate(target);
@@ -2454,7 +2501,7 @@ export default function OrgHealth({
 
     {/* Main content area- shrinks smoothly when drawer is open */}
     <div
-     className="flex-1 overflow-auto pt-16 md:pt-8 pb-28 pl-4 md:pl-8 pr-4 md:pr-12"
+     className="relative flex-1 overflow-auto pt-16 md:pt-8 pb-28 pl-4 md:pl-8 pr-4 md:pr-12 bg-atmosphere"
      style={{
       paddingRight: activityDrawerOpen ? 16 : undefined,
       transition: "padding-right 0.35s cubic-bezier(0.4, 0, 0.2, 1)",
