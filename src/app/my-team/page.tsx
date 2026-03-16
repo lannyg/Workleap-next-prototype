@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { TeamTriageList } from "@/components/team-triage-list";
 import { SignalDetail } from "@/components/signal-detail";
 import { CardStateProvider, useCardState } from "@/components/card-state-context";
+import { useCommandBar } from "@/components/command-bar-context";
 import { useUser } from "@/components/user-context";
 import type { Signal } from "@/data/signals";
 import { cn } from "@/lib/utils";
@@ -13,6 +14,7 @@ import { cn } from "@/lib/utils";
 function MyTeamPageInner() {
   const [selectedSignal, setSelectedSignal] = useState<Signal | null>(null);
   const { getCardState } = useCardState();
+  const { isOpen: isCommandBarOpen } = useCommandBar();
   const { activeUser } = useUser();
 
   const handleSelect = useCallback((signal: Signal) => {
@@ -104,8 +106,14 @@ function MyTeamPageInner() {
                 className="absolute inset-0 z-40 bg-background/60 backdrop-blur-sm"
                 onClick={handleClose}
               />
-              {/* Modal + nav buttons — gutter keeps clear of the command bar */}
-              <div className="absolute inset-0 z-50 flex items-center justify-center pointer-events-none">
+              {/* Modal + nav buttons — shifts up when the command bar is open so they share space */}
+              <div
+                style={{
+                  transition: "transform 400ms cubic-bezier(0.16, 1, 0.3, 1)",
+                  transform: isCommandBarOpen ? "translateY(-220px)" : "translateY(0)",
+                }}
+                className="absolute inset-0 z-50 flex items-center justify-center pointer-events-none"
+              >
                 <div className="flex items-center gap-4">
                   {/* Previous button */}
                   <button

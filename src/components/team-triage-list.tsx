@@ -71,8 +71,8 @@ export function TeamTriageList({ selectedSignalId, onSelectSignal }: TeamTriageL
             className="animate-entrance"
             style={{ animationDelay: `${delayIndex++ * 80}ms` }}
           >
-            <h2 className="text-[15px] font-semibold text-foreground/80 mb-3">
-              Needs your action
+            <h2 className="text-lg font-semibold text-foreground/80 mb-3">
+              Where to take action
             </h2>
             <div className="space-y-1">
               {signalsByGroup.todo.map((signal) => (
@@ -99,8 +99,8 @@ export function TeamTriageList({ selectedSignalId, onSelectSignal }: TeamTriageL
             className="animate-entrance"
             style={{ animationDelay: `${delayIndex++ * 80}ms` }}
           >
-            <h2 className="text-[15px] font-semibold text-foreground/50 mb-3">
-              You should know
+            <h2 className="text-lg font-semibold text-foreground/50 mb-3">
+              Things worth knowing
             </h2>
             <div className="space-y-1">
               {signalsByGroup.radar.map((signal) => (

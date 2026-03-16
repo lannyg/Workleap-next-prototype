@@ -228,9 +228,9 @@ export function CommandBar() {
 
         {/* Messages panel */}
         {isOpen && messages.length > 0 && (
-          <div className="overflow-hidden rounded-2xl border border-foreground/[0.08] bg-card/80 dark:bg-card/90 backdrop-blur-xl shadow-lg">
-            <div className="max-h-[360px] overflow-y-auto px-5 py-4">
-              <div className="space-y-4">
+          <div className="overflow-hidden rounded-2xl border border-foreground/[0.06] bg-card/80 dark:bg-black/60 dark:border-white/[0.06] backdrop-blur-2xl shadow-2xl dark:shadow-black/50">
+            <div className="max-h-[420px] overflow-y-auto px-5 py-5">
+              <div className="space-y-5">
                 {messages.map((msg) => (
                   <div
                     key={msg.id}
@@ -240,15 +240,15 @@ export function CommandBar() {
                     )}
                   >
                     {msg.role === "assistant" && (
-                      <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-signal-purple/10">
-                        <Brain className="h-3.5 w-3.5 text-signal-purple" />
+                      <div className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-signal-purple/10 dark:bg-signal-purple/15">
+                        <Brain className="h-4 w-4 text-signal-purple" />
                       </div>
                     )}
                     <div
                       className={cn(
-                        "max-w-[80%] text-[13px] leading-[1.6]",
+                        "max-w-[80%] text-[15px] leading-[1.65]",
                         msg.role === "assistant"
-                          ? "rounded-2xl rounded-tl-md bg-secondary/70 px-4 py-3 text-foreground/80"
+                          ? "rounded-2xl rounded-tl-md bg-secondary/70 dark:bg-white/[0.06] px-4 py-3 text-foreground/85 dark:text-foreground/90"
                           : "rounded-2xl rounded-tr-md bg-signal-purple px-4 py-3 text-white"
                       )}
                     >
@@ -258,13 +258,13 @@ export function CommandBar() {
                 ))}
                 {isTyping && (
                   <div className="flex items-start gap-3">
-                    <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-signal-purple/10">
-                      <Brain className="h-3.5 w-3.5 animate-pulse text-signal-purple" />
+                    <div className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-signal-purple/10 dark:bg-signal-purple/15">
+                      <Brain className="h-4 w-4 animate-pulse text-signal-purple" />
                     </div>
-                    <div className="flex items-center gap-1 rounded-2xl rounded-tl-md bg-secondary/70 px-4 py-3.5">
-                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-foreground/25 [animation-delay:0ms]" />
-                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-foreground/25 [animation-delay:150ms]" />
-                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-foreground/25 [animation-delay:300ms]" />
+                    <div className="flex items-center gap-1.5 rounded-2xl rounded-tl-md bg-secondary/70 dark:bg-white/[0.06] px-4 py-4">
+                      <span className="h-2 w-2 animate-bounce rounded-full bg-foreground/25 [animation-delay:0ms]" />
+                      <span className="h-2 w-2 animate-bounce rounded-full bg-foreground/25 [animation-delay:150ms]" />
+                      <span className="h-2 w-2 animate-bounce rounded-full bg-foreground/25 [animation-delay:300ms]" />
                     </div>
                   </div>
                 )}
@@ -332,7 +332,7 @@ export function CommandBar() {
             <div
               style={{ transition: `max-width 250ms ${ease}, opacity 200ms ${ease}` }}
               className={cn(
-                "overflow-hidden shrink-0",
+                "flex items-center overflow-clip shrink-0",
                 isOpen
                   ? "max-w-0 opacity-0"
                   : "max-w-[60px] opacity-100"
