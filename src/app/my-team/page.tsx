@@ -5,6 +5,7 @@ import { LayoutGroup, AnimatePresence, motion } from "motion/react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { TeamTriageList } from "@/components/team-triage-list";
 import { SignalDetail } from "@/components/signal-detail";
+import { DashboardWidgets } from "@/components/dashboard-widgets";
 import { CardStateProvider, useCardState } from "@/components/card-state-context";
 import { useCommandBar } from "@/components/command-bar-context";
 import { useUser } from "@/components/user-context";
@@ -68,27 +69,34 @@ function MyTeamPageInner() {
       <div className="relative flex h-full overflow-hidden">
         {/* Main list */}
         <motion.div className="flex-1 min-w-0 overflow-y-auto" layoutScroll>
-          <div className="mx-auto max-w-3xl px-8 pt-20 pb-32">
-            {/* Page header */}
-            <header className="mb-6 animate-entrance">
-              <div className="flex items-baseline justify-between gap-4">
-                <h1 className="text-3xl font-bold tracking-tight text-foreground">
-                  Good morning, {activeUser.manager.firstName}
-                </h1>
-                <span className="shrink-0 text-[13px] text-muted-foreground/50">
-                  Monday, March 17
-                </span>
-              </div>
-              <p className="mt-2 text-xl text-muted-foreground/70">
-                Here&apos;s what you need to know right now.
-              </p>
-            </header>
+          <div>
+            <div className="mx-auto max-w-3xl px-8 pt-20 pb-32">
+              {/* Page header */}
+              <header className="mb-6 animate-entrance">
+                <div className="flex items-baseline justify-between gap-4">
+                  <h1 className="text-3xl font-bold tracking-tight text-foreground">
+                    Good morning, {activeUser.manager.firstName}
+                  </h1>
+                  <span className="shrink-0 text-[13px] text-muted-foreground/50">
+                    Monday, March 17
+                  </span>
+                </div>
+                <p className="mt-2 text-xl text-muted-foreground/70">
+                  Here&apos;s what you need to know right now.
+                </p>
+              </header>
 
-            {/* The brief */}
-            <TeamTriageList
-              selectedSignalId={selectedSignal?.id ?? null}
-              onSelectSignal={handleSelect}
-            />
+              {/* The brief */}
+              <TeamTriageList
+                selectedSignalId={selectedSignal?.id ?? null}
+                onSelectSignal={handleSelect}
+              />
+            </div>
+
+            {/* Dashboard widgets — original page width */}
+            <div className="mx-auto max-w-4xl pb-40">
+              <DashboardWidgets />
+            </div>
           </div>
         </motion.div>
 
