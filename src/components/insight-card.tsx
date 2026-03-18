@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import { motion } from "motion/react";
 import {
   Users,
   CheckCircle2,
@@ -19,8 +18,6 @@ interface InsightRowProps {
   cardState: string;
 }
 
-const sharedTransition = { type: "spring" as const, stiffness: 500, damping: 35, mass: 0.5 };
-
 function Avatar({ signal, size = "md" }: { signal: Signal; size?: "sm" | "md" }) {
   const { activeUser } = useUser();
   const dim = size === "sm" ? "h-7 w-7" : "h-7 w-7";
@@ -36,7 +33,7 @@ function Avatar({ signal, size = "md" }: { signal: Signal; size?: "sm" | "md" })
 
   if (primaryMember) {
     return (
-      <motion.div layoutId={`avatar-${signal.id}`} transition={sharedTransition} className={cn("relative shrink-0 overflow-hidden rounded-full", dim)}>
+      <div className={cn("relative shrink-0 overflow-hidden rounded-full", dim)}>
         <Image
           src={primaryMember.avatarUrl}
           alt={primaryMember.name}
@@ -44,48 +41,40 @@ function Avatar({ signal, size = "md" }: { signal: Signal; size?: "sm" | "md" })
           className="object-cover"
           unoptimized
         />
-      </motion.div>
+      </div>
     );
   }
 
   return (
-    <motion.div layoutId={`avatar-${signal.id}`} transition={sharedTransition} className={cn("flex shrink-0 items-center justify-center rounded-full bg-secondary", dim)}>
+    <div className={cn("flex shrink-0 items-center justify-center rounded-full bg-secondary", dim)}>
       <Users className={cn(iconDim, "text-muted-foreground")} />
-    </motion.div>
+    </div>
   );
 }
 
 /**
  * InsightRow — a row within a group.
- * For "todo" group: shows the insight summary with the action label as inline text hint.
- * For "radar" group (subtle=true): lighter, just a hoverable row.
- * Entire row is one click target → opens modal.
+ * Clicking toggles the inline detail drawer below it.
  */
 export function InsightRow({ signal, isSelected, onSelect, subtle, cardState }: InsightRowProps) {
   const isDismissed = cardState === "dismissed";
-  const isAct = signal.severity === "act";
 
   if (subtle) {
     return (
-      <motion.button
-        layoutId={`card-${signal.id}`}
-        transition={sharedTransition}
+      <button
         onClick={onSelect}
-        style={{ borderRadius: 8 }}
         className={cn(
-          "w-full flex items-center gap-3 px-3 py-3 transition-all cursor-pointer text-left group",
-          isSelected
-            ? "bg-foreground/[0.04]"
-            : "hover:bg-foreground/[0.02]"
+          "w-full flex items-center gap-3 px-3 py-3 rounded-lg transition-all cursor-pointer text-left group",
+          !isSelected && "hover:bg-foreground/[0.02]"
         )}
       >
         <Avatar signal={signal} size="sm" />
-        <motion.p layoutId={`summary-${signal.id}`} transition={sharedTransition} className={cn(
+        <p className={cn(
           "flex-1 min-w-0 text-[15px] leading-snug",
           isDismissed ? "text-foreground/30" : "text-foreground/55"
         )}>
           {signal.summary}
-        </motion.p>
+        </p>
         {isDismissed ? (
           <span className="shrink-0 flex items-center gap-1.5 text-[12px] text-muted-foreground/35">
             <CheckCircle2 className="h-3 w-3" />
@@ -99,33 +88,29 @@ export function InsightRow({ signal, isSelected, onSelect, subtle, cardState }: 
             )}
           />
         )}
-      </motion.button>
+      </button>
     );
   }
 
-  // "Things to do" — whole row is one click target
+  // "Things to do" row
   return (
-    <motion.button
-      layoutId={`card-${signal.id}`}
-      transition={sharedTransition}
+    <button
       onClick={onSelect}
-      style={{ borderRadius: 8 }}
       className={cn(
-        "w-full flex items-center gap-3 px-3 py-3.5 transition-colors cursor-pointer text-left group",
-        isSelected && "bg-foreground/[0.04]",
+        "w-full flex items-center gap-3 px-3 py-3.5 rounded-lg transition-colors cursor-pointer text-left group",
         !isSelected && "hover:bg-foreground/[0.02]"
       )}
     >
       <Avatar signal={signal} />
       <div className="flex-1 min-w-0">
-        <motion.p layoutId={`summary-${signal.id}`} transition={sharedTransition} className={cn(
+        <p className={cn(
           "text-[17px] font-medium leading-snug",
           isDismissed
             ? "text-foreground/30"
             : "text-foreground"
         )}>
           {signal.summary}
-        </motion.p>
+        </p>
       </div>
 
       {isDismissed ? (
@@ -135,7 +120,6 @@ export function InsightRow({ signal, isSelected, onSelect, subtle, cardState }: 
         </span>
       ) : (
         <>
-          {/* Contextual label */}
           {signal.todoLabel && (
             <span className="shrink-0 text-[14px] text-muted-foreground/40">
               {signal.todoLabel}
@@ -149,7 +133,7 @@ export function InsightRow({ signal, isSelected, onSelect, subtle, cardState }: 
           />
         </>
       )}
-    </motion.button>
+    </button>
   );
 }
 
@@ -187,4 +171,3 @@ export function ActivityRow({
     </button>
   );
 }
-

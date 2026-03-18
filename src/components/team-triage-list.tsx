@@ -5,8 +5,10 @@ import {
   useMemo,
   useState,
 } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { ChevronDown } from "lucide-react";
 import { InsightRow, ActivityRow } from "@/components/insight-card";
+import { SignalDetail } from "@/components/signal-detail";
 import { useCardState } from "@/components/card-state-context";
 import { useUser } from "@/components/user-context";
 import type { Signal } from "@/data/signals";
@@ -17,6 +19,7 @@ type Group = "todo" | "radar" | "activity";
 interface TeamTriageListProps {
   selectedSignalId: string | null;
   onSelectSignal: (signal: Signal) => void;
+  onCloseSignal: () => void;
 }
 
 function classifySignal(
@@ -25,7 +28,6 @@ function classifySignal(
 ): Group {
   const state = getCardState(signal.id);
 
-  // Dismissed signals stay in their original group
   if (state === "dismissed") {
     if (signal.severity === "act" || signal.cardState === "needs_review") return "todo";
     if (signal.cardState === "done_by_ai") return "activity";
@@ -37,7 +39,57 @@ function classifySignal(
   return "radar";
 }
 
-export function TeamTriageList({ selectedSignalId, onSelectSignal }: TeamTriageListProps) {
+function SignalItem({
+  signal,
+  isSelected,
+  onSelect,
+  onClose,
+  cardState,
+  subtle,
+}: {
+  signal: Signal;
+  isSelected: boolean;
+  onSelect: () => void;
+  onClose: () => void;
+  cardState: string;
+  subtle?: boolean;
+}) {
+  return (
+    <div
+      className={cn(
+        "rounded-2xl transition-all duration-300 ease-out",
+        isSelected
+          ? "-mx-5 px-5 bg-foreground/[0.03] shadow-[0_1px_12px_-2px_rgba(0,0,0,0.06)] ring-1 ring-foreground/[0.04]"
+          : "mx-0 px-0"
+      )}
+    >
+      <InsightRow
+        signal={signal}
+        isSelected={isSelected}
+        onSelect={onSelect}
+        cardState={cardState}
+        subtle={subtle}
+      />
+      <AnimatePresence>
+        {isSelected && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ type: "spring", stiffness: 400, damping: 32, mass: 0.6 }}
+            className="overflow-hidden"
+          >
+            <div className="pl-[52px] pr-3 pb-5 pt-1">
+              <SignalDetail signal={signal} onClose={onClose} />
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+export function TeamTriageList({ selectedSignalId, onSelectSignal, onCloseSignal }: TeamTriageListProps) {
   const { getCardState, initializeSignals } = useCardState();
   const { activeUser } = useUser();
   const [activityOpen, setActivityOpen] = useState(false);
@@ -65,7 +117,7 @@ export function TeamTriageList({ selectedSignalId, onSelectSignal }: TeamTriageL
   return (
     <section>
       <div className="space-y-8 mt-10">
-        {/* ── Things to do ── group container with inline actions */}
+        {/* ── Things to do ── */}
         {signalsByGroup.todo.length > 0 && (
           <div
             className="animate-entrance"
@@ -81,10 +133,11 @@ export function TeamTriageList({ selectedSignalId, onSelectSignal }: TeamTriageL
                   className="animate-entrance"
                   style={{ animationDelay: `${delayIndex++ * 80}ms` }}
                 >
-                  <InsightRow
+                  <SignalItem
                     signal={signal}
                     isSelected={selectedSignalId === signal.id}
                     onSelect={() => onSelectSignal(signal)}
+                    onClose={onCloseSignal}
                     cardState={getCardState(signal.id)}
                   />
                 </div>
@@ -93,7 +146,7 @@ export function TeamTriageList({ selectedSignalId, onSelectSignal }: TeamTriageL
           </div>
         )}
 
-        {/* ── On your radar ── lighter treatment, no heavy container */}
+        {/* ── On your radar ── */}
         {signalsByGroup.radar.length > 0 && (
           <div
             className="animate-entrance"
@@ -109,10 +162,11 @@ export function TeamTriageList({ selectedSignalId, onSelectSignal }: TeamTriageL
                   className="animate-entrance"
                   style={{ animationDelay: `${delayIndex++ * 80}ms` }}
                 >
-                  <InsightRow
+                  <SignalItem
                     signal={signal}
                     isSelected={selectedSignalId === signal.id}
                     onSelect={() => onSelectSignal(signal)}
+                    onClose={onCloseSignal}
                     cardState={getCardState(signal.id)}
                     subtle
                   />
@@ -122,7 +176,7 @@ export function TeamTriageList({ selectedSignalId, onSelectSignal }: TeamTriageL
           </div>
         )}
 
-        {/* ── Activity log ── demoted collapsible widget */}
+        {/* ── Activity log ── */}
         {signalsByGroup.activity.length > 0 && (
           <div
             className="animate-entrance"
@@ -145,12 +199,28 @@ export function TeamTriageList({ selectedSignalId, onSelectSignal }: TeamTriageL
             {activityOpen && (
               <div className="mt-1 space-y-0.5 animate-in slide-in-from-top-1 fade-in duration-200">
                 {signalsByGroup.activity.map((signal) => (
-                  <ActivityRow
-                    key={signal.id}
-                    signal={signal}
-                    isSelected={selectedSignalId === signal.id}
-                    onSelect={() => onSelectSignal(signal)}
-                  />
+                  <div key={signal.id}>
+                    <ActivityRow
+                      signal={signal}
+                      isSelected={selectedSignalId === signal.id}
+                      onSelect={() => onSelectSignal(signal)}
+                    />
+                    <AnimatePresence>
+                      {selectedSignalId === signal.id && (
+                        <motion.div
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: "auto", opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={{ type: "spring", stiffness: 400, damping: 32, mass: 0.6 }}
+                          className="overflow-hidden"
+                        >
+                          <div className="pl-[52px] pr-3 pb-4 pt-1">
+                            <SignalDetail signal={signal} onClose={onCloseSignal} />
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
                 ))}
               </div>
             )}
