@@ -88,6 +88,14 @@ export const performanceReview: PerformanceReview = {
   ],
 };
 
+export interface GoalStatusChange {
+  memberName: string;
+  goalTitle: string;
+  from: "on_track" | "at_risk" | "off_track" | "overdue";
+  to: "on_track" | "at_risk" | "off_track" | "overdue";
+  daysAgo: number;
+}
+
 export interface GoalsData {
   totalMembers: number;
   membersWithGoals: number;
@@ -98,6 +106,7 @@ export interface GoalsData {
   offTrack: number;
   overdue: number;
   progressLast7Days: number; // percentage points gained across all goals
+  recentChanges: GoalStatusChange[]; // goals that changed status recently
   members: {
     memberId: string;
     name: string;
@@ -121,6 +130,11 @@ export const goalsData: GoalsData = {
   offTrack: 1,
   overdue: 2,
   progressLast7Days: 8,
+  recentChanges: [
+    { memberName: "Jordan", goalTitle: "Reduce flaky test rate to <2%", from: "on_track", to: "overdue", daysAgo: 3 },
+    { memberName: "Priya", goalTitle: "Ship onboarding redesign", from: "on_track", to: "at_risk", daysAgo: 5 },
+    { memberName: "Marcus", goalTitle: "Migrate auth service", from: "at_risk", to: "on_track", daysAgo: 2 },
+  ],
   members: [
     {
       memberId: "jordan-lee",
