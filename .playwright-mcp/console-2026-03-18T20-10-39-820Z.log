@@ -1,0 +1,75 @@
+[ 2030679ms] ReferenceError: monoLabel is not defined
+    at TldrCard (http://localhost:3002/_next/static/chunks/src_ea42b15a._.js?id=%255Bproject%255D%252Fsrc%252Fcomponents%252Ftldr-card.tsx+%255Bapp-client%255D+%2528ecmascript%2529:743:174)
+    at Object.react_stack_bottom_frame (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:14826:24)
+    at renderWithHooks (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:4651:24)
+    at updateFunctionComponent (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:6112:21)
+    at beginWork (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:6708:24)
+    at runWithFiberInDEV (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:965:74)
+    at performUnitOfWork (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:9562:97)
+    at workLoopSync (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:9456:40)
+    at renderRootSync (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:9440:13)
+    at performWorkOnRoot (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:9105:47)
+    at performSyncWorkOnRoot (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:10238:9)
+    at flushSyncWorkAcrossRoots_impl (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:10154:316)
+    at flushSyncWork$1 (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:9237:86)
+    at Object.scheduleRefresh (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:299:13)
+    at http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_a8f11176._.js:391:33
+    at Set.forEach (<anonymous>)
+    at Object.performReactRefresh (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_a8f11176._.js:384:38)
+    at applyUpdate (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_a8f11176._.js:878:31)
+    at http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_a8f11176._.js:886:13
+[ 2036021ms] [WARNING] [Fast Refresh] performing full reload because your application had an unrecoverable error @ http://localhost:3002/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2297
+[ 2036202ms] ReferenceError: monoLabel is not defined
+    at TldrCard (http://localhost:3002/_next/static/chunks/src_ea42b15a._.js?id=%255Bproject%255D%252Fsrc%252Fcomponents%252Ftldr-card.tsx+%255Bapp-client%255D+%2528ecmascript%2529:742:174)
+    at Object.react_stack_bottom_frame (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:14826:24)
+    at renderWithHooks (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:4651:24)
+    at updateFunctionComponent (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:6112:21)
+    at beginWork (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:6708:24)
+    at runWithFiberInDEV (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:965:74)
+    at performUnitOfWork (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:9562:97)
+    at workLoopSync (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:9456:40)
+    at renderRootSync (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:9440:13)
+    at performWorkOnRoot (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:9105:47)
+    at performSyncWorkOnRoot (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:10238:9)
+    at flushSyncWorkAcrossRoots_impl (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:10154:316)
+    at flushSyncWork$1 (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:9237:86)
+    at Object.scheduleRefresh (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:299:13)
+    at http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_a8f11176._.js:391:33
+    at Set.forEach (<anonymous>)
+    at Object.performReactRefresh (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_a8f11176._.js:384:38)
+    at applyUpdate (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_a8f11176._.js:878:31)
+    at http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_a8f11176._.js:886:13
+[ 2037274ms] [ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://localhost:3002/my-team:0
+[ 2037609ms] ReferenceError: monoLabel is not defined
+    at TldrCard (http://localhost:3002/_next/static/chunks/src_ea42b15a._.js:3033:174)
+    at Object.react_stack_bottom_frame (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:14826:24)
+    at renderWithHooks (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:4651:24)
+    at updateFunctionComponent (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:6112:21)
+    at beginWork (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:6708:24)
+    at runWithFiberInDEV (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:965:74)
+    at performUnitOfWork (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:9562:97)
+    at workLoopSync (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:9456:40)
+    at renderRootSync (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:9440:13)
+    at performWorkOnRoot (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:9105:47)
+    at performWorkOnRootViaSchedulerTask (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:10230:9)
+    at MessagePort.performWorkUntilDeadline (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_a8f11176._.js:2647:64)
+[ 2040618ms] [WARNING] The resource http://localhost:3002/_next/static/chunks/%5Broot-of-the-server%5D__6beb2f46._.css was preloaded using link preload but not used within a few seconds from the window's load event. Please make sure it has an appropriate `as` value and it is preloaded intentionally. @ http://localhost:3002/my-team:0
+[ 2040618ms] [WARNING] The resource http://localhost:3002/_next/static/media/8c2eb9ceedecfc8e-s.p.21935807.woff2 was preloaded using link preload but not used within a few seconds from the window's load event. Please make sure it has an appropriate `as` value and it is preloaded intentionally. @ http://localhost:3002/my-team:0
+[ 2044363ms] [WARNING] [Fast Refresh] performing full reload because your application had an unrecoverable error @ http://localhost:3002/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2297
+[ 2044764ms] [ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://localhost:3002/my-team:0
+[ 2045137ms] ReferenceError: monoLabel is not defined
+    at TldrCard (http://localhost:3002/_next/static/chunks/src_ea42b15a._.js:3032:174)
+    at Object.react_stack_bottom_frame (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:14826:24)
+    at renderWithHooks (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:4651:24)
+    at updateFunctionComponent (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:6112:21)
+    at beginWork (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:6708:24)
+    at runWithFiberInDEV (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:965:74)
+    at performUnitOfWork (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:9562:97)
+    at workLoopSync (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:9456:40)
+    at renderRootSync (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:9440:13)
+    at performWorkOnRoot (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:9105:47)
+    at performWorkOnRootViaSchedulerTask (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:10230:9)
+    at MessagePort.performWorkUntilDeadline (http://localhost:3002/_next/static/chunks/b2b3e_next_dist_compiled_a8f11176._.js:2647:64)
+[ 2048147ms] [WARNING] The resource http://localhost:3002/_next/static/chunks/%5Broot-of-the-server%5D__6beb2f46._.css was preloaded using link preload but not used within a few seconds from the window's load event. Please make sure it has an appropriate `as` value and it is preloaded intentionally. @ http://localhost:3002/my-team:0
+[ 2048147ms] [WARNING] The resource http://localhost:3002/_next/static/media/8c2eb9ceedecfc8e-s.p.21935807.woff2 was preloaded using link preload but not used within a few seconds from the window's load event. Please make sure it has an appropriate `as` value and it is preloaded intentionally. @ http://localhost:3002/my-team:0
+[ 2049166ms] [WARNING] [Fast Refresh] performing full reload because your application had an unrecoverable error @ http://localhost:3002/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2297

@@ -52,6 +52,15 @@
   --color-signal-green: #34C759;
   --color-signal-purple: #4D6BFF;
   --color-signal-blue: #4D6BFF;
+
+  /* AI tile colors */
+  --color-ai-tile: hsl(var(--ai-tile));
+  --color-ai-tile-foreground: hsl(var(--ai-tile-foreground));
+  --color-ai-tile-muted: hsl(var(--ai-tile-muted));
+  --color-ai-tile-risk: hsl(var(--ai-tile-risk));
+
+  /* Font: editorial serif */
+  --font-editorial-wide: var(--font-editorial-wide);
 }
 
 :root {
@@ -88,6 +97,17 @@
   --sidebar-accent-foreground: #1F1B1B;
   --sidebar-border: rgba(31, 27, 27, 0.12);
   --sidebar-ring: #2545FF;
+
+  /* AI tile — Boardroom navy bg */
+  --ai-tile: 231 75% 19%;
+  --ai-tile-foreground: 40 20% 97%;
+  --ai-tile-muted: 231 40% 62%;
+  --ai-tile-risk: 17 100% 65%;
+  --ai-tile-line-engage: 0 0% 100%;
+  --ai-tile-line-turnover: 0 100% 71%;
+  --ai-tile-line-perf: 207 45% 55%;
+  --ai-tile-line-mgr: 260 40% 65%;
+  --ai-tile-legend: 40 20% 97%;
 }
 
 .dark {
@@ -123,6 +143,17 @@
   --sidebar-accent-foreground: #E8E6E3;
   --sidebar-border: rgba(255, 255, 255, 0.08);
   --sidebar-ring: #4D6BFF;
+
+  /* AI tile — indigo darkened for dark mode */
+  --ai-tile: 231 50% 15%;
+  --ai-tile-foreground: 40 20% 97%;
+  --ai-tile-muted: 248 30% 55%;
+  --ai-tile-risk: 17 100% 65%;
+  --ai-tile-line-engage: 231 75% 19%;
+  --ai-tile-line-turnover: 8 78% 39%;
+  --ai-tile-line-perf: 207 35% 45%;
+  --ai-tile-line-mgr: 260 30% 55%;
+  --ai-tile-legend: 40 20% 97%;
 }
 
 @layer base {

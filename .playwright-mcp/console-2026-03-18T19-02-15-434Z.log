@@ -1,0 +1,81 @@
+[     474ms] [ERROR] In HTML, %s cannot be a descendant of <%s>.
+This will cause a hydration error.%s <button> button 
+
+  ...
+    <ClientPageRoot Component={function MyTeamPage} serverProvidedParams={{...}}>
+      <MyTeamPage params={Promise} searchParams={Promise}>
+        <CardStateProvider>
+          <MyTeamPageInner>
+            <LayoutGroup>
+              <div className="relative f...">
+                <motion.div className="flex-1 min..." layoutScroll={true}>
+                  <div className="flex-1 min..." style={{}} ref={function useMotionRef.useCallback}>
+                    <div>
+                      <div className="mx-auto ma...">
+                        <header>
+                        <div className="mb-8 anima..." style={{...}}>
+                          <TldrCard>
+>                           <button
+>                             type="button"
+>                             className="w-full text-left bg-ai-tile rounded-2xl cursor-pointer group hover:shadow-lg ..."
+>                           >
+                              ...
+                                <SparklineWidget label="Engagement" value={68} delta={-4} trendData={[...]} isUp={false} ...>
+                                  <div className="flex-1 rou..." style={{...}} onMouseEnter={function onMouseEnter} ...>
+                                    <div>
+                                    <div>
+                                    <div className="flex justi..." style={{opacity:0, ...}}>
+>                                     <button
+>                                       className="flex items-center gap-1.5 px-2 py-1 rounded-md text-[10px] font-med..."
+>                                       style={{background:"hsl(var(--...",border:"1px solid ...",color:"hsl(var(--...",cursor:"poi..."}}
+>                                       onMouseEnter={function onMouseEnter}
+>                                       onMouseLeave={function onMouseLeave}
+>                                     >
+                        ...
+                      ...
+                ...
+ @ http://localhost:3051/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:3127
+[     474ms] [ERROR] <%s> cannot contain a nested %s.
+See this log for the ancestor stack trace. button <button> @ http://localhost:3051/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:3127
+[     560ms] Error: Hydration failed because the server rendered HTML didn't match the client. As a result this tree will be regenerated on the client. This can happen if a SSR-ed Client Component used:
+
+- A server/client branch `if (typeof window !== 'undefined')`.
+- Variable input such as `Date.now()` or `Math.random()` which changes each time it's called.
+- Date formatting in a user's locale which doesn't match the server.
+- External changing data without sending a snapshot of it along with the HTML.
+- Invalid HTML tag nesting.
+
+It can also happen if the client has a browser extension installed which messes with the HTML before React loaded.
+
+https://react.dev/link/hydration-mismatch
+    at throwOnHydrationMismatch (http://localhost:3051/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:3348:56)
+    at beginWork (http://localhost:3051/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:6775:918)
+    at runWithFiberInDEV (http://localhost:3051/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:965:74)
+    at performUnitOfWork (http://localhost:3051/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:9562:97)
+    at workLoopConcurrentByScheduler (http://localhost:3051/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:9558:58)
+    at renderRootConcurrent (http://localhost:3051/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:9541:71)
+    at performWorkOnRoot (http://localhost:3051/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:9068:150)
+    at performWorkOnRootViaSchedulerTask (http://localhost:3051/_next/static/chunks/b2b3e_next_dist_compiled_react-dom_d19f9ff6._.js:10230:9)
+    at MessagePort.performWorkUntilDeadline (http://localhost:3051/_next/static/chunks/b2b3e_next_dist_compiled_a8f11176._.js:2647:64)
+[   15295ms] [ERROR] ./src/components/tldr-card.tsx:215:7
+Parsing ecmascript source code failed
+  213 |         </div>
+  214 |       </div>
+> 215 |     </button>
+      |       ^^^^^^
+  216 |   );
+  217 | }
+  218 |
+
+Expected corresponding JSX closing tag for <div>
+
+Import traces:
+  Client Component Browser:
+    ./src/components/tldr-card.tsx [Client Component Browser]
+    ./src/app/my-team/page.tsx [Client Component Browser]
+    ./src/app/my-team/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/tldr-card.tsx [Client Component SSR]
+    ./src/app/my-team/page.tsx [Client Component SSR]
+    ./src/app/my-team/page.tsx [Server Component] @ http://localhost:3051/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:3127

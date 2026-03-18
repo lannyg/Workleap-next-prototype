@@ -3,6 +3,7 @@
 import { useState, useCallback, useEffect } from "react";
 import { TeamTriageList } from "@/components/team-triage-list";
 import { DashboardWidgets } from "@/components/dashboard-widgets";
+import { TldrCard } from "@/components/tldr-card";
 import { CardStateProvider } from "@/components/card-state-context";
 import { useUser } from "@/components/user-context";
 import type { Signal } from "@/data/signals";
@@ -30,9 +31,12 @@ function MyTeamPageInner() {
         <div>
           <div className="mx-auto max-w-3xl px-8 pt-20 pb-32">
             {/* Page header */}
-            <header className="mb-6 animate-entrance">
+            <header className="mb-14 animate-entrance">
               <div className="flex items-baseline justify-between gap-4">
-                <h1 className="text-3xl font-bold tracking-tight text-foreground">
+                <h1
+                  className="text-[42px] leading-none tracking-tight text-foreground"
+                  style={{ fontFamily: "var(--font-editorial-wide)" }}
+                >
                   Good morning, {activeUser.manager.firstName}
                 </h1>
                 <span className="shrink-0 text-[13px] text-muted-foreground/50">
@@ -43,6 +47,11 @@ function MyTeamPageInner() {
                 Here&apos;s what you need to know right now.
               </p>
             </header>
+
+            {/* THE TL;DR */}
+            <div className="mb-14 animate-entrance" style={{ animationDelay: "0.1s" }}>
+              <TldrCard />
+            </div>
 
             {/* The brief */}
             <TeamTriageList
