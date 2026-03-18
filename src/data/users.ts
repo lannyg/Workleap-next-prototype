@@ -10,6 +10,7 @@ interface SignalChatConfig {
 
 export interface UserProfile {
   id: string;
+  isAdmin?: boolean;
   manager: {
     name: string;
     firstName: string;
@@ -162,6 +163,23 @@ const dianaTeam: TeamMember[] = [
     currentStatus: "watch",
     statusSummary: "Cross-team tension with Platform over API ownership.",
     signalTags: ["Cross-team conflict", "API ownership"],
+  },
+  {
+    id: "sarah-chen",
+    name: "Sarah Chen",
+    role: "Product Team Lead",
+    tenure: "2.5 years",
+    avatarUrl: "https://i.pravatar.cc/80?img=47",
+    notes:
+      "Manages 5 on the Product team. Strong people manager, proactive about signals. Three weeks from major product release.",
+    baseline: {
+      meetingHours: "16-20hrs/week",
+      oneOnOneAttendance: "Never missed",
+      goalStatus: "On track for release",
+    },
+    currentStatus: "quiet",
+    statusSummary: "Team on track for release. All signals clear.",
+    signalTags: ["Release prep", "On track"],
   },
 ];
 
@@ -925,12 +943,13 @@ export const userProfiles: UserProfile[] = [
   },
   {
     id: "diana-morales",
+    isAdmin: true,
     manager: {
       name: "Diana Morales",
       firstName: "Diana",
       role: "VP of Engineering",
       avatarUrl: "https://i.pravatar.cc/80?img=48",
-      teamSize: 4,
+      teamSize: 5,
       weekContext: "Week 14 of Q1 — post-reorg, Q2 planning in progress",
     },
     team: dianaTeam,

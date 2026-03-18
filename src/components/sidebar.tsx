@@ -6,11 +6,12 @@ import { usePathname } from "next/navigation";
 import Image from "next/image";
 import { useTheme } from "next-themes";
 import {
-  Compass,
-  Smile,
+  Activity,
+  Heart,
+  Users,
+  ClipboardList,
   Star,
   DollarSign,
-  Settings,
   Sun,
   Moon,
   Monitor,
@@ -20,12 +21,16 @@ import {
 import { useUser } from "@/components/user-context";
 import { cn } from "@/lib/utils";
 
-const navItems = [
-  { href: "/my-team", label: "Sense", icon: Compass },
-  { href: "/engagement", label: "Engage", icon: Smile },
-  { href: "/performance", label: "Perform", icon: Star },
-  { href: "/compensation", label: "Pay", icon: DollarSign },
-  { href: "/settings", label: "Settings", icon: Settings },
+const insightsItems = [
+  { href: "/org-health", label: "Org Health", icon: Activity, adminOnly: true },
+  { href: "/my-team", label: "Team Health", icon: Heart },
+  { href: "/people", label: "People", icon: Users },
+];
+
+const programsItems = [
+  { href: "/engagement", label: "Custom Survey", icon: ClipboardList },
+  { href: "/performance", label: "Performance Reviews", icon: Star },
+  { href: "/compensation", label: "Compensation Review", icon: DollarSign },
 ];
 
 const themeOptions = [
@@ -80,23 +85,40 @@ export function Sidebar() {
       </div>
 
       {/* Nav */}
-      <nav className="mt-6 flex flex-1 flex-col gap-0.5 px-3">
-        {navItems.map((item) => {
-          const isActive = pathname.startsWith(item.href);
+      <nav className="mt-6 flex flex-1 flex-col px-3">
+        {[
+          { label: "Insights", items: insightsItems },
+          { label: "Programs", items: programsItems },
+        ].map((section, sIdx) => {
+          const visibleItems = section.items.filter(
+            (item) => !("adminOnly" in item && item.adminOnly) || activeUser.isAdmin
+          );
           return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={cn(
-                "flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
-                isActive
-                  ? "bg-sidebar-accent text-foreground font-medium"
-                  : "text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground"
-              )}
-            >
-              <item.icon className="h-4 w-4" />
-              {item.label}
-            </Link>
+            <div key={section.label} className={cn(sIdx > 0 && "mt-5")}>
+              <div className="mb-1 px-3 text-[11px] font-medium uppercase tracking-wider text-muted-foreground/60">
+                {section.label}
+              </div>
+              <div className="flex flex-col gap-0.5">
+                {visibleItems.map((item) => {
+                  const isActive = pathname.startsWith(item.href);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className={cn(
+                        "flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
+                        isActive
+                          ? "bg-sidebar-accent text-foreground font-medium"
+                          : "text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground"
+                      )}
+                    >
+                      <item.icon className="h-4 w-4" />
+                      {item.label}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
           );
         })}
       </nav>
