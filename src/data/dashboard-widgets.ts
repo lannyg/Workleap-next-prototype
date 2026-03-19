@@ -1,16 +1,22 @@
 // Mock data for dashboard widget modules
 
+export interface EngagementHighlight {
+  label: string;
+  score: number;
+  previousScore: number;
+  /** 12-month trend data for sparkline */
+  trend: number[];
+}
+
 export interface EngagementData {
   overallScore: number; // 0-100
   previousScore: number;
   trend: "up" | "down" | "stable";
   lastSurveyDate: string;
   participation: number; // percentage
-  highlights: {
-    label: string;
-    score: number;
-    previousScore: number;
-  }[];
+  /** 12-month trend for overall engagement */
+  overallTrend: number[];
+  highlights: EngagementHighlight[];
   sentimentBreakdown: {
     positive: number;
     neutral: number;
@@ -53,17 +59,18 @@ export const engagementData: EngagementData = {
   trend: "up",
   lastSurveyDate: "Mar 10",
   participation: 100,
+  overallTrend: [65, 66, 67, 68, 69, 70, 70, 71, 71, 72, 73, 74],
   highlights: [
-    { label: "Wellness", score: 71, previousScore: 64 },
-    { label: "Personal growth", score: 62, previousScore: 68 },
-    { label: "Recognition", score: 80, previousScore: 74 },
-    { label: "Relationship with manager", score: 88, previousScore: 85 },
-    { label: "Happiness", score: 76, previousScore: 73 },
-    { label: "Feedback", score: 69, previousScore: 72 },
-    { label: "Alignment", score: 82, previousScore: 81 },
-    { label: "Satisfaction", score: 73, previousScore: 70 },
-    { label: "Ambassadorship", score: 77, previousScore: 76 },
-    { label: "Relationship with peers", score: 85, previousScore: 84 },
+    { label: "Wellness", score: 71, previousScore: 64, trend: [58, 59, 60, 61, 60, 62, 63, 64, 64, 66, 68, 71] },
+    { label: "Personal growth", score: 62, previousScore: 68, trend: [70, 71, 72, 72, 71, 70, 69, 68, 67, 65, 64, 62] },
+    { label: "Recognition", score: 80, previousScore: 74, trend: [68, 69, 70, 71, 72, 73, 74, 74, 76, 77, 78, 80] },
+    { label: "Relationship with manager", score: 88, previousScore: 85, trend: [82, 83, 83, 84, 84, 85, 85, 85, 86, 86, 87, 88] },
+    { label: "Happiness", score: 76, previousScore: 73, trend: [70, 70, 71, 71, 72, 72, 73, 73, 74, 74, 75, 76] },
+    { label: "Feedback", score: 69, previousScore: 72, trend: [74, 75, 75, 74, 74, 73, 73, 72, 72, 71, 70, 69] },
+    { label: "Alignment", score: 82, previousScore: 81, trend: [78, 79, 79, 80, 80, 80, 81, 81, 81, 81, 82, 82] },
+    { label: "Satisfaction", score: 73, previousScore: 70, trend: [66, 67, 67, 68, 68, 69, 70, 70, 71, 71, 72, 73] },
+    { label: "Ambassadorship", score: 77, previousScore: 76, trend: [74, 74, 75, 75, 75, 76, 76, 76, 76, 76, 77, 77] },
+    { label: "Relationship with peers", score: 85, previousScore: 84, trend: [82, 82, 83, 83, 83, 84, 84, 84, 84, 84, 85, 85] },
   ],
   sentimentBreakdown: {
     positive: 3,
@@ -106,6 +113,8 @@ export interface GoalsData {
   offTrack: number;
   overdue: number;
   progressLast7Days: number; // percentage points gained across all goals
+  /** Weekly cumulative progress % over last 12 weeks */
+  progressTrend: number[];
   recentChanges: GoalStatusChange[]; // goals that changed status recently
   members: {
     memberId: string;
@@ -130,6 +139,7 @@ export const goalsData: GoalsData = {
   offTrack: 1,
   overdue: 2,
   progressLast7Days: 8,
+  progressTrend: [12, 18, 24, 30, 35, 42, 48, 55, 60, 64, 70, 78],
   recentChanges: [
     { memberName: "Jordan", goalTitle: "Reduce flaky test rate to <2%", from: "on_track", to: "overdue", daysAgo: 3 },
     { memberName: "Priya", goalTitle: "Ship onboarding redesign", from: "on_track", to: "at_risk", daysAgo: 5 },

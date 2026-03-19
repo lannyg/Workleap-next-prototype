@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronRight, ChevronDown } from "lucide-react";
+import { ChevronRight, ChevronDown, Sparkles, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useUser } from "@/components/user-context";
 import { getTldrForUser, MONTHS_12 } from "@/data/tldr";
 import type { TldrData, TldrSparkline, TldrChartLine } from "@/data/tldr";
+import { SparkLineChart } from "@tremor/react";
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer,
@@ -28,101 +29,44 @@ const sectionLabel = "text-sm font-medium uppercase tracking-wide";
 
 function SparklineWidget({ spark }: { spark: TldrSparkline }) {
   const { label, value, delta, isUp, unit, trendData, color } = spark;
-  const [isHovered, setIsHovered] = useState(false);
-  const [hoveredPoint, setHoveredPoint] = useState<{ index: number; val: number; month: string } | null>(null);
 
   const deltaStr = isUp ? `+${Math.abs(delta)}` : `${delta}`;
-  const lineColor = color === "risk"
-    ? "hsl(var(--ai-tile-risk))"
-    : "hsl(var(--ai-tile-foreground) / 0.9)";
   const deltaColor = color === "risk" || delta < 0
     ? "hsl(var(--ai-tile-risk))"
-    : "hsl(var(--ai-tile-foreground) / 0.5)";
-
-  const sparkW = 100, sparkH = 36, pad = 6;
-  const min = Math.min(...trendData), max = Math.max(...trendData), range = max - min || 1;
-  const pts = trendData.map((v, i) => ({
-    x: pad + (i / (trendData.length - 1)) * (sparkW - pad * 2),
-    y: pad + (1 - (v - min) / range) * (sparkH - pad * 2),
-    val: v,
-    month: MONTHS_12[i],
-  }));
+    : "hsl(var(--ai-tile-foreground) / 0.4)";
 
   const fgSoft = "hsl(var(--ai-tile-foreground) / 0.45)";
   const fgMed = "hsl(var(--ai-tile-foreground) / 0.88)";
   const fgFaint = "hsl(var(--ai-tile-foreground) / 0.06)";
-  const fgHover = "hsl(var(--ai-tile-foreground) / 0.10)";
   const fgBorder = "hsl(var(--ai-tile-foreground) / 0.10)";
-  const fgBorderHover = "hsl(var(--ai-tile-foreground) / 0.18)";
 
-  const hp = hoveredPoint;
+  const chartData = trendData.map((v, i) => ({ month: MONTHS_12[i], value: v }));
+  const sparkColor = color === "risk" ? "rose" : "slate";
 
   return (
     <div
-      className="flex-1 rounded-lg px-3.5 py-3 transition-all duration-200"
+      className="flex-1 rounded-lg px-3.5 py-3 transition-all duration-200 hover:bg-[hsl(var(--ai-tile-foreground)/0.10)]"
       style={{
-        background: isHovered ? fgHover : fgFaint,
-        border: isHovered ? `1px solid ${fgBorderHover}` : `1px solid ${fgBorder}`,
+        background: fgFaint,
+        border: `1px solid ${fgBorder}`,
       }}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => { setIsHovered(false); setHoveredPoint(null); }}
     >
       <div className="flex items-center justify-between mb-1.5">
         <span className="text-[10px] font-medium tracking-wide uppercase" style={{ color: fgSoft }}>{label}</span>
         <span className="text-[13px] font-semibold tabular-nums" style={{ color: fgMed }}>
-          {hp ? hp.val : value}{unit}
-          {!hp && <span className="text-[10px] ml-1" style={{ color: deltaColor }}>{deltaStr}</span>}
-          {hp && <span className="text-[10px] ml-1" style={{ color: fgSoft }}>{hp.month}</span>}
+          {value}{unit}
+          <span className="text-[10px] ml-1" style={{ color: deltaColor }}>{deltaStr}</span>
         </span>
       </div>
-      <div className="flex items-end justify-between gap-2">
-        <svg
-          width={sparkW} height={sparkH} viewBox={`0 0 ${sparkW} ${sparkH}`} fill="none"
-          style={{ display: "block", cursor: "crosshair", overflow: "visible" }}
-          onMouseMove={(e) => {
-            const rect = e.currentTarget.getBoundingClientRect();
-            const mx = (e.clientX - rect.left) / rect.width * sparkW;
-            const closest = pts.reduce((best, p, i) => Math.abs(p.x - mx) < Math.abs(pts[best].x - mx) ? i : best, 0);
-            setHoveredPoint({ index: closest, val: pts[closest].val, month: pts[closest].month });
-          }}
-          onMouseLeave={() => setHoveredPoint(null)}
-        >
-          <polyline
-            points={pts.map(p => `${p.x},${p.y}`).join(" ")}
-            stroke={lineColor} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none" opacity="0.6"
-          />
-          <circle cx={pts[pts.length - 1].x} cy={pts[pts.length - 1].y} r="2.5" fill={lineColor} opacity={hp ? 0.3 : 0.9} />
-          {hp && (
-            <>
-              <line x1={pts[hp.index].x} y1={0} x2={pts[hp.index].x} y2={sparkH} stroke={fgSoft} strokeWidth="1" />
-              <circle cx={pts[hp.index].x} cy={pts[hp.index].y} r="3" fill={lineColor} opacity="1" />
-            </>
-          )}
-        </svg>
-        <span className="text-[10px] shrink-0" style={{ color: "hsl(var(--ai-tile-foreground) / 0.3)" }}>12mo</span>
-      </div>
-      <div className="flex justify-end mt-1.5" style={{ opacity: isHovered ? 1 : 0, transition: "opacity 0.15s ease" }}>
-        <button
-          className="flex items-center gap-1.5 px-2 py-1 rounded-md text-[10px] font-medium transition-all duration-150 hover:shadow-sm shrink-0"
-          style={{
-            background: "hsl(var(--ai-tile-foreground) / 0.08)",
-            border: "1px solid hsl(var(--ai-tile-foreground) / 0.12)",
-            color: "hsl(var(--ai-tile-foreground) / 0.55)",
-            cursor: "pointer",
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.background = "hsl(var(--ai-tile-foreground) / 0.15)";
-            e.currentTarget.style.color = "hsl(var(--ai-tile-foreground) / 0.8)";
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.background = "hsl(var(--ai-tile-foreground) / 0.08)";
-            e.currentTarget.style.color = "hsl(var(--ai-tile-foreground) / 0.55)";
-          }}
-        >
-          <ShareIconSvg size={11} />
-          <span>Share</span>
-        </button>
-      </div>
+      <SparkLineChart
+        data={chartData}
+        categories={["value"]}
+        index="month"
+        colors={[sparkColor]}
+        className="h-8 w-full"
+        curveType="monotone"
+        autoMinValue
+      />
     </div>
   );
 }
@@ -153,7 +97,7 @@ function ChartTooltip({ active, payload, label }: { active?: boolean; payload?: 
   );
 }
 
-function MultiSignalChart({ chartLines, chartData }: { chartLines: TldrChartLine[]; chartData: Record<string, number>[] }) {
+function MultiSignalChart({ chartLines, chartData }: { chartLines: TldrChartLine[]; chartData: Record<string, string | number>[] }) {
   const gridColor = "hsl(var(--ai-tile-foreground) / 0.08)";
   const axisColor = "hsl(var(--ai-tile-foreground) / 0.35)";
   const cursorColor = "hsl(var(--ai-tile-foreground) / 0.15)";
@@ -317,33 +261,30 @@ export function TldrCard({ className }: { className?: string }) {
           >
             <div className="border-t border-ai-tile-foreground/10 pt-6 space-y-5">
               {/* Recommendation */}
-              <div className="p-5 rounded-xl bg-ai-tile-foreground/[0.06] border-l-[3px] border-ai-tile-risk">
-                <p className={cn(sectionLabel, "text-ai-tile-muted mb-1.5")}>Recommended next step</p>
-                <p className="text-[14px] leading-relaxed text-ai-tile-foreground/90 mb-3">
-                  {tldr.recommendation}
-                </p>
+              <div className="space-y-3">
+                <div className="flex items-start gap-3">
+                  <Sparkles className="mt-[3px] h-4 w-4 shrink-0 text-ai-tile-foreground/35" />
+                  <p className="flex-1 text-[15px] leading-[1.55] text-ai-tile-foreground/75">
+                    {tldr.recommendation}
+                  </p>
+                </div>
                 <button
-                  className="inline-flex items-center gap-2 text-[13px] font-medium px-4 py-2 rounded-lg bg-white/10 text-ai-tile-foreground hover:bg-white/15 transition-all duration-200"
+                  className="flex w-full items-center justify-between rounded-xl px-5 py-3.5 text-[15px] font-semibold transition-all cursor-pointer bg-ai-tile-foreground/15 text-ai-tile-foreground hover:bg-ai-tile-foreground/20"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <rect x="3" y="4" width="18" height="18" rx="2" />
-                    <line x1="16" y1="2" x2="16" y2="6" />
-                    <line x1="8" y1="2" x2="8" y2="6" />
-                    <line x1="3" y1="10" x2="21" y2="10" />
-                  </svg>
                   {tldr.actionLabel}
+                  <ArrowRight className="h-4.5 w-4.5" />
                 </button>
               </div>
 
               {/* Signals + Chart */}
-              <div className="grid grid-cols-2 gap-6 items-start">
+              <div className="space-y-4">
                 <div className="space-y-2">
                   <p className={cn(sectionLabel, "text-ai-tile-muted mb-1")}>Converging signals</p>
                   {tldr.signals.map((bullet, i) => (
-                    <div key={i} className="flex items-baseline gap-2">
-                      <span className="text-ai-tile-foreground/20 text-[10px] shrink-0">&ndash;</span>
-                      <p className="text-[13px] leading-snug text-ai-tile-foreground/70">{bullet}</p>
+                    <div key={i} className="flex gap-3 items-start">
+                      <div className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-ai-tile-risk/40" />
+                      <p className="text-[14px] leading-[1.6] text-ai-tile-foreground/60">{bullet}</p>
                     </div>
                   ))}
                 </div>

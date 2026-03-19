@@ -2,6 +2,11 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+@source "../../node_modules/@tremor/react/dist/**/*.js";
+
+/* Safelist Tremor's dynamically-constructed color classes */
+@source inline("stroke-rose-500 stroke-emerald-500 stroke-slate-500 stroke-gray-500 stroke-blue-500 stroke-indigo-500 stroke-violet-500 stroke-cyan-500 text-rose-500 text-emerald-500 text-slate-500 text-gray-500 text-blue-500 text-indigo-500 fill-rose-500 fill-emerald-500 fill-slate-500 fill-gray-500 fill-blue-500 bg-rose-500 bg-emerald-500 bg-slate-500 bg-gray-500 bg-blue-500");
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
@@ -98,16 +103,16 @@
   --sidebar-border: rgba(31, 27, 27, 0.12);
   --sidebar-ring: #2545FF;
 
-  /* AI tile — Boardroom navy bg */
-  --ai-tile: 231 75% 19%;
-  --ai-tile-foreground: 40 20% 97%;
-  --ai-tile-muted: 231 40% 62%;
-  --ai-tile-risk: 17 100% 65%;
-  --ai-tile-line-engage: 0 0% 100%;
-  --ai-tile-line-turnover: 0 100% 71%;
-  --ai-tile-line-perf: 207 45% 55%;
-  --ai-tile-line-mgr: 260 40% 65%;
-  --ai-tile-legend: 40 20% 97%;
+  /* AI tile — soft warm surface */
+  --ai-tile: 30 15% 96%;
+  --ai-tile-foreground: 20 10% 15%;
+  --ai-tile-muted: 20 8% 55%;
+  --ai-tile-risk: 17 90% 50%;
+  --ai-tile-line-engage: 231 60% 55%;
+  --ai-tile-line-turnover: 0 75% 55%;
+  --ai-tile-line-perf: 207 45% 50%;
+  --ai-tile-line-mgr: 260 40% 55%;
+  --ai-tile-legend: 20 10% 35%;
 }
 
 .dark {
@@ -144,16 +149,16 @@
   --sidebar-border: rgba(255, 255, 255, 0.08);
   --sidebar-ring: #4D6BFF;
 
-  /* AI tile — indigo darkened for dark mode */
-  --ai-tile: 231 50% 15%;
-  --ai-tile-foreground: 40 20% 97%;
-  --ai-tile-muted: 248 30% 55%;
-  --ai-tile-risk: 17 100% 65%;
-  --ai-tile-line-engage: 231 75% 19%;
-  --ai-tile-line-turnover: 8 78% 39%;
-  --ai-tile-line-perf: 207 35% 45%;
-  --ai-tile-line-mgr: 260 30% 55%;
-  --ai-tile-legend: 40 20% 97%;
+  /* AI tile — elevated dark surface (focal) */
+  --ai-tile: 228 22% 23%;
+  --ai-tile-foreground: 30 15% 90%;
+  --ai-tile-muted: 225 10% 50%;
+  --ai-tile-risk: 17 90% 60%;
+  --ai-tile-line-engage: 231 60% 65%;
+  --ai-tile-line-turnover: 0 75% 60%;
+  --ai-tile-line-perf: 207 40% 55%;
+  --ai-tile-line-mgr: 260 35% 60%;
+  --ai-tile-legend: 30 15% 75%;
 }
 
 @layer base {

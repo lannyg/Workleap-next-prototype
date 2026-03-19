@@ -29,7 +29,7 @@ export interface TldrData {
   actionLabel: string;
   signals: string[];
   chartLines: TldrChartLine[];
-  chartData: Record<string, number>[];
+  chartData: Record<string, string | number>[];
   sources: string[];
   /** Optional team breakdown — only for org-level views */
   teams?: { name: string; health: number }[];

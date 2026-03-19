@@ -2,15 +2,18 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, ArrowDown, ArrowUp, FileEdit } from "lucide-react";
+import { ArrowUpRight, FileEdit } from "lucide-react";
 import { useUser } from "@/components/user-context";
 import { cn } from "@/lib/utils";
+import { SparkAreaChart, SparkLineChart } from "@tremor/react";
 import {
   engagementData,
   performanceReview,
   goalsData,
   oneOnOnes,
 } from "@/data/dashboard-widgets";
+
+const MONTHS_12 = ["Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"];
 
 // ─── Shared ──────────────────────────────────────────────────────────────────
 
@@ -54,18 +57,65 @@ function WidgetCta({ href, label }: { href: string; label: string }) {
 
 // ─── Engagement ─────────────────────────────────────────────────────────────
 
+function EngagementSparkline({
+  label,
+  score,
+  previousScore,
+  trend,
+}: {
+  label: string;
+  score: number;
+  previousScore: number;
+  trend: number[];
+}) {
+  const diff = score - previousScore;
+  const chartData = trend.map((v, i) => ({ month: MONTHS_12[i], value: v }));
+  const isNegative = diff < 0;
+
+  return (
+    <Link href="/engagement" className="flex-1 group/spark">
+      <div className="rounded-lg border border-border/40 px-3.5 py-3 transition-all duration-200 group-hover/spark:border-border/70 group-hover/spark:bg-muted/30">
+        <div className="flex items-center justify-between mb-1">
+          <span className="text-[10px] font-medium tracking-wide uppercase text-muted-foreground/50">
+            {label}
+          </span>
+          <div className="flex items-baseline gap-1">
+            <span className="text-[13px] font-semibold tabular-nums text-foreground/80">
+              {score}
+            </span>
+            <span className={cn(
+              "text-[10px] font-medium tabular-nums",
+              isNegative ? "text-signal-coral" : diff > 0 ? "text-signal-green" : "text-muted-foreground/40"
+            )}>
+              {diff > 0 ? "+" : ""}{diff}
+            </span>
+          </div>
+        </div>
+        <SparkLineChart
+          data={chartData}
+          categories={["value"]}
+          index="month"
+          colors={[isNegative ? "rose" : "emerald"]}
+          className="h-8 w-full"
+          curveType="monotone"
+          autoMinValue
+        />
+      </div>
+    </Link>
+  );
+}
+
 export function EngagementWidget({ delay = 0 }: { delay?: number }) {
   const { activeUser } = useUser();
   const data = engagementData;
   const diff = data.overallScore - data.previousScore;
   const teamName = `${activeUser.manager.firstName}'s team`;
 
-  // Top 2 movers — one drop, one gain
+  // Top 3 movers by absolute change
   const sorted = [...data.highlights].sort(
     (a, b) => Math.abs(b.score - b.previousScore) - Math.abs(a.score - a.previousScore)
   );
-  const biggestDrop = sorted.find((h) => h.score - h.previousScore < 0);
-  const biggestGain = sorted.find((h) => h.score - h.previousScore > 0);
+  const topMovers = sorted.slice(0, 3);
 
   return (
     <WidgetCard delay={delay}>
@@ -94,32 +144,17 @@ export function EngagementWidget({ delay = 0 }: { delay?: number }) {
       {/* Team context */}
       <p className="text-sm text-muted-foreground/40 mb-6">{teamName} · {activeUser.team.length} people</p>
 
-      {/* Biggest movers as inline links */}
-      <div className="flex flex-col gap-2">
-        {biggestDrop && (() => {
-          const d = biggestDrop.score - biggestDrop.previousScore;
-          return (
-            <Link href="/engagement" className="flex items-center gap-2 text-[15px] text-foreground/80 hover:text-foreground transition-colors group/link">
-              <ArrowDown className="h-4 w-4 text-signal-coral shrink-0" />
-              <span>
-                <span className="font-semibold group-hover/link:underline">{biggestDrop.label}</span>
-                {" "}<span className="text-signal-coral font-medium">{d}</span> to {biggestDrop.score}
-              </span>
-            </Link>
-          );
-        })()}
-        {biggestGain && (() => {
-          const d = biggestGain.score - biggestGain.previousScore;
-          return (
-            <Link href="/engagement" className="flex items-center gap-2 text-[15px] text-foreground/80 hover:text-foreground transition-colors group/link">
-              <ArrowUp className="h-4 w-4 text-signal-green shrink-0" />
-              <span>
-                <span className="font-semibold group-hover/link:underline">{biggestGain.label}</span>
-                {" "}<span className="text-signal-green font-medium">+{d}</span> to {biggestGain.score}
-              </span>
-            </Link>
-          );
-        })()}
+      {/* Sparkline row for top movers */}
+      <div className="flex gap-2">
+        {topMovers.map((h) => (
+          <EngagementSparkline
+            key={h.label}
+            label={h.label}
+            score={h.score}
+            previousScore={h.previousScore}
+            trend={h.trend}
+          />
+        ))}
       </div>
 
       <WidgetCta href="/engagement" label="View engagement report" />
@@ -178,9 +213,12 @@ export function PerformanceWidget({ delay = 0 }: { delay?: number }) {
 
 // ─── Goals ──────────────────────────────────────────────────────────────────
 
+const WEEKS_12 = ["W1", "W2", "W3", "W4", "W5", "W6", "W7", "W8", "W9", "W10", "W11", "W12"];
+
 export function GoalsWidget({ delay = 0 }: { delay?: number }) {
   const data = goalsData;
   const needsAttention = data.atRisk + data.offTrack + data.overdue;
+  const chartData = data.progressTrend.map((v, i) => ({ week: WEEKS_12[i], progress: v }));
 
   return (
     <WidgetCard delay={delay}>
@@ -189,19 +227,36 @@ export function GoalsWidget({ delay = 0 }: { delay?: number }) {
         <span className="text-sm font-medium text-muted-foreground/50 uppercase tracking-wide">
           Goals
         </span>
-        <span className="text-sm text-muted-foreground/40">Past 7 days</span>
+        <span className="text-sm text-muted-foreground/40">12 weeks</span>
       </div>
 
       {/* Big number — overall progress */}
       <div className="flex items-baseline gap-2.5 mb-1">
+        <span className="text-5xl font-bold tracking-tight tabular-nums leading-none text-foreground">
+          {data.progressTrend[data.progressTrend.length - 1]}%
+        </span>
+        <span className="text-lg text-muted-foreground/35">complete</span>
         <span className={cn(
-          "text-5xl font-bold tracking-tight tabular-nums leading-none",
-          data.progressLast7Days > 0 ? "text-signal-green" : data.progressLast7Days < 0 ? "text-signal-coral" : "text-foreground"
+          "text-lg font-semibold tabular-nums ml-1",
+          data.progressLast7Days > 0 ? "text-signal-green" : data.progressLast7Days < 0 ? "text-signal-coral" : "text-muted-foreground/40"
         )}>
-          {data.progressLast7Days > 0 ? "+" : ""}{data.progressLast7Days}%
+          +{data.progressLast7Days}% this week
         </span>
       </div>
-      <p className="text-sm text-muted-foreground/40 mb-6">avg. progress across {data.totalGoals} goals</p>
+      <p className="text-sm text-muted-foreground/40 mb-4">{data.totalGoals} goals across {data.membersWithGoals} people</p>
+
+      {/* Progress sparkline */}
+      <div className="rounded-lg border border-border/40 px-3.5 py-3 mb-2">
+        <SparkAreaChart
+          data={chartData}
+          categories={["progress"]}
+          index="week"
+          colors={["emerald"]}
+          className="h-10 w-full"
+          curveType="monotone"
+          showGradient={true}
+        />
+      </div>
 
       {/* Summary line */}
       <p className="text-[15px] leading-snug text-foreground/80">
