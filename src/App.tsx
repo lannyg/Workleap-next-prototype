@@ -1079,7 +1079,7 @@ const TeamMemberCard = ({ member, isExpanded, isFaded, onToggle, onSchedule, isR
 // Full-screen 1:1 Agenda Modal - Workleap-generated agenda with rationale
 // ─────────────────────────────────────────────────────────────────────────────
 
-const AgendaModal = ({ onClose, onConfirm, scheduledSlot }: { onClose: () => void; onConfirm: () => void; scheduledSlot?: string | null }) => {
+const AgendaModal = ({ onClose, onConfirm, scheduledSlot, onGoToProfile }: { onClose: () => void; onConfirm: () => void; scheduledSlot?: string | null; onGoToProfile?: () => void }) => {
  const monoFont: React.CSSProperties = { fontFamily: "'SF Mono', 'Fira Code', Menlo, Consolas, monospace" };
  const [timelineOpen, setTimelineOpen] = useState(false);
 
@@ -1147,26 +1147,38 @@ const AgendaModal = ({ onClose, onConfirm, scheduledSlot }: { onClose: () => voi
  };
 
  return (
-  <div className="h-full bg-background" style={{ backdropFilter: "blur(8px)" }}>
-   <div className="h-full overflow-y-auto">
-    <div className="max-w-[680px] mx-auto px-6 py-12 pb-32">
-     {/* Header */}
-     <div className="flex items-start justify-between mb-8">
-      <div>
-       <p className="text-[10px] font-medium tracking-[0.2em] uppercase text-muted-foreground/70 mb-2" style={monoFont}>
-        Workleap suggested agenda
-       </p>
-       <h1 className="text-[28px] font-semibold tracking-tight text-foreground" style={{ fontFamily: "var(--font-editorial-wide)" }}>
-        1:1 with Doug Lim
-       </h1>
-       <p className="text-[13px] text-muted-foreground mt-1">{scheduledSlot || "Tomorrow · 10:00 AM"} · 30 min</p>
+  <div>
+   <div>
+    <div className="max-w-[680px] mx-auto pb-32">
+     {/* Breadcrumb */}
+     <div className="flex items-center gap-2 mb-6 text-[13px]">
+      {onGoToProfile && (
+       <>
+        <button onClick={onGoToProfile} className="text-muted-foreground hover:text-foreground transition-colors">My 1:1s</button>
+        <span className="text-muted-foreground/50">›</span>
+       </>
+      )}
+      <span className="text-foreground font-medium">Agenda</span>
+      <div className="ml-auto">
+       <button
+        onClick={onClose}
+        className="p-2 rounded-xl border border-border hover:bg-secondary transition-colors"
+        aria-label="Back to dashboard"
+       >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+       </button>
       </div>
-      <button
-       onClick={onClose}
-       className="p-2.5 rounded-xl border border-border hover:bg-secondary transition-colors mt-1"
-      >
-       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-      </button>
+     </div>
+
+     {/* Header */}
+     <div className="mb-8">
+      <p className="text-[12px] font-medium tracking-[0.2em] uppercase text-muted-foreground/70 mb-2" style={monoFont}>
+       Workleap suggested agenda
+      </p>
+      <h1 className="text-[28px] font-semibold tracking-tight text-foreground" style={{ fontFamily: "var(--font-editorial-wide)" }}>
+       1:1 with Doug Lim
+      </h1>
+      <p className="text-[13px] text-muted-foreground mt-1">{scheduledSlot || "Tomorrow · 10:00 AM"} · 30 min</p>
      </div>
 
      {/* Sync indicator */}
@@ -1335,13 +1347,11 @@ const AgendaModal = ({ onClose, onConfirm, scheduledSlot }: { onClose: () => voi
  );
 };
 
-const TeamHealthDashboard = ({ onMemberClick, drawerOpen = false, autoExpandDoug = false, postMeetingMode = false, feedbackPhase = "none" as "none" | "connie-feedback" | "both-feedback", onReady }: { onMemberClick?: (name: string) => void; drawerOpen?: boolean; autoExpandDoug?: boolean; postMeetingMode?: boolean; feedbackPhase?: "none" | "connie-feedback" | "both-feedback"; onReady?: () => void }) => {
+const TeamHealthDashboard = ({ onMemberClick, drawerOpen = false, autoExpandDoug = false, postMeetingMode = false, feedbackPhase = "none" as "none" | "connie-feedback" | "both-feedback", onReady, onOpenAgenda }: { onMemberClick?: (name: string) => void; drawerOpen?: boolean; autoExpandDoug?: boolean; postMeetingMode?: boolean; feedbackPhase?: "none" | "connie-feedback" | "both-feedback"; onReady?: () => void; onOpenAgenda?: () => void }) => {
  const monoFont: React.CSSProperties = { fontFamily: "'SF Mono', 'Fira Code', Menlo, Consolas, monospace" };
  const [activeTeamKey, setActiveTeamKey] = useState(managerTeams[0].key);
  const [expandedMember, setExpandedMember] = useState<string | null>(autoExpandDoug ? "Doug Lim" : null);
  const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
- const [agendaOpen, setAgendaOpen] = useState(false);
- const [agendaEntering, setAgendaEntering] = useState(false);
  const [scheduledSlot, setScheduledSlot] = useState<string | null>(null);
 
  useEffect(() => {
@@ -1401,11 +1411,11 @@ const TeamHealthDashboard = ({ onMemberClick, drawerOpen = false, autoExpandDoug
   const dotColor = severityDotColor[severity];
 
   return (
-   <div key={m.initials} className="transition-all duration-300">
+   <div key={m.initials} className={`bg-card rounded-xl overflow-hidden transition-all duration-200 ${isExpanded ? "" : "hover:shadow-md"}`}>
     {/* Collapsed row — always visible */}
     <button
      onClick={() => handleToggleMember(m.name)}
-     className="w-full text-left flex items-center gap-3 py-4 px-1 cursor-pointer group"
+     className="w-full text-left flex items-center gap-3 py-4 px-5 cursor-pointer group"
     >
      <PhotoAvatar initials={m.initials} name={m.name} size="w-9 h-9" />
      <div className="min-w-0 flex-1">
@@ -1426,17 +1436,30 @@ const TeamHealthDashboard = ({ onMemberClick, drawerOpen = false, autoExpandDoug
 
     {/* Expanded detail — pushes content down */}
     {isExpanded && m.details && (
-     <div className="pb-4 pl-1 pr-1" style={{ animation: "fadeIn 0.25s ease-out" }}>
+     <div className="pb-5 px-5 pt-1" style={{ animation: "fadeIn 0.25s ease-out" }}>
       <div className="space-y-3">
-       {/* Signal pills */}
+       {/* Signal pills — theme-safe with AA+ contrast in both modes */}
        <div className="flex items-center gap-2 flex-wrap">
-        {m.signals.map((s, i) => (
-         <div key={i} className="flex items-center gap-1.5 text-[12px] font-medium px-2.5 py-1 rounded-full"
-          style={{ background: s.color + "15", color: s.color }}>
-          <span className="w-1 h-1 rounded-full" style={{ background: s.color }} />
-          {s.label}: {s.value}
-         </div>
-        ))}
+        {m.signals.map((s, i) => {
+         // Map signal colors to accessible Tailwind chip classes
+         const chipClass = s.color === "#e67e22"
+          ? "bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200"
+          : s.color === "#f1c40f"
+          ? "bg-yellow-100 text-yellow-800 dark:bg-yellow-500/20 dark:text-yellow-200"
+          : s.color === "#27ae60"
+          ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200"
+          : s.color === "#3498db"
+          ? "bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-200"
+          : s.color === "#6C5CE7" || s.color === "#8B5CF6"
+          ? "bg-violet-100 text-violet-800 dark:bg-violet-500/20 dark:text-violet-200"
+          : "bg-secondary text-foreground";
+         return (
+          <div key={i} className={`flex items-center gap-1.5 text-[12px] font-medium px-2.5 py-1 rounded-full ${chipClass}`}>
+           <span className="w-1 h-1 rounded-full" style={{ background: s.color }} />
+           {s.label}: {s.value}
+          </div>
+         );
+        })}
        </div>
 
        {/* Detail blocks */}
@@ -1446,8 +1469,8 @@ const TeamHealthDashboard = ({ onMemberClick, drawerOpen = false, autoExpandDoug
           {d.icon && detailIconMap[d.icon] ? detailIconMap[d.icon] : detailIconMap.note}
          </div>
          <div className="min-w-0">
-          <div className="text-[12px] font-medium text-foreground/70 mb-0.5">{d.label}</div>
-          <div className="text-[13px] text-muted-foreground leading-relaxed">{d.content}</div>
+          <div className="text-[12px] font-medium text-muted-foreground mb-0.5">{d.label}</div>
+          <div className="text-[13px] text-foreground/90 leading-relaxed">{d.content}</div>
          </div>
         </div>
        ))}
@@ -1467,7 +1490,11 @@ const TeamHealthDashboard = ({ onMemberClick, drawerOpen = false, autoExpandDoug
  };
 
  return (
-  <div style={{ maxWidth: drawerOpen ? "100%" : undefined, transition: "max-width 0.35s cubic-bezier(0.4, 0, 0.2, 1)" }} className={drawerOpen ? "mx-auto" : "max-w-full lg:max-w-[85%] xl:max-w-[70%] mx-auto"}>
+  <div
+   style={{ maxWidth: drawerOpen ? "100%" : undefined, transition: "max-width 0.35s cubic-bezier(0.4, 0, 0.2, 1)" }}
+   className={drawerOpen ? "mx-auto" : "max-w-full lg:max-w-[85%] xl:max-w-[70%] mx-auto"}
+  >
+
    {/* ── Header — shared OrgHealthHeader ── */}
    <OrgHealthHeader title="Team Health" subtitle="Hi Connie, here's what needs attention:" onToggleLog={() => drawerBus.toggle()} />
 
@@ -1542,11 +1569,11 @@ const TeamHealthDashboard = ({ onMemberClick, drawerOpen = false, autoExpandDoug
     </div>
    )}
 
-   {/* ── Team members: single-column, borderless, push-expand ── */}
-   <div className="mb-2">
+   {/* ── Team members: white card style like Nadia's "things to keep in mind" ── */}
+   <div className="mb-3">
     <span className="text-[12px] font-medium uppercase tracking-wider text-muted-foreground block mb-2" style={monoFont}>YOUR TEAM</span>
    </div>
-   <div className="divide-y divide-border/50">
+   <div className="space-y-3">
     {otherMembers.map(m => renderMemberTile(m))}
    </div>
 
@@ -1623,7 +1650,7 @@ const TeamHealthDashboard = ({ onMemberClick, drawerOpen = false, autoExpandDoug
    </div>
 
    {/* ─── Schedule time modal ─── */}
-   {scheduleModalOpen && !agendaOpen && (
+   {scheduleModalOpen && (
     <div
      className="fixed inset-0 z-50 flex items-center justify-center"
      style={{ background: "rgba(0,0,0,0.4)", backdropFilter: "blur(4px)", animation: "fadeIn 0.2s ease-out" }}
@@ -1654,7 +1681,7 @@ const TeamHealthDashboard = ({ onMemberClick, drawerOpen = false, autoExpandDoug
          onClick={() => {
           setScheduledSlot(`${slot.day} · ${slot.time}`);
           setScheduleModalOpen(false);
-          setTimeout(() => { setAgendaOpen(true); requestAnimationFrame(() => requestAnimationFrame(() => setAgendaEntering(true))); }, 250);
+          if (onOpenAgenda) onOpenAgenda();
          }}
          className="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-border hover:border-foreground/12 hover:bg-foreground/[0.02] transition-all text-left group"
         >
@@ -1673,18 +1700,6 @@ const TeamHealthDashboard = ({ onMemberClick, drawerOpen = false, autoExpandDoug
     </div>
    )}
 
-   {/* ─── Full-screen 1:1 agenda ─── */}
-   {agendaOpen && (
-    <div className="fixed inset-0 z-50 bg-background" style={{ opacity: agendaEntering ? 1 : 0, transition: "opacity 0.35s ease" }}>
-     <div style={{ transform: agendaEntering ? "scale(1)" : "scale(0.96)", opacity: agendaEntering ? 1 : 0, transition: "transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.35s ease", height: "100%" }}>
-      <AgendaModal
-       scheduledSlot={scheduledSlot}
-       onClose={() => { setAgendaEntering(false); setTimeout(() => { setAgendaOpen(false); }, 350); }}
-       onConfirm={() => { setAgendaEntering(false); setTimeout(() => { setAgendaOpen(false); setExpandedMember(null); if (onReady) onReady(); }, 350); }}
-      />
-     </div>
-    </div>
-   )}
   </div>
  );
 };
@@ -1759,29 +1774,12 @@ const SlackToast = ({ onOpen, onDismiss, variant = "connie" }: { onOpen: () => v
     {isDougVariant ? "#workleap-nudges" : "Workleap"}
    </div>
 
-   {/* Message body — plain text, as Slack renders it */}
-   <div style={{ fontSize: 13, color: "#444", lineHeight: 1.5, marginBottom: 8 }}>
+   {/* Message body — plain text only, no unfurl card */}
+   <div style={{ fontSize: 13, color: "#444", lineHeight: 1.5 }}>
     {isDougVariant
      ? "You have a 1:1 with Connie tomorrow at 10 AM. Want to prep your talking points?"
-     : "Heads up — 3 signals are converging for Doug. Slack activity is down 40%, 2 missed 1:1s, and a career conversation from December is still open."
+     : "Doug may be disengaging. Review 3 converging signals and schedule your 1:1."
     }
-   </div>
-
-   {/* Unfurled link preview — Slack shows these as a small bordered card */}
-   <div style={{
-    borderLeft: `3px solid ${isDougVariant ? "#6366F1" : "#e67e22"}`,
-    paddingLeft: 10,
-    marginLeft: 2,
-   }}>
-    <div style={{ fontSize: 13, fontWeight: 600, color: isDougVariant ? "#6366F1" : "#e67e22" }}>
-     {isDougVariant ? "1:1 Prep — Connie Torres" : "Doug may be disengaging"}
-    </div>
-    <div style={{ fontSize: 12, color: "#888", lineHeight: 1.45, marginTop: 2 }}>
-     {isDougVariant
-      ? "Tomorrow at 10:00 AM · Review your agenda"
-      : "Review signals and schedule a check-in"
-     }
-    </div>
    </div>
   </div>
  </div>
@@ -2126,7 +2124,7 @@ const SlackBotRow = ({ time, children }: { time: string; children: React.ReactNo
 // ─────────────────────────────────────────────────────────────────────────────
 
 // IC STEP: Doug surfaces talking points (styled to match Connie's AgendaModal)
-const DStep2Surface = ({ onAdvance, onBack }: { onAdvance: () => void; onBack?: () => void }) => {
+const DStep2Surface = ({ onAdvance, onBack, onGoToProfile }: { onAdvance: () => void; onBack?: () => void; onGoToProfile?: () => void }) => {
  const monoFont: React.CSSProperties = { fontFamily: "'SF Mono', 'Fira Code', Menlo, Consolas, monospace" };
  const [added, setAdded] = useState([false, false, false]);
  const add = (i: number) => setAdded(a => a.map((v, j) => j === i ? true : v));
@@ -2153,29 +2151,40 @@ const DStep2Surface = ({ onAdvance, onBack }: { onAdvance: () => void; onBack?: 
  const hasItems = suggestions.some((_, i) => added[i]) || customTopics.length > 0;
 
  return (
-  <div className="h-full bg-background">
-   <div className="h-full overflow-y-auto">
-    <div className="max-w-[680px] mx-auto px-6 py-12 pb-32">
-     {/* Header */}
-     <div className="flex items-start justify-between mb-8">
-      <div>
-       <p className="text-[10px] font-medium tracking-[0.2em] uppercase text-muted-foreground/70 mb-2" style={monoFont}>
-        Your 1:1 prep
-       </p>
-       <h1 className="text-[28px] font-semibold tracking-tight text-foreground" style={{ fontFamily: "var(--font-editorial-wide)" }}>
-        1:1 with Connie Torres
-       </h1>
-       <p className="text-[13px] text-muted-foreground mt-1">Tomorrow · 10:00 AM · 30 min</p>
-      </div>
-      {onBack && (
-       <button
-        onClick={onBack}
-        className="p-2.5 rounded-xl border border-border hover:bg-secondary transition-colors mt-1"
-        aria-label="Close"
-       >
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-       </button>
+  <div>
+   <div>
+    <div className="max-w-[680px] mx-auto pb-32">
+     {/* Breadcrumb */}
+     <div className="flex items-center gap-2 mb-6 text-[13px]">
+      {onGoToProfile && (
+       <>
+        <button onClick={onGoToProfile} className="text-muted-foreground hover:text-foreground transition-colors">My 1:1s</button>
+        <span className="text-muted-foreground/50">›</span>
+       </>
       )}
+      <span className="text-foreground font-medium">Prep</span>
+      {onBack && (
+       <div className="ml-auto">
+        <button
+         onClick={onBack}
+         className="p-2 rounded-xl border border-border hover:bg-secondary transition-colors"
+         aria-label="Back to dashboard"
+        >
+         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+       </div>
+      )}
+     </div>
+
+     {/* Header */}
+     <div className="mb-8">
+      <p className="text-[12px] font-medium tracking-[0.2em] uppercase text-muted-foreground/70 mb-2" style={monoFont}>
+       Your 1:1 prep
+      </p>
+      <h1 className="text-[28px] font-semibold tracking-tight text-foreground" style={{ fontFamily: "var(--font-editorial-wide)" }}>
+       1:1 with Connie Torres
+      </h1>
+      <p className="text-[13px] text-muted-foreground mt-1">Tomorrow · 10:00 AM · 30 min</p>
      </div>
 
      {/* Sync indicator */}
@@ -2565,10 +2574,11 @@ const SocialIcon = ({ type, url }: { type: "linkedin" | "github"; url: string })
  </a>
 );
 
-const PersonProfile = ({ personKey, viewer: _viewer, onBack, children }: {
+const PersonProfile = ({ personKey, viewer: _viewer, onBack, breadcrumbLabel, children }: {
  personKey: string;
  viewer: "connie" | "doug"; // kept for potential "viewing as" feature
  onBack?: () => void;
+ breadcrumbLabel?: string; // e.g. "Directory" — replaces generic "Back"
  children?: React.ReactNode; // The 1:1 agenda content passed here
 }) => {
  const person = profileDirectory[personKey];
@@ -2588,11 +2598,11 @@ const PersonProfile = ({ personKey, viewer: _viewer, onBack, children }: {
 
  return (
   <div className="max-w-full lg:max-w-[85%] xl:max-w-[70%] mx-auto pb-24">
-   {/* Back link */}
+   {/* Back link / breadcrumb */}
    {onBack && (
     <button onClick={onBack} className="flex items-center gap-1.5 text-[13px] text-muted-foreground hover:text-foreground transition-colors mb-6 min-h-[36px]">
      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
-     Back
+     {breadcrumbLabel || "Back"}
     </button>
    )}
 
@@ -2878,29 +2888,62 @@ const PersonProfile = ({ personKey, viewer: _viewer, onBack, children }: {
 // Shows the merged agenda with lightweight attribution (who added what)
 // ─────────────────────────────────────────────────────────────────────────────
 
+/**
+ * SharedAgenda — Two-phase 1:1 agenda that lives inside the profile's 1:1 tab
+ *
+ * Phase 1 ("prep"): Sparse view with AI suggestions the viewer can add.
+ *   Header: "1:1 with [other person]" · CTA: "Save agenda"
+ *   Clicking "Save agenda" transitions to phase 2.
+ *
+ * Phase 2 ("agenda"): Full shared view with items from Connie, Doug, and the agent.
+ *   Header: "1:1 with [other person]" · CTA: "Mark this 1:1 done"
+ */
 const SharedAgenda = ({ viewer, onWrapUp }: { viewer: "connie" | "doug"; onWrapUp: () => void }) => {
  const monoFont: React.CSSProperties = { fontFamily: "'SF Mono', 'Fira Code', Menlo, Consolas, monospace" };
- const [showHistory, setShowHistory] = useState(false);
+ const [phase, setPhase] = useState<"prep" | "agenda">("prep");
  const [noteText, setNoteText] = useState("");
  const [liveNotes, setLiveNotes] = useState<string[]>([]);
+ const [showHistory, setShowHistory] = useState(false);
+
+ // The other person's name (shown in header)
+ const otherName = viewer === "connie" ? "Doug Lim" : "Connie Torres";
 
  const addNote = () => { if (noteText.trim()) { setLiveNotes(n => [...n, noteText.trim()]); setNoteText(""); } };
 
- type AgendaEntry = {
-  text: string;
-  author: "connie" | "doug" | "ai";
-  authorLabel: string;
-  tag?: string;
-  notes?: string;
- };
+ // ── Prep phase: suggestions the user can add to their agenda ──
+ const connieSuggestions = [
+  { text: "Check in — how have the last few weeks been?", context: "Participation dropped 40% over 3 weeks. Two 1:1s missed without rebooking. Lead with curiosity, not concern." },
+  { text: "Follow up on the December career conversation", context: "Doug raised interest in a senior role on Dec 12. No follow-up was documented." },
+  { text: "Give specific recognition for recent work", context: "No recognition sent in 6 weeks. A specific acknowledgment now carries more weight than a general compliment." },
+  { text: "Leave space for what he wants to raise", context: "Don't fill the full 30 minutes with your agenda. What's on his mind matters as much as what's on yours." },
+ ];
 
- const items: AgendaEntry[] = [
-  { text: "Check in - how have the last few weeks been?", author: "connie", authorLabel: "CT", tag: "edited" },
+ const dougSuggestions = [
+  { text: "Follow up on the career path conversation from December", context: "You raised your career path in your Dec 3 1:1. No follow-up was documented. This might still be unresolved for you." },
+  { text: "I've been feeling like my work hasn't been getting noticed", context: "No recognition sent or received in 6 weeks. Getting this on the table can help." },
+  { text: "I'd like some clarity on where I stand and what's next", context: "Your last career check-in was in December. Getting alignment now can help shape your next quarter." },
+ ];
+
+ const suggestions = viewer === "connie" ? connieSuggestions : dougSuggestions;
+ const [added, setAdded] = useState<boolean[]>(suggestions.map(() => false));
+ const [customTopics, setCustomTopics] = useState<string[]>([]);
+ const [draftTopic, setDraftTopic] = useState("");
+
+ const addSuggestion = (i: number) => setAdded(a => a.map((v, j) => j === i ? true : v));
+ const addCustom = () => { if (draftTopic.trim()) { setCustomTopics(prev => [...prev, draftTopic.trim()]); setDraftTopic(""); } };
+
+ const hasItems = suggestions.some((_, i) => added[i]) || customTopics.length > 0;
+
+ // ── Agenda phase: merged view with all contributors ──
+ type AgendaEntry = { text: string; author: "connie" | "doug" | "ai"; authorLabel: string; tag?: string };
+
+ const agendaItems: AgendaEntry[] = [
+  { text: "Check in — how have the last few weeks been?", author: "connie", authorLabel: "CT", tag: "edited" },
   { text: "Follow up on the December career conversation", author: "ai", authorLabel: "AI", tag: "suggested" },
   { text: "I've been feeling like my work hasn't been getting noticed", author: "doug", authorLabel: "DL" },
   { text: "Give specific recognition for recent work", author: "connie", authorLabel: "CT" },
   { text: "Where I stand and what's next", author: "doug", authorLabel: "DL" },
-  { text: "Open floor - anything else on your mind?", author: "connie", authorLabel: "CT" },
+  { text: "Open floor — anything else on your mind?", author: "connie", authorLabel: "CT" },
  ];
 
  const historyLog = [
@@ -2914,129 +2957,246 @@ const SharedAgenda = ({ viewer, onWrapUp }: { viewer: "connie" | "doug"; onWrapU
 
  const authorColor = (a: "connie" | "doug" | "ai") =>
   a === "connie" ? "#6C5CE7" : a === "doug" ? "#e67e22" : "var(--primary)";
-
  const authorBg = (a: "connie" | "doug" | "ai") =>
   a === "connie" ? "#6C5CE710" : a === "doug" ? "#e67e2210" : "hsl(var(--primary) / 0.08)";
 
  return (
   <div>
-    <div className="max-w-[680px] mx-auto">
-     {/* Meeting info bar */}
-     <div className="flex items-center justify-between mb-6 pb-4 border-b border-border">
-      <div>
-       <h2 className="text-[18px] font-semibold tracking-tight text-foreground">Upcoming 1:1</h2>
-       <p className="text-[13px] text-muted-foreground mt-0.5">Tomorrow · 10:00 AM · 30 min</p>
-      </div>
-      <button onClick={onWrapUp} className="text-[13px] font-medium bg-primary text-primary-foreground hover:opacity-90 transition-opacity min-h-[36px] px-4 py-2 rounded-lg">
-       Prepare agenda →
+   <div className="max-w-[680px] mx-auto">
+    {/* Meeting header — shared between both phases */}
+    <div className="flex items-center justify-between mb-6 pb-4 border-b border-border">
+     <div>
+      <h2 className="text-[18px] font-semibold tracking-tight text-foreground">1:1 with {otherName}</h2>
+      <p className="text-[13px] text-muted-foreground mt-0.5">Tomorrow · 10:00 AM · 30 min</p>
+     </div>
+     {phase === "prep" ? (
+      <button
+       onClick={() => setPhase("agenda")}
+       disabled={!hasItems}
+       className={cn(
+        "text-[13px] font-medium min-h-[36px] px-4 py-2 rounded-lg transition-all",
+        hasItems
+         ? "bg-primary text-primary-foreground hover:opacity-90"
+         : "bg-muted text-muted-foreground cursor-not-allowed"
+       )}
+      >
+       Save agenda
       </button>
-     </div>
-
-     {/* Presence + sync bar */}
-     <div className="flex items-center justify-between mb-8 mt-4">
-      <div className="flex items-center gap-2">
-       {/* Connie avatar */}
-       <PhotoAvatar initials="CT" name="Connie Torres" size="w-6 h-6" />
-       {/* Doug avatar */}
-       <PhotoAvatar initials="DL" name="Doug Lim" size="w-6 h-6" />
-       {/* AI avatar */}
-       <div className="w-6 h-6 rounded-full flex items-center justify-center" style={{ background: "hsl(var(--primary) / 0.1)" }}>
-        <Sparkles className="w-3 h-3 text-primary" />
-       </div>
-       <span className="text-[11px] text-muted-foreground/70 ml-1">3 contributors · Viewing as {viewer === "connie" ? "Connie" : "Doug"}</span>
-      </div>
-      <div className="flex items-center gap-3">
-       <button
-        onClick={() => setShowHistory(!showHistory)}
-        className={`text-[10px] font-medium transition-colors ${showHistory ? "text-foreground" : "text-muted-foreground/70 hover:text-muted-foreground"}`}
-        style={monoFont}
-       >
-        {showHistory ? "Hide history" : "View history"}
-       </button>
-       <div className="flex items-center gap-1.5 text-muted-foreground/65">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-         <path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
-        </svg>
-        <span className="text-[10px]" style={monoFont}>Notion</span>
-       </div>
-      </div>
-     </div>
-
-     {/* History panel - slides in */}
-     {showHistory && (
-      <div className="mb-6 border border-border rounded-xl bg-card p-5" style={{ animation: "fadeIn 0.2s ease-out" }}>
-       <p className="text-[10px] font-medium tracking-[0.12em] uppercase text-muted-foreground/70 mb-3" style={monoFont}>History</p>
-       <div className="space-y-2.5">
-        {historyLog.map((h, i) => (
-         <div key={i} className="flex items-start gap-3">
-          <span className="text-[10px] text-muted-foreground/65 shrink-0 w-14 pt-px" style={monoFont}>{h.time}</span>
-          <span className="text-[11px] text-muted-foreground/70"><span className="font-medium text-card-foreground">{h.person}</span> {h.action}</span>
-         </div>
-        ))}
-       </div>
-      </div>
+     ) : (
+      <button
+       onClick={onWrapUp}
+       className="text-[13px] font-medium bg-primary text-primary-foreground hover:opacity-90 transition-opacity min-h-[36px] px-4 py-2 rounded-lg"
+      >
+       Mark this 1:1 done
+      </button>
      )}
+    </div>
 
-     {/* Agenda items with attribution */}
-     <div className="space-y-2">
-      {items.map((item, i) => (
-       <div key={i} className="border border-border rounded-xl bg-card p-4 flex items-start gap-3 group">
-        {/* Author indicator */}
-        {item.author === "ai" ? (
-         <div className="w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5" style={{ background: authorBg("ai"), color: authorColor("ai") }}>
-          <Sparkles className="w-3 h-3" />
-         </div>
-        ) : (
-         <PhotoAvatar initials={item.authorLabel} size="w-6 h-6" />
-        )}
-        <div className="flex-1 min-w-0">
-         <div className="flex items-center gap-2">
-          <p className="text-[14px] text-card-foreground">{item.text}</p>
-          {item.tag && (
-           <span className="text-[8px] font-medium tracking-wider uppercase px-1.5 py-0.5 rounded-full shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
-            style={{ background: authorBg(item.author), color: authorColor(item.author), ...monoFont }}
-           >{item.tag}</span>
-          )}
-         </div>
-         {item.notes && (
-          <p className="text-[11px] text-muted-foreground/60 mt-1">{item.notes}</p>
-         )}
-        </div>
+    {/* ════════════════════════════════════════════════════════════
+        PHASE 1: PREP — sparse suggestions to build your agenda
+        ════════════════════════════════════════════════════════════ */}
+    {phase === "prep" && (
+     <div style={{ animation: "fadeIn 0.25s ease-out" }}>
+      {/* Context strip — AI-detected signals */}
+      <div className="p-4 rounded-xl bg-[hsl(var(--primary)/0.06)] border-l-[3px] border-primary mb-8">
+       <div className="flex items-center gap-2 mb-1.5">
+        <Sparkles className="w-3.5 h-3.5 text-primary" />
+        <p className="text-[12px] font-semibold text-primary" style={monoFont}>Workleap sees something</p>
        </div>
-      ))}
-     </div>
+       <p className="text-[13px] leading-relaxed text-foreground/80">
+        {viewer === "connie"
+         ? "3 signals are converging for Doug — Slack activity down 40%, 2 missed 1:1s, and a career conversation still open from December."
+         : "You raised your career path in your Dec 3 1:1. No follow-up was documented. This might still be unresolved for you."
+        }
+       </p>
+      </div>
 
-     {/* Live notes section */}
-     <div className="mt-8">
-      <p className="text-[10px] font-medium tracking-[0.12em] uppercase text-muted-foreground/70 mb-3" style={monoFont}>
-       Notes
+      {/* Suggestions */}
+      <p className="text-[12px] font-medium tracking-[0.12em] uppercase text-muted-foreground mb-3" style={monoFont}>
+       {viewer === "connie" ? "Suggested talking points" : "Things that might be on your mind"}
       </p>
-      <div className="space-y-2 mb-3">
-       {liveNotes.map((n, i) => (
-        <div key={i} className="flex items-start gap-2 px-1">
-         <span className="text-[11px] text-muted-foreground/65 mt-px">•</span>
-         <p className="text-[13px] text-card-foreground leading-relaxed">{n}</p>
+      <div className="space-y-3 mb-8">
+       {suggestions.map((s, i) => (
+        <div key={i} className="border border-border rounded-xl bg-card p-4">
+         <div className="flex items-start justify-between gap-3">
+          <div className="flex-1 min-w-0">
+           <p className="text-[14px] font-medium text-foreground mb-1">{s.text}</p>
+           <p className="text-[12px] text-muted-foreground leading-relaxed">{s.context}</p>
+          </div>
+          <button
+           onClick={() => addSuggestion(i)}
+           disabled={added[i]}
+           className={cn(
+            "text-[12px] font-semibold shrink-0 transition-colors mt-0.5",
+            added[i] ? "text-[#27ae60]" : "text-primary hover:text-primary/70"
+           )}
+          >
+           {added[i] ? "✓ Added" : "+ Add"}
+          </button>
+         </div>
         </div>
        ))}
       </div>
-      <div className="border border-dashed border-border rounded-xl bg-card/50 p-4">
+
+      {/* Custom topic input */}
+      <p className="text-[12px] font-medium tracking-[0.12em] uppercase text-muted-foreground mb-3" style={monoFont}>
+       Add your own
+      </p>
+      <div className="border border-dashed border-border rounded-xl bg-card/50 p-4 mb-3">
        <div className="flex gap-3">
         <input
-         value={noteText}
-         onChange={e => setNoteText(e.target.value)}
-         onKeyDown={e => e.key === "Enter" && addNote()}
-         placeholder="Add a note during the meeting..."
-         className="flex-1 text-[13px] bg-transparent text-card-foreground placeholder:text-muted-foreground/65 outline-none"
+         value={draftTopic}
+         onChange={e => setDraftTopic(e.target.value)}
+         onKeyDown={e => e.key === "Enter" && addCustom()}
+         placeholder="Type a topic and press Enter…"
+         className="flex-1 text-[13px] bg-transparent text-card-foreground placeholder:text-muted-foreground/50 outline-none"
         />
+        {draftTopic.trim() && (
+         <button onClick={addCustom} className="text-[12px] font-semibold text-primary shrink-0">+ Add</button>
+        )}
        </div>
       </div>
-     </div>
+      {customTopics.length > 0 && (
+       <div className="space-y-2 mb-6">
+        {customTopics.map((t, i) => (
+         <div key={i} className="flex items-center gap-3 px-4 py-3 border border-border rounded-xl bg-card">
+          <p className="text-[14px] text-foreground flex-1">{t}</p>
+          <button onClick={() => setCustomTopics(prev => prev.filter((_, j) => j !== i))} className="text-[12px] text-muted-foreground hover:text-destructive transition-colors shrink-0">Remove</button>
+         </div>
+        ))}
+       </div>
+      )}
 
-     {/* Footer note */}
-     <div className="mt-8 pt-4 border-t border-border">
-      <p className="text-[12px] text-muted-foreground">Both participants will be asked for a quick check-in after the meeting.</p>
+      {/* Your agenda preview — items you've added so far */}
+      {hasItems && (
+       <div className="mt-8 pt-6 border-t border-border">
+        <p className="text-[12px] font-medium tracking-[0.12em] uppercase text-muted-foreground mb-3" style={monoFont}>
+         Your agenda so far
+        </p>
+        <div className="space-y-2">
+         {suggestions.filter((_, i) => added[i]).map((s, i) => (
+          <div key={`s-${i}`} className="flex items-center gap-3 px-4 py-3 rounded-xl bg-secondary/30">
+           <div className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
+           <p className="text-[13px] text-foreground">{s.text}</p>
+          </div>
+         ))}
+         {customTopics.map((t, i) => (
+          <div key={`c-${i}`} className="flex items-center gap-3 px-4 py-3 rounded-xl bg-secondary/30">
+           <div className="w-1.5 h-1.5 rounded-full bg-foreground/40 shrink-0" />
+           <p className="text-[13px] text-foreground">{t}</p>
+          </div>
+         ))}
+        </div>
+       </div>
+      )}
      </div>
-    </div>
+    )}
+
+    {/* ════════════════════════════════════════════════════════════
+        PHASE 2: AGENDA — full shared view with all contributors
+        ════════════════════════════════════════════════════════════ */}
+    {phase === "agenda" && (
+     <div style={{ animation: "fadeIn 0.3s ease-out" }}>
+      {/* Presence + sync bar */}
+      <div className="flex items-center justify-between mb-8 mt-2">
+       <div className="flex items-center gap-2">
+        <PhotoAvatar initials="CT" name="Connie Torres" size="w-6 h-6" />
+        <PhotoAvatar initials="DL" name="Doug Lim" size="w-6 h-6" />
+        <div className="w-6 h-6 rounded-full flex items-center justify-center" style={{ background: "hsl(var(--primary) / 0.1)" }}>
+         <Sparkles className="w-3 h-3 text-primary" />
+        </div>
+        <span className="text-[12px] text-muted-foreground ml-1">3 contributors · Viewing as {viewer === "connie" ? "Connie" : "Doug"}</span>
+       </div>
+       <div className="flex items-center gap-3">
+        <button
+         onClick={() => setShowHistory(!showHistory)}
+         className={`text-[12px] font-medium transition-colors ${showHistory ? "text-foreground" : "text-muted-foreground/70 hover:text-muted-foreground"}`}
+         style={monoFont}
+        >
+         {showHistory ? "Hide history" : "View history"}
+        </button>
+        <div className="flex items-center gap-1.5 text-muted-foreground/65">
+         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
+         </svg>
+         <span className="text-[12px]" style={monoFont}>Notion</span>
+        </div>
+       </div>
+      </div>
+
+      {/* History panel */}
+      {showHistory && (
+       <div className="mb-6 border border-border rounded-xl bg-card p-5" style={{ animation: "fadeIn 0.2s ease-out" }}>
+        <p className="text-[12px] font-medium tracking-[0.12em] uppercase text-muted-foreground/70 mb-3" style={monoFont}>History</p>
+        <div className="space-y-2.5">
+         {historyLog.map((h, i) => (
+          <div key={i} className="flex items-start gap-3">
+           <span className="text-[12px] text-muted-foreground/65 shrink-0 w-14 pt-px" style={monoFont}>{h.time}</span>
+           <span className="text-[12px] text-muted-foreground/70"><span className="font-medium text-card-foreground">{h.person}</span> {h.action}</span>
+          </div>
+         ))}
+        </div>
+       </div>
+      )}
+
+      {/* Agenda items with attribution */}
+      <div className="space-y-2">
+       {agendaItems.map((item, i) => (
+        <div key={i} className="border border-border rounded-xl bg-card p-4 flex items-start gap-3 group">
+         {item.author === "ai" ? (
+          <div className="w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5" style={{ background: authorBg("ai"), color: authorColor("ai") }}>
+           <Sparkles className="w-3 h-3" />
+          </div>
+         ) : (
+          <PhotoAvatar initials={item.authorLabel} size="w-6 h-6" />
+         )}
+         <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2">
+           <p className="text-[14px] text-card-foreground">{item.text}</p>
+           {item.tag && (
+            <span className="text-[12px] font-medium tracking-wider uppercase px-1.5 py-0.5 rounded-full shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
+             style={{ background: authorBg(item.author), color: authorColor(item.author), ...monoFont }}
+            >{item.tag}</span>
+           )}
+          </div>
+         </div>
+        </div>
+       ))}
+      </div>
+
+      {/* Live notes section */}
+      <div className="mt-8">
+       <p className="text-[12px] font-medium tracking-[0.12em] uppercase text-muted-foreground/70 mb-3" style={monoFont}>
+        Notes
+       </p>
+       <div className="space-y-2 mb-3">
+        {liveNotes.map((n, i) => (
+         <div key={i} className="flex items-start gap-2 px-1">
+          <span className="text-[12px] text-muted-foreground/65 mt-px">•</span>
+          <p className="text-[13px] text-card-foreground leading-relaxed">{n}</p>
+         </div>
+        ))}
+       </div>
+       <div className="border border-dashed border-border rounded-xl bg-card/50 p-4">
+        <div className="flex gap-3">
+         <input
+          value={noteText}
+          onChange={e => setNoteText(e.target.value)}
+          onKeyDown={e => e.key === "Enter" && addNote()}
+          placeholder="Add a note during the meeting…"
+          className="flex-1 text-[13px] bg-transparent text-card-foreground placeholder:text-muted-foreground/50 outline-none"
+         />
+        </div>
+       </div>
+      </div>
+
+      {/* Footer note */}
+      <div className="mt-8 pt-4 border-t border-border">
+       <p className="text-[12px] text-muted-foreground">Both participants will be asked for a quick check-in after the meeting.</p>
+      </div>
+     </div>
+    )}
+   </div>
   </div>
  );
 };
@@ -3277,6 +3437,101 @@ const PageHeader = ({ title, onToggleLog }: { title: string; onToggleLog?: () =>
   </div>
   {/* Title row */}
   <h1 className="text-[42px] leading-none tracking-tight text-foreground" style={{ fontFamily: "var(--font-editorial-wide)" }}>{title}</h1>
+ </div>
+);
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Directory Page — Pingboard-style directory cards for the 3 personas
+// ─────────────────────────────────────────────────────────────────────────────
+
+const directoryCards = [
+ {
+  key: "nadia",
+  name: "Nadia Rousseau",
+  initials: "NR",
+  role: "VP People & Culture",
+  department: "People & Culture",
+  location: "Montréal, QC",
+  hasProfile: false, // Nadia doesn't have a built-out profile
+ },
+ {
+  key: "connie",
+  name: "Connie Torres",
+  initials: "CT",
+  role: "Engineering Manager",
+  department: "Engineering",
+  location: "Toronto, ON",
+  hasProfile: true,
+ },
+ {
+  key: "doug",
+  name: "Doug Lim",
+  initials: "DL",
+  role: "Software Engineer",
+  department: "Engineering",
+  location: "Toronto, ON",
+  hasProfile: true,
+ },
+];
+
+const DirectoryPage = ({ persona, onNavigate }: { persona: Persona; onNavigate: (target: string, profileKey?: string) => void }) => (
+ <div className="max-w-full lg:max-w-[85%] xl:max-w-[70%] mx-auto">
+  <PageHeader title="Directory" />
+
+  {/* Search bar placeholder */}
+  <div className="mb-8">
+   <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-border bg-card">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground/50">
+     <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+    </svg>
+    <span className="text-[14px] text-muted-foreground/50">Search people…</span>
+   </div>
+  </div>
+
+  {/* Pingboard-style directory cards */}
+  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+   {directoryCards.map((person) => (
+    <button
+     key={person.key}
+     onClick={() => {
+      if (person.hasProfile) {
+       onNavigate("people/profile", person.key);
+      } else {
+       onNavigate("people/profile-skeleton", person.key);
+      }
+     }}
+     className="bg-card rounded-2xl border border-border p-6 text-left hover:border-foreground/15 hover:shadow-md transition-all group cursor-pointer"
+    >
+     {/* Avatar */}
+     <div className="flex flex-col items-center text-center mb-4">
+      <PhotoAvatar initials={person.initials} name={person.name} size="w-20 h-20" rounded="rounded-2xl" />
+      <h3 className="text-[16px] font-semibold text-foreground mt-4 group-hover:text-primary transition-colors">{person.name}</h3>
+      <p className="text-[13px] text-muted-foreground mt-0.5">{person.role}</p>
+     </div>
+
+     {/* Details */}
+     <div className="space-y-2 pt-3 border-t border-border/50">
+      <div className="flex items-center gap-2 text-[12px] text-muted-foreground">
+       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+       </svg>
+       {person.department}
+      </div>
+      <div className="flex items-center gap-2 text-[12px] text-muted-foreground">
+       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
+        <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
+       </svg>
+       {person.location}
+      </div>
+     </div>
+
+     {/* View profile hint */}
+     <div className="mt-4 text-[12px] font-medium text-primary/70 group-hover:text-primary transition-colors text-center">
+      View profile →
+     </div>
+    </button>
+   ))}
+  </div>
  </div>
 );
 
@@ -3662,9 +3917,14 @@ function App() {
  const [toastDismissed, setToastDismissed] = useState(false);
  const [autoExpandDoug, setAutoExpandDoug] = useState(false);
  const [feedbackPhase, setFeedbackPhase] = useState<"none" | "connie-feedback" | "both-feedback">("none");
+ const [connieAgendaSlot, setConnieAgendaSlot] = useState<string | null>(null);
 
- // Handle sidebar navigation
- const handleNavigate = (target: string) => {
+ // Profile navigation state — tracks which person to show when navigating to a profile page
+ const [profileTarget, setProfileTarget] = useState<string>("doug");
+
+ // Handle sidebar navigation — accepts optional profile key for directory→profile flow
+ const handleNavigate = (target: string, profileKey?: string) => {
+  if (profileKey) setProfileTarget(profileKey);
   setActiveNav(target);
   // For Connie, clicking "Team Health" resets to step 1 of her flow
   if (persona === "connie" && (target === "team-health" || target.startsWith("team-health/"))) {
@@ -3863,6 +4123,45 @@ function App() {
    );
   }
 
+  // Directory page
+  if (activeNav === "people/directory") {
+   return (
+    <div style={{ fontFamily: sans }}>
+     <Layout nav="people">
+      <DirectoryPage persona="nadia" onNavigate={handleNavigate} />
+     </Layout>
+    </div>
+   );
+  }
+
+  // Profile page navigated from directory
+  if (activeNav === "people/profile") {
+   return (
+    <div style={{ fontFamily: sans }}>
+     <Layout nav="people">
+      <PersonProfile personKey={profileTarget} viewer="connie" onBack={() => handleNavigate("people/directory")} breadcrumbLabel="Directory" />
+     </Layout>
+    </div>
+   );
+  }
+
+  // Skeleton profile (e.g. persona without full profile)
+  if (activeNav === "people/profile-skeleton") {
+   return (
+    <div style={{ fontFamily: sans }}>
+     <Layout nav="people">
+      <div className="max-w-full lg:max-w-[85%] xl:max-w-[70%] mx-auto pb-24">
+       <button onClick={() => handleNavigate("people/directory")} className="flex items-center gap-1.5 text-[13px] text-muted-foreground hover:text-foreground transition-colors mb-6 min-h-[36px]">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+        Directory
+       </button>
+       <SkeletonPage title={directoryCards.find(c => c.key === profileTarget)?.name || "Profile"} subtitle="Profile coming soon" />
+      </div>
+     </Layout>
+    </div>
+   );
+  }
+
   // Any other nav destination for Nadia → skeleton page with title from IA
   const pageInfo = getPageInfo(activeNav);
   return (
@@ -3883,14 +4182,20 @@ function App() {
     return (
      <div style={{ fontFamily: sans }}>
       <Layout nav="team-health">
-       <TeamHealthDashboard drawerOpen={false} onMemberClick={() => {}} autoExpandDoug={autoExpandDoug} onReady={() => setStep(2)} />
+       <TeamHealthDashboard
+        drawerOpen={false}
+        onMemberClick={() => {}}
+        autoExpandDoug={autoExpandDoug}
+        onReady={() => setStep(2)}
+        onOpenAgenda={() => setStep(2)}
+       />
       </Layout>
 
       {!toastDismissed && (
        <SlackToast
         onOpen={() => {
          setToastDismissed(true);
-         setTimeout(() => setAutoExpandDoug(true), 400);
+         setStep(2); // Go straight to Doug's profile with 1:1 prep
         }}
         onDismiss={() => setToastDismissed(true)}
        />
@@ -3899,12 +4204,12 @@ function App() {
     );
    }
 
-   // Step 2: Doug's profile with 1:1 agenda tab
+   // Step 2: Doug's profile — 1:1 tab starts in prep phase, then transitions to shared agenda
    if (step === 2) {
     return (
      <div style={{ fontFamily: sans }}>
-      <Layout nav="team-health">
-       <PersonProfile personKey="doug" viewer="connie" onBack={() => setStep(1)}>
+      <Layout nav="people">
+       <PersonProfile personKey="doug" viewer="connie" onBack={() => setStep(1)} breadcrumbLabel="Team Health">
         <SharedAgenda viewer="connie" onWrapUp={() => setStep(3)} />
        </PersonProfile>
       </Layout>
@@ -3947,6 +4252,47 @@ function App() {
    );
   }
 
+  // Directory page
+  if (activeNav === "people/directory") {
+   return (
+    <div style={{ fontFamily: sans }}>
+     <Layout nav="people">
+      <DirectoryPage persona="connie" onNavigate={handleNavigate} />
+     </Layout>
+    </div>
+   );
+  }
+
+  // Profile page navigated to from directory
+  if (activeNav === "people/profile") {
+   return (
+    <div style={{ fontFamily: sans }}>
+     <Layout nav="people">
+      <PersonProfile personKey={profileTarget} viewer="connie" onBack={() => handleNavigate("people/directory")} breadcrumbLabel="Directory">
+       {profileTarget === "doug" && <SharedAgenda viewer="connie" onWrapUp={() => {}} />}
+      </PersonProfile>
+     </Layout>
+    </div>
+   );
+  }
+
+  // Skeleton profile page (e.g. Nadia who doesn't have a built-out profile)
+  if (activeNav === "people/profile-skeleton") {
+   return (
+    <div style={{ fontFamily: sans }}>
+     <Layout nav="people">
+      <div className="max-w-full lg:max-w-[85%] xl:max-w-[70%] mx-auto pb-24">
+       <button onClick={() => handleNavigate("people/directory")} className="flex items-center gap-1.5 text-[13px] text-muted-foreground hover:text-foreground transition-colors mb-6 min-h-[36px]">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+        Directory
+       </button>
+       <SkeletonPage title={directoryCards.find(c => c.key === profileTarget)?.name || "Profile"} subtitle="Profile coming soon" />
+      </div>
+     </Layout>
+    </div>
+   );
+  }
+
   // Any other Connie nav destination → skeleton page
   const pageInfo = getPageInfo(activeNav);
   return (
@@ -3960,7 +4306,48 @@ function App() {
 
  // ── DOUG (Employee) ──────────────────────────────────────────────────────
  if (persona === "doug") {
-  // Non-home nav items → skeleton pages
+  // Directory page — handled before the generic skeleton catch-all
+  if (activeNav === "people/directory") {
+   return (
+    <div style={{ fontFamily: sans }}>
+     <Layout nav="people">
+      <DirectoryPage persona="doug" onNavigate={handleNavigate} />
+     </Layout>
+    </div>
+   );
+  }
+
+  // Profile page navigated to from directory
+  if (activeNav === "people/profile") {
+   return (
+    <div style={{ fontFamily: sans }}>
+     <Layout nav="people">
+      <PersonProfile personKey={profileTarget} viewer="doug" onBack={() => handleNavigate("people/directory")} breadcrumbLabel="Directory">
+       {profileTarget === "connie" && <SharedAgenda viewer="doug" onWrapUp={() => {}} />}
+      </PersonProfile>
+     </Layout>
+    </div>
+   );
+  }
+
+  // Skeleton profile page (e.g. Nadia who doesn't have a built-out profile)
+  if (activeNav === "people/profile-skeleton") {
+   return (
+    <div style={{ fontFamily: sans }}>
+     <Layout nav="people">
+      <div className="max-w-full lg:max-w-[85%] xl:max-w-[70%] mx-auto pb-24">
+       <button onClick={() => handleNavigate("people/directory")} className="flex items-center gap-1.5 text-[13px] text-muted-foreground hover:text-foreground transition-colors mb-6 min-h-[36px]">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+        Directory
+       </button>
+       <SkeletonPage title={directoryCards.find(c => c.key === profileTarget)?.name || "Profile"} subtitle="Profile coming soon" />
+      </div>
+     </Layout>
+    </div>
+   );
+  }
+
+  // Non-home nav items → skeleton pages (except directory/profile handled above)
   if (activeNav !== "home" && !activeNav.startsWith("home")) {
    const pageInfo = getPageInfo(activeNav);
    return (
@@ -3972,7 +4359,7 @@ function App() {
    );
   }
 
-  // Step 1: Doug's homepage
+  // Step 1: Doug's homepage — hero tile "Prepare →" goes to Connie's profile
   if (step === 1) {
    return (
     <div style={{ fontFamily: sans }}>
@@ -3983,50 +4370,32 @@ function App() {
    );
   }
 
-  // Step 2: Doug's prep surface
+  // Step 2: Connie's profile — 1:1 tab starts in prep phase, then transitions to shared agenda
   if (step === 2) {
    return (
     <div style={{ fontFamily: sans }}>
-     <Layout nav="home">
-      <DStep2Surface onAdvance={() => setStep(3)} onBack={() => setStep(1)} />
-     </Layout>
-    </div>
-   );
-  }
-
-  // Step 3: Connie's profile with 1:1 agenda tab
-  if (step === 3) {
-   return (
-    <div style={{ fontFamily: sans }}>
-     <Layout nav="home">
-      <PersonProfile personKey="connie" viewer="doug" onBack={() => setStep(2)}>
-       <SharedAgenda viewer="doug" onWrapUp={() => setStep(4)} />
+     <Layout nav="people">
+      <PersonProfile personKey="connie" viewer="doug" onBack={() => setStep(1)} breadcrumbLabel="Home">
+       <SharedAgenda viewer="doug" onWrapUp={() => setStep(3)} />
       </PersonProfile>
      </Layout>
     </div>
    );
   }
 
-  // Step 4: Follow-up after 1:1
-  if (step === 4) {
+  // Step 3: Follow-up after 1:1 — inside Layout with left nav
+  if (step === 3) {
    return (
-    <div className="theme-transition" style={{
-     background: document.documentElement.classList.contains("dark")
-      ? "linear-gradient(145deg, #0f172a 0%, #1a2332 100%)"
-      : "linear-gradient(145deg, #e8e3db 0%, #ddd8cf 100%)",
-     minHeight: "100vh",
-     padding: "32px 24px 80px",
-     fontFamily: sans,
-    }}>
-     <BrowserChrome url={getUrl(persona, step)}>
+    <div style={{ fontFamily: sans }}>
+     <Layout nav="home">
       <DStep3FollowUp />
-     </BrowserChrome>
+     </Layout>
     </div>
    );
   }
 
-  // Step 5: Back to Doug's homepage with tracker updated
-  if (step === 5) {
+  // Step 4: Back to Doug's homepage with tracker updated
+  if (step === 4) {
    return (
     <div style={{ fontFamily: sans }}>
      <Layout nav="home">

@@ -305,3 +305,15 @@ body, .theme-transition, .theme-transition * {
     scroll-behavior: auto !important;
   }
 }
+
+/* ─── Scrollbar hide utility ─────────────────────────────────────────────────
+   Hides scrollbars while preserving scroll functionality.
+   Used for Apple-style scroll-snap paging on the Team Health dashboard.
+   ────────────────────────────────────────────────────────────────────────── */
+.scrollbar-hide {
+  -ms-overflow-style: none;   /* IE / Edge */
+  scrollbar-width: none;      /* Firefox */
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;              /* Chrome, Safari, Opera */
+}
