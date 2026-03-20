@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { cn } from "@/lib/utils";
 import { Sparkles, X, Leaf } from "lucide-react";
-import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
+import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, BarChart, Bar, PieChart, Pie, Cell, RadialBarChart, RadialBar, Area, AreaChart } from "recharts";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ORG HEALTH- 2 STORY EXPLORATIONS
@@ -600,33 +600,43 @@ const TldrDataWidgets = ({ departments, monoFont, onShare }: { departments: any[
 // ═════════════════════════════════════════════════════════════════════════════
 const mono = "'SF Mono', 'Fira Code', Menlo, Consolas, monospace";
 
-const PageHeaderLocal = ({ title, onToggleLog }: { title: string; onToggleLog?: () => void }) => (
- <div className="mb-14">
-  <div className="flex items-center justify-between mb-3">
-   <div className="flex items-center gap-4">
+// Exported so App.tsx can reuse the same header style for org-health child pages
+export const OrgHealthHeader = ({ title, subtitle, onToggleLog }: { title: string; subtitle?: string; onToggleLog?: () => void }) => (
+ <div className="mb-8">
+  {/* Top row: logo | page title ... log button */}
+  <div className="flex items-center justify-between mb-4">
+   <div className="flex items-center gap-3">
     <div className="flex items-center gap-2">
      <Leaf className="w-5 h-5 text-foreground opacity-70" />
      <span className="text-[15px] font-semibold tracking-tight text-foreground">Urban Wonders</span>
     </div>
-    <span className="text-[10px] font-medium tracking-[0.2em] uppercase text-muted-foreground/70" style={{ fontFamily: mono }}>MAR 16, 2026</span>
+    <span className="text-muted-foreground/40 text-[18px] font-light">|</span>
+    <span className="text-[20px] font-medium text-foreground" style={{ fontFamily: "var(--font-editorial-wide)" }}>{title}</span>
    </div>
    <button
     onClick={onToggleLog}
-    className="flex items-center gap-2 min-h-[44px] min-w-[44px] px-4 py-2.5 rounded-lg border border-border hover:border-foreground/20 hover:bg-foreground/[0.05] transition-all text-foreground/70 hover:text-foreground"
+    className="flex items-center gap-2 min-h-[44px] min-w-[44px] px-4 py-2.5 rounded-lg border border-foreground/70 hover:border-foreground hover:bg-foreground/[0.05] transition-all text-foreground/70 hover:text-foreground"
    >
     <Sparkles className="w-4 h-4" />
     <span className="text-[13px] font-medium">Log</span>
    </button>
   </div>
-  <h1 className="text-[42px] leading-none tracking-tight text-foreground" style={{ fontFamily: "var(--font-editorial-wide)" }}>{title}</h1>
+  {/* Subheader row: H1 left, overline date right */}
+  <div className="flex items-baseline justify-between">
+   <h1 className="text-[42px] leading-none tracking-tight text-foreground" style={{ fontFamily: "var(--font-editorial-wide)" }}>{subtitle || "Hi Nadia, here's what needs attention:"}</h1>
+   <span className="text-[12px] font-medium tracking-[0.2em] uppercase text-muted-foreground shrink-0 ml-6" style={{ fontFamily: mono }}>MAR 20, 2026</span>
+  </div>
  </div>
 );
+
+// Internal alias so existing usage in this file doesn't break
+const PageHeaderLocal = OrgHealthHeader;
 
 // ═════════════════════════════════════════════════════════════════════════════
 // Nadia home page content — tiles, charts, and interactive details
 // ═════════════════════════════════════════════════════════════════════════════
 
-const NadiaHomeContent = ({ onToggleActivity }: { onSelectDept?: (name: string) => void; onToggleActivity: () => void; selectedDept?: string | null; drawerOpen?: boolean; }) => {
+const NadiaHomeContent = ({ onToggleActivity, onNavigate }: { onSelectDept?: (name: string) => void; onToggleActivity: () => void; onNavigate?: (target: string) => void; selectedDept?: string | null; drawerOpen?: boolean; }) => {
  const [expandedDept, setExpandedDept] = useState<string | null>(null);
  const [expandVisible, setExpandVisible] = useState(false);
  const [scheduleModal, setScheduleModal] = useState<{ deptName: string; action: NarrativeData["action"] } | null>(null);
@@ -789,7 +799,7 @@ const NadiaHomeContent = ({ onToggleActivity }: { onSelectDept?: (name: string) 
 
    {/* Header now comes from the shared PageHeader in App.tsx via onToggleLog prop */}
    {onToggleActivity && (
-    <PageHeaderLocal title="Home" onToggleLog={onToggleActivity} />
+    <PageHeaderLocal title="Org Health" onToggleLog={onToggleActivity} />
    )}
 
    {/* ─── THE TL;DR- Dark hero tile, expands in-place ─── */}
@@ -810,19 +820,18 @@ const NadiaHomeContent = ({ onToggleActivity }: { onSelectDept?: (name: string) 
       tabIndex={0}
       aria-expanded={expandedDept === "Engineering"}
      >
-      <div className="flex items-start justify-between mb-5">
-       <span className={cn(monoLabel, "text-ai-tile-muted")} style={monoFont}>THE TL;DR</span>
+      <div className="flex items-start gap-3 mb-5">
+       <p className="text-[22px] font-semibold leading-snug text-ai-tile-foreground flex-1" style={{ fontFamily: "var(--font-editorial-wide)" }}>
+        Engineering turnover signals are converging, and the Q1 comp review opens Monday.
+       </p>
        <svg
         width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-        className="text-ai-tile-muted transition-transform duration-300"
+        className="text-ai-tile-muted transition-transform duration-300 shrink-0 mt-1.5"
         style={{ transform: expandedDept === "Engineering" ? "rotate(90deg)" : "rotate(0deg)" }}
        >
         <polyline points="9 18 15 12 9 6" />
        </svg>
       </div>
-      <p className="text-[22px] font-semibold leading-snug text-ai-tile-foreground mb-5" style={{ fontFamily: "var(--font-editorial-wide)" }}>
-       Engineering needs your attention this week. Turnover signals are converging, and the Q1 comp review opens Monday.
-      </p>
       <div className="flex items-start gap-2 mb-5">
        <SeverityDot level="risk" size="w-2.5 h-2.5 mt-[5px] shrink-0" onTile />
        <p className="text-[14px] font-medium leading-relaxed text-ai-tile-foreground/90">
@@ -933,16 +942,10 @@ const NadiaHomeContent = ({ onToggleActivity }: { onSelectDept?: (name: string) 
 
    {/* Spotlight Ask bar removed — the global FloatingCommandBar (⌘K) now serves this purpose */}
 
-   {/* ─── THIS WEEK ─── */}
+   {/* ─── THINGS TO KEEP IN MIND ─── */}
    {(() => {
     // Mixed content items - department signals alongside cross-domain HR tasks
     const thisWeekItems = [
-     {
-      id: "sales-comp",
-      severity: "watch" as const,
-      headline: "Sales comp gap widening - 12% below market for senior reps.",
-      deptName: "Sales",
-     },
      {
       id: "comp-review",
       severity: "info" as const,
@@ -965,7 +968,7 @@ const NadiaHomeContent = ({ onToggleActivity }: { onSelectDept?: (name: string) 
 
     return (
      <div className="mb-8">
-      <span className={cn(monoLabel, "text-muted-foreground/70 mb-4 block")} style={{ ...monoFont, opacity: expandedItem && expandedItem !== "Engineering" && !thisWeekItems.some(i => i.id === expandedItem || i.deptName === expandedItem) ? 0.3 : 1, transition: "opacity 0.3s ease" }}>THIS WEEK</span>
+      <span className={cn(monoLabel, "text-muted-foreground/70 mb-4 block")} style={{ ...monoFont, opacity: expandedItem && expandedItem !== "Engineering" && !thisWeekItems.some(i => i.id === expandedItem || i.deptName === expandedItem) ? 0.3 : 1, transition: "opacity 0.3s ease" }}>THINGS TO KEEP IN MIND</span>
       <div className="space-y-2">
        {thisWeekItems.map(item => {
         const isThisExpanded = expandedItem === (item.deptName || item.id);
@@ -993,7 +996,7 @@ const NadiaHomeContent = ({ onToggleActivity }: { onSelectDept?: (name: string) 
          return (
           <div key={item.id} className="relative" style={{ zIndex: 20 }}>
            <div
-            className={cn("absolute top-0 left-0 right-0 bg-card border rounded-2xl px-6 py-5 shadow-xl cursor-pointer", item.severity === "watch" ? "border-watch/30" : "border-border")}
+            className="absolute top-0 left-0 right-0 bg-card rounded-2xl px-6 py-5 shadow-xl cursor-pointer"
             onClick={() => closeDept()}
            >
             {headerRow}
@@ -1122,7 +1125,7 @@ const NadiaHomeContent = ({ onToggleActivity }: { onSelectDept?: (name: string) 
          <div
           key={item.id}
           onClick={() => openDept(item.deptName || item.id)}
-          className="w-full bg-card border border-border rounded-2xl px-6 py-4 text-left transition-all duration-300 cursor-pointer group hover:border-foreground/12 hover:shadow-sm hover:bg-foreground/[0.01]"
+          className="w-full bg-card rounded-2xl px-6 py-4 text-left transition-all duration-300 cursor-pointer group hover:shadow-sm hover:bg-foreground/[0.01]"
           style={{ opacity: isFaded ? 0.3 : 1, transition: "opacity 0.3s ease, box-shadow 0.2s ease" }}
          >
           {headerRow}
@@ -1154,12 +1157,6 @@ const NadiaHomeContent = ({ onToggleActivity }: { onSelectDept?: (name: string) 
       id: "review-cycle",
       headline: "Q2 performance review cycle starts in 6 weeks.",
       daysLeft: 42,
-      category: "cycle",
-     },
-     {
-      id: "engagement-survey",
-      headline: "Annual engagement survey - design phase opens in April.",
-      daysLeft: 56,
       category: "cycle",
      },
     ];
@@ -1203,7 +1200,7 @@ const NadiaHomeContent = ({ onToggleActivity }: { onSelectDept?: (name: string) 
          return (
           <div key={item.id} className="relative" style={{ zIndex: 20 }}>
            <div
-            className="absolute top-0 left-0 right-0 bg-card border border-border rounded-2xl px-6 py-5 shadow-xl cursor-pointer"
+            className="absolute top-0 left-0 right-0 bg-card rounded-2xl px-6 py-5 shadow-xl cursor-pointer"
             onClick={() => closeDept()}
            >
             {headerRow}
@@ -1357,7 +1354,7 @@ const NadiaHomeContent = ({ onToggleActivity }: { onSelectDept?: (name: string) 
          <div
           key={item.id}
           onClick={() => openDept(item.id)}
-          className="w-full text-left rounded-2xl px-6 py-4 border border-transparent bg-transparent transition-all duration-300 cursor-pointer group hover:border-border hover:bg-card hover:shadow-sm"
+          className="w-full text-left rounded-2xl px-6 py-4 bg-transparent transition-all duration-300 cursor-pointer group hover:bg-card hover:shadow-sm"
           style={{ opacity: isFaded ? 0.3 : 1, transition: "opacity 0.3s ease, box-shadow 0.2s ease" }}
          >
           {headerRow}
@@ -1368,6 +1365,171 @@ const NadiaHomeContent = ({ onToggleActivity }: { onSelectDept?: (name: string) 
      </div>
     );
    })()}
+
+   {/* ─── SIGNAL WIDGETS ─── */}
+   {/* Apple-style data widgets — each links to its full detail page */}
+   <div className="mt-24 mb-4">
+    <span className={cn(monoLabel, "text-muted-foreground/70 mb-4 block")} style={monoFont}>SIGNALS</span>
+    <div className="grid grid-cols-2 gap-4">
+
+     {/* ── Engagement Widget ── */}
+     <div
+      onClick={() => onNavigate?.("org-health/engagement")}
+      className="bg-card rounded-2xl p-5 cursor-pointer transition-all duration-200 hover:shadow-md group"
+     >
+      <div className="flex items-center justify-between mb-1">
+       <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground/70" style={monoFont}>Engagement</span>
+       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground/40 group-hover:text-foreground/60 transition-colors"><polyline points="9 18 15 12 9 6" /></svg>
+      </div>
+      <div className="flex items-baseline gap-2 mb-3">
+       <span className="text-[32px] font-semibold tracking-tight text-foreground leading-none">72</span>
+       <span className="text-[13px] font-medium" style={{ color: "#EF4444" }}>↓ 4pts</span>
+      </div>
+      <div className="h-[80px] -mx-1">
+       <ResponsiveContainer width="100%" height="100%">
+        <AreaChart data={[
+         { month: "Oct", score: 79 }, { month: "Nov", score: 77 }, { month: "Dec", score: 76 },
+         { month: "Jan", score: 74 }, { month: "Feb", score: 73 }, { month: "Mar", score: 72 },
+        ]} margin={{ top: 4, right: 4, bottom: 0, left: 4 }}>
+         <defs>
+          <linearGradient id="engGrad" x1="0" y1="0" x2="0" y2="1">
+           <stop offset="0%" stopColor="#6366F1" stopOpacity={0.2} />
+           <stop offset="100%" stopColor="#6366F1" stopOpacity={0.02} />
+          </linearGradient>
+         </defs>
+         <Area type="monotone" dataKey="score" stroke="#6366F1" strokeWidth={2.5} fill="url(#engGrad)" dot={false} />
+         <XAxis dataKey="month" hide />
+         <YAxis hide domain={[65, 85]} />
+        </AreaChart>
+       </ResponsiveContainer>
+      </div>
+      <p className="text-[11px] text-muted-foreground mt-2">Steady decline since October. Engineering pulling the average down.</p>
+     </div>
+
+     {/* ── Feedback Widget ── */}
+     <div
+      onClick={() => onNavigate?.("org-health/feedback")}
+      className="bg-card rounded-2xl p-5 cursor-pointer transition-all duration-200 hover:shadow-md group"
+     >
+      <div className="flex items-center justify-between mb-1">
+       <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground/70" style={monoFont}>Feedback Themes</span>
+       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground/40 group-hover:text-foreground/60 transition-colors"><polyline points="9 18 15 12 9 6" /></svg>
+      </div>
+      <div className="flex items-baseline gap-2 mb-3">
+       <span className="text-[32px] font-semibold tracking-tight text-foreground leading-none">47</span>
+       <span className="text-[13px] text-muted-foreground">responses this month</span>
+      </div>
+      <div className="h-[80px] -mx-1">
+       <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={[
+         { theme: "Mgmt", count: 14 },
+         { theme: "Workload", count: 11 },
+         { theme: "Growth", count: 9 },
+         { theme: "Culture", count: 8 },
+         { theme: "Comp", count: 5 },
+        ]} margin={{ top: 4, right: 4, bottom: 0, left: 4 }} barCategoryGap="20%">
+         <Bar dataKey="count" radius={[4, 4, 0, 0]}>
+          {[
+           "#EF4444",
+           "#F59E0B",
+           "#10B981",
+           "#3B82F6",
+           "#F59E0B",
+          ].map((color, i) => (
+           <Cell key={i} fill={color} fillOpacity={0.85} />
+          ))}
+         </Bar>
+         <XAxis dataKey="theme" tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} />
+         <YAxis hide />
+        </BarChart>
+       </ResponsiveContainer>
+      </div>
+      <p className="text-[11px] text-muted-foreground mt-2">Management quality is the top theme — up 40% from last month.</p>
+     </div>
+
+     {/* ── Recognition Widget ── */}
+     <div
+      onClick={() => onNavigate?.("org-health/recognition")}
+      className="bg-card rounded-2xl p-5 cursor-pointer transition-all duration-200 hover:shadow-md group"
+     >
+      <div className="flex items-center justify-between mb-1">
+       <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground/70" style={monoFont}>Recognition</span>
+       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground/40 group-hover:text-foreground/60 transition-colors"><polyline points="9 18 15 12 9 6" /></svg>
+      </div>
+      <div className="flex items-baseline gap-2 mb-3">
+       <span className="text-[32px] font-semibold tracking-tight text-foreground leading-none">31</span>
+       <span className="text-[13px] text-muted-foreground">Good Vibes this week</span>
+      </div>
+      <div className="h-[80px] flex items-end gap-1 px-1">
+       {(() => {
+        // Colors chosen for max adjacent contrast + colorblind safety (deutan/protan)
+        // Pattern: purple → amber → blue → rose → teal → orange (alternating hue families)
+        const deptVibes = [
+         { dept: "Mktg", count: 12, color: "#8B5CF6" },
+         { dept: "Product", count: 8, color: "#F59E0B" },
+         { dept: "Eng", count: 4, color: "#3B82F6" },
+         { dept: "Sales", count: 4, color: "#EC4899" },
+         { dept: "Finance", count: 2, color: "#14B8A6" },
+         { dept: "HR", count: 1, color: "#F97316" },
+        ];
+        const total = deptVibes.reduce((s, d) => s + d.count, 0);
+        return (
+         <div className="w-full flex flex-col gap-2">
+          <div className="flex w-full h-6 rounded-full overflow-hidden">
+           {deptVibes.map((d, i) => (
+            <div key={i} style={{ width: `${(d.count / total) * 100}%`, background: d.color }} title={`${d.dept}: ${d.count}`} />
+           ))}
+          </div>
+          <div className="flex justify-between px-0.5">
+           {deptVibes.slice(0, 4).map((d, i) => (
+            <span key={i} className="text-[10px] text-muted-foreground" style={monoFont}>{d.dept} {d.count}</span>
+           ))}
+          </div>
+         </div>
+        );
+       })()}
+      </div>
+      <p className="text-[11px] text-muted-foreground mt-2">Engineering is the lowest — recognition gap correlates with engagement dip.</p>
+     </div>
+
+     {/* ── Surveys Widget ── */}
+     <div
+      onClick={() => onNavigate?.("org-health/surveys")}
+      className="bg-card rounded-2xl p-5 cursor-pointer transition-all duration-200 hover:shadow-md group"
+     >
+      <div className="flex items-center justify-between mb-1">
+       <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground/70" style={monoFont}>Surveys</span>
+       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground/40 group-hover:text-foreground/60 transition-colors"><polyline points="9 18 15 12 9 6" /></svg>
+      </div>
+      <div className="flex items-baseline gap-2 mb-3">
+       <span className="text-[32px] font-semibold tracking-tight text-foreground leading-none">84%</span>
+       <span className="text-[13px] text-muted-foreground">participation rate</span>
+      </div>
+      <div className="h-[80px] -mx-1">
+       <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={[
+         { dept: "HR", rate: 100 },
+         { dept: "Mktg", rate: 94 },
+         { dept: "Product", rate: 88 },
+         { dept: "Sales", rate: 82 },
+         { dept: "Finance", rate: 79 },
+         { dept: "Eng", rate: 68 },
+        ]} margin={{ top: 4, right: 4, bottom: 0, left: 4 }} barCategoryGap="15%">
+         <Bar dataKey="rate" radius={[4, 4, 0, 0]}>
+          {[100, 94, 88, 82, 79, 68].map((rate, i) => (
+           <Cell key={i} fill={rate >= 85 ? "#10B981" : rate >= 75 ? "#F59E0B" : "#EF4444"} fillOpacity={0.85} />
+          ))}
+         </Bar>
+         <XAxis dataKey="dept" tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} />
+         <YAxis hide domain={[0, 100]} />
+        </BarChart>
+       </ResponsiveContainer>
+      </div>
+      <p className="text-[11px] text-muted-foreground mt-2">Engineering participation is lowest at 68%. 12 employees haven't responded.</p>
+     </div>
+
+    </div>
+   </div>
 
    {/* Scroll clearance */}
    <div className="pb-16" />
@@ -1672,6 +1834,6 @@ export default function OrgHealth({
  // Activity Log drawer is now managed by WLNextLayout in App.tsx.
  // OrgHealth just renders the page content and calls onToggleLog when the Log button is clicked.
  return (
-  <NadiaHomeContent onToggleActivity={onToggleLog || (() => {})} />
+  <NadiaHomeContent onToggleActivity={onToggleLog || (() => {})} onNavigate={_externalNavigate} />
  );
 }

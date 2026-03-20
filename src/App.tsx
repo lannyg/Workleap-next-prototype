@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
-import { Leaf, Sparkles, Home, Users, Building2, Network, User, ArrowUp, ChevronDown } from "lucide-react";
+import { Leaf, Sparkles, Home, Users, ArrowUp, ChevronDown, ChevronRight, HeartPulse, Activity, TrendingUp, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
-import OrgHealth from "@/components/OrgHealth";
+import OrgHealth, { OrgHealthHeader } from "@/components/OrgHealth";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // WL NEXT FLOW PROTOTYPE- high-fidelity revision
@@ -361,6 +361,43 @@ const SlackFullLayout = ({
 // typography tokens, same dark/light theming via Tailwind CSS classes)
 // ─────────────────────────────────────────────────────────────────────────────
 
+// ─── Central avatar image map ─────────────────────────────────────────────────
+// Every person in the prototype gets a consistent stock headshot.
+// Keyed by initials so any component can look up the image URL.
+const AVATARS: Record<string, string> = {
+ NR: "https://i.pravatar.cc/80?img=32",  // Nadia Rousseau
+ CT: "https://i.pravatar.cc/80?img=47",  // Connie Torres
+ DL: "https://i.pravatar.cc/80?img=33",  // Doug Lim
+ MK: "https://i.pravatar.cc/80?img=26",  // Maya Kim
+ JR: "https://i.pravatar.cc/80?img=59",  // James Reyes
+ SP: "https://i.pravatar.cc/80?img=25",  // Sara Patel
+ TN: "https://i.pravatar.cc/80?img=12",  // Tyler Nguyen
+ AW: "https://i.pravatar.cc/80?img=60",  // Alex Wong
+ RL: "https://i.pravatar.cc/80?img=5",   // Rachel Liu
+ KD: "https://i.pravatar.cc/80?img=51",  // Kai Desai
+ AK: "https://i.pravatar.cc/80?img=57",  // Alex Kim
+ SO: "https://i.pravatar.cc/80?img=68",  // Sam Okafor
+ MP: "https://i.pravatar.cc/80?img=9",   // Maya Patel
+ JL: "https://i.pravatar.cc/80?img=36",  // Jordan Lee
+ CW: "https://i.pravatar.cc/80?img=38",  // Chris Wu
+ AR: "https://i.pravatar.cc/80?img=44",  // Ana Reyes
+ MO: "https://i.pravatar.cc/80?img=53",  // Marcus Obi
+ PS: "https://i.pravatar.cc/80?img=28",  // Priya Sharma
+ JK: "https://i.pravatar.cc/80?img=21",  // Jordan Kim
+ SC: "https://i.pravatar.cc/80?img=16",  // Sarah Chen
+};
+
+// Reusable photo avatar — looks up the central map by initials
+const PhotoAvatar = ({ initials, name, size = "w-8 h-8", rounded = "rounded-full" }: {
+ initials: string; name?: string; size?: string; rounded?: string;
+}) => (
+ <img
+  src={AVATARS[initials] || `https://i.pravatar.cc/80?u=${initials}`}
+  alt={name || initials}
+  className={`${size} ${rounded} object-cover shrink-0`}
+ />
+);
+
 // ─── Persona type ────────────────────────────────────────────────────────────
 type Persona = "nadia" | "connie" | "doug";
 
@@ -370,28 +407,72 @@ const personaUsers: Record<Persona, { initials: string; name: string; role: stri
  doug: { initials: "DL", name: "Doug Lim", role: "Software Engineer", avatarBg: "#B4ABFF30", avatarColor: "#6C5CE7" },
 };
 
-// Per-persona nav items
-type NavItem = { key: string; label: string; icon: React.ComponentType<{ className?: string }> };
+// Per-persona nav items — supports optional sub-navigation
+// Sub-items appear indented under their parent when the parent is active/expanded
+type SubNavItem = { key: string; label: string };
+type NavItem = { key: string; label: string; icon: React.ComponentType<{ className?: string }>; children?: SubNavItem[] };
+
 const personaNav: Record<Persona, NavItem[]> = {
+ // HR Admin: Org Health, Team Health, Performance, People, Settings (5 items)
+ // Org Health IS Nadia's landing page — no separate Home
+ // Team Health is her direct-report / individual-focused view
  nadia: [
-  { key: "home", label: "Home", icon: Home },
-  { key: "people", label: "People", icon: Users },
-  { key: "planning", label: "Org & Planning", icon: Building2 },
+  { key: "org-health", label: "Org Health", icon: Activity },
+  { key: "nadia-team-health", label: "Team Health", icon: HeartPulse },
+  { key: "performance", label: "Performance", icon: TrendingUp, children: [
+   { key: "performance/reviews", label: "Reviews" },
+   { key: "performance/goals", label: "Goals" },
+   { key: "performance/compensation", label: "Compensation" },
+   { key: "performance/development", label: "Development" },
+  ]},
+  { key: "people", label: "People", icon: Users, children: [
+   { key: "people/directory", label: "Directory" },
+   { key: "people/org-chart", label: "Org Chart" },
+   { key: "people/teams", label: "Teams" },
+  ]},
+  { key: "settings", label: "Settings", icon: Settings, children: [
+   { key: "settings/integrations", label: "Integrations" },
+   { key: "settings/permissions", label: "Permissions" },
+   { key: "settings/agent", label: "Agent" },
+   { key: "settings/data-privacy", label: "Data & Privacy" },
+   { key: "settings/organization", label: "Organization" },
+  ]},
  ],
+ // Manager: Team Health, Performance, People (3 items)
+ // Team Health IS Connie's landing page — no separate Home
  connie: [
-  { key: "home", label: "Home", icon: Home },
-  { key: "my-teams", label: "My Teams", icon: Network },
-  { key: "people", label: "People", icon: Users },
+  { key: "team-health", label: "Team Health", icon: HeartPulse, children: [
+   { key: "team-health/engagement", label: "Engagement" },
+   { key: "team-health/feedback", label: "Feedback Themes" },
+   { key: "team-health/recognition", label: "Recognition" },
+  ]},
+  { key: "performance", label: "Performance", icon: TrendingUp, children: [
+   { key: "performance/reviews", label: "Reviews" },
+   { key: "performance/team-goals", label: "Team Goals" },
+   { key: "performance/my-goals", label: "My Goals" },
+  ]},
+  { key: "people", label: "People", icon: Users, children: [
+   { key: "people/my-team", label: "My Team" },
+   { key: "people/directory", label: "Directory" },
+   { key: "people/org-chart", label: "Org Chart" },
+  ]},
  ],
+ // Employee: Home, Performance, Good Vibes, People (4 items)
  doug: [
   { key: "home", label: "Home", icon: Home },
-  { key: "my-profile", label: "My Profile", icon: User },
-  { key: "people", label: "People", icon: Users },
+  { key: "performance", label: "Performance", icon: TrendingUp, children: [
+   { key: "performance/my-reviews", label: "My Reviews" },
+   { key: "performance/my-goals", label: "My Goals" },
+   { key: "performance/development", label: "My Development" },
+  ]},
+  { key: "good-vibes", label: "Good Vibes", icon: HeartPulse },
+  { key: "people", label: "People", icon: Users, children: [
+   { key: "people/directory", label: "Directory" },
+   { key: "people/org-chart", label: "Org Chart" },
+  ]},
  ],
 };
 
-// Settings icon SVG path (shared)
-const settingsIconPath = "M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z";
 
 const MenuIcon = () => (
  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -399,10 +480,9 @@ const MenuIcon = () => (
  </svg>
 );
 
-const MeetingSidebar = ({ persona, activeNav = "home", onNavigate, onPersonaChange }: { persona: Persona; activeNav?: string; onNavigate?: (target: string) => void; onPersonaChange?: (p: Persona) => void }) => {
+const MeetingSidebar = ({ persona, activeNav = "home", onNavigate, onPersonaChange, expandedSections, setExpandedSections }: { persona: Persona; activeNav?: string; onNavigate?: (target: string) => void; onPersonaChange?: (p: Persona) => void; expandedSections: Record<string, boolean>; setExpandedSections: React.Dispatch<React.SetStateAction<Record<string, boolean>>> }) => {
  const user = personaUsers[persona];
  const navItems = personaNav[persona];
- const showSettings = persona === "nadia";
 
  // Theme state: "light" | "system" | "dark"
  const getInitialTheme = (): "light" | "system" | "dark" => {
@@ -463,40 +543,72 @@ const MeetingSidebar = ({ persona, activeNav = "home", onNavigate, onPersonaChan
     <div className="text-[9px] font-semibold tracking-[0.2em] uppercase text-muted-foreground mt-1.5">NEXT</div>
    </div>
 
-   {/* Nav items — Kevin's sidebar styling: icons, text-sm, accent bg on active */}
+   {/* Nav items — supports expandable sub-navigation */}
    <nav className="mt-6 flex flex-1 flex-col gap-0.5 px-3">
     {navItems.map(item => {
-     const isActive = activeNav === item.key;
+     // A parent is "active" if the current activeNav matches it or any of its children
+     const isParentActive = activeNav === item.key || (item.children?.some(c => activeNav === c.key) ?? false);
+     const isExpanded = !!expandedSections[item.key];
+     const hasChildren = item.children && item.children.length > 0;
+
      return (
-      <div
-       key={item.key}
-       onClick={() => handleNav(item.key)}
-       className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm cursor-pointer transition-colors ${
-        isActive
-         ? "bg-sidebar-accent text-sidebar-foreground font-medium"
-         : "text-muted-foreground hover:bg-sidebar-accent/50 hover:text-sidebar-foreground"
-       }`}
-      >
-       <item.icon className="h-4 w-4" />
-       {item.label}
+      <div key={item.key}>
+       {/* Parent nav item */}
+       <div
+        onClick={() => {
+         if (hasChildren) {
+          // If already expanded, collapse it. Otherwise open it (and collapse others).
+          if (isExpanded) {
+           setExpandedSections(prev => ({ ...prev, [item.key]: false }));
+          } else {
+           // Expand this section, collapse all others
+           setExpandedSections({ [item.key]: true });
+          }
+         }
+         handleNav(item.key);
+        }}
+        className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm cursor-pointer transition-colors ${
+         isParentActive
+          ? "bg-sidebar-accent text-sidebar-foreground font-medium"
+          : "text-muted-foreground hover:bg-sidebar-accent/50 hover:text-sidebar-foreground"
+        }`}
+       >
+        <item.icon className="h-4 w-4" />
+        <span className="flex-1">{item.label}</span>
+        {/* Chevron indicator for sections with sub-items */}
+        {hasChildren && (
+         <ChevronRight className={`h-3 w-3 text-muted-foreground transition-transform duration-200 ${isExpanded ? "rotate-90" : ""}`} />
+        )}
+       </div>
+
+       {/* Sub-nav items — shown when parent is expanded */}
+       {hasChildren && isExpanded && (
+        <div className="ml-4 mt-0.5 flex flex-col gap-0.5 border-l border-sidebar-border pl-3">
+         {item.children!.map(child => {
+          const isChildActive = activeNav === child.key;
+          return (
+           <div
+            key={child.key}
+            onClick={() => handleNav(child.key)}
+            className={`rounded-md px-2 py-1.5 text-[13px] cursor-pointer transition-colors ${
+             isChildActive
+              ? "text-sidebar-foreground font-medium bg-sidebar-accent/60"
+              : "text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/30"
+            }`}
+           >
+            {child.label}
+           </div>
+          );
+         })}
+        </div>
+       )}
       </div>
      );
     })}
    </nav>
 
-   {/* Bottom: settings (nadia only), dark mode, persona switcher */}
+   {/* Bottom: dark mode toggle + persona switcher */}
    <div className="mt-auto">
-    {showSettings && (
-     <div className="px-5 py-3">
-      <div
-       onClick={() => handleNav("settings")}
-       className="text-[13px] text-muted-foreground cursor-pointer hover:text-sidebar-foreground transition-colors flex items-center gap-2"
-      >
-       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={settingsIconPath}/><circle cx="12" cy="12" r="3"/></svg>
-       Settings
-      </div>
-     </div>
-    )}
     {/* Light / System / Dark theme toggle — 3-way pill switcher */}
     <div className="mx-3 mb-3 flex items-center rounded-lg bg-secondary/50 p-1">
      {([
@@ -523,10 +635,10 @@ const MeetingSidebar = ({ persona, activeNav = "home", onNavigate, onPersonaChan
       onClick={() => setPersonaMenuOpen(!personaMenuOpen)}
       className="px-5 py-4 flex items-center gap-3 cursor-pointer hover:bg-sidebar-accent/30 transition-colors"
      >
-      <div className="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-semibold shrink-0" style={{ background: user.avatarBg, color: user.avatarColor }}>{user.initials}</div>
+      <PhotoAvatar initials={user.initials} name={user.name} size="w-8 h-8" />
       <div className="flex-1 min-w-0">
        <div className="text-[13px] font-medium text-sidebar-foreground leading-tight">{user.name}</div>
-       <div className="text-[11px] text-muted-foreground">{user.role}</div>
+       <div className="text-[12px] text-muted-foreground">{user.role}</div>
       </div>
       <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${personaMenuOpen ? "rotate-180" : ""}`} />
      </div>
@@ -542,7 +654,7 @@ const MeetingSidebar = ({ persona, activeNav = "home", onNavigate, onPersonaChan
            onClick={() => { onPersonaChange?.(p); setPersonaMenuOpen(false); }}
            className="flex w-full items-center gap-3 px-3 py-2 text-sm hover:bg-secondary/50 transition-colors cursor-pointer"
           >
-           <div className="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-semibold shrink-0" style={{ background: u.avatarBg, color: u.avatarColor }}>{u.initials}</div>
+           <PhotoAvatar initials={u.initials} name={u.name} size="w-7 h-7" />
            <div className="flex-1 min-w-0 text-left">
             <div className="text-sm text-foreground">{u.name}</div>
             <div className="text-[11px] text-muted-foreground">({u.role})</div>
@@ -809,12 +921,7 @@ const TeamMemberCard = ({ member, isExpanded, isFaded, onToggle, onSchedule, isR
   <>
    {/* Compact header - always visible */}
    <div className="flex items-center gap-3 p-4" onClick={onToggle}>
-    <div
-     className="w-9 h-9 rounded-full flex items-center justify-center text-[11px] font-semibold shrink-0"
-     style={{ background: member.avatarBg, color: member.avatarColor }}
-    >
-     {member.initials}
-    </div>
+    <PhotoAvatar initials={member.initials} name={member.name} size="w-9 h-9" />
     <div className="min-w-0 flex-1">
      <div className="flex items-center gap-2">
       <span className="text-[13px] font-medium text-card-foreground leading-tight truncate">{member.name}</span>
@@ -1831,9 +1938,9 @@ const FloatingCommandBar = () => {
  );
 };
 
-const WLNextLayout = ({ persona, activeNav = "home", children, onNavigate, onPersonaChange }: { persona: Persona; activeNav?: string; children: React.ReactNode; onNavigate?: (target: string) => void; onPersonaChange?: (p: Persona) => void }) => (
+const WLNextLayout = ({ persona, activeNav = "home", children, onNavigate, onPersonaChange, expandedSections, setExpandedSections }: { persona: Persona; activeNav?: string; children: React.ReactNode; onNavigate?: (target: string) => void; onPersonaChange?: (p: Persona) => void; expandedSections: Record<string, boolean>; setExpandedSections: React.Dispatch<React.SetStateAction<Record<string, boolean>>> }) => (
  <div className="flex h-screen bg-background theme-transition">
-  <MeetingSidebar persona={persona} activeNav={activeNav} onNavigate={onNavigate} onPersonaChange={onPersonaChange} />
+  <MeetingSidebar persona={persona} activeNav={activeNav} onNavigate={onNavigate} onPersonaChange={onPersonaChange} expandedSections={expandedSections} setExpandedSections={setExpandedSections} />
   <div className="relative flex-1 overflow-auto pt-16 md:pt-8 pb-28 pl-4 md:pl-8 pr-4 md:pr-8 bg-atmosphere">
    {children}
   </div>
@@ -1958,7 +2065,7 @@ const SlackBotRow = ({ time, children }: { time: string; children: React.ReactNo
 // ─────────────────────────────────────────────────────────────────────────────
 
 // IC STEP: Doug surfaces talking points (styled to match Connie's AgendaModal)
-const DStep2Surface = ({ onAdvance }: { onAdvance: () => void }) => {
+const DStep2Surface = ({ onAdvance, onBack }: { onAdvance: () => void; onBack?: () => void }) => {
  const monoFont: React.CSSProperties = { fontFamily: "'SF Mono', 'Fira Code', Menlo, Consolas, monospace" };
  const [added, setAdded] = useState([false, false, false]);
  const add = (i: number) => setAdded(a => a.map((v, j) => j === i ? true : v));
@@ -1999,6 +2106,15 @@ const DStep2Surface = ({ onAdvance }: { onAdvance: () => void }) => {
        </h1>
        <p className="text-[13px] text-muted-foreground mt-1">Tomorrow · 10:00 AM · 30 min</p>
       </div>
+      {onBack && (
+       <button
+        onClick={onBack}
+        className="p-2.5 rounded-xl border border-border hover:bg-secondary transition-colors mt-1"
+        aria-label="Close"
+       >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+       </button>
+      )}
      </div>
 
      {/* Sync indicator */}
@@ -2421,12 +2537,7 @@ const PersonProfile = ({ personKey, viewer: _viewer, onBack, children }: {
 
    {/* ── Profile Header ── */}
    <div className="flex items-start gap-6 mb-8">
-    <div
-     className="w-20 h-20 rounded-2xl flex items-center justify-center text-[24px] font-semibold shrink-0"
-     style={{ background: person.avatarBg, color: person.avatarColor }}
-    >
-     {person.initials}
-    </div>
+    <PhotoAvatar initials={person.initials} name={person.name} size="w-20 h-20" rounded="rounded-2xl" />
 
     <div className="flex-1 min-w-0">
      {/* Name + pronouns */}
@@ -2576,12 +2687,7 @@ const PersonProfile = ({ personKey, viewer: _viewer, onBack, children }: {
        <div className="space-y-2.5">
         {(person.directReports || person.teammates || []).map((t, i) => (
          <div key={i} className="flex items-center gap-3">
-          <div
-           className="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-semibold shrink-0"
-           style={{ background: t.avatarBg, color: t.avatarColor }}
-          >
-           {t.initials}
-          </div>
+          <PhotoAvatar initials={t.initials} name={t.name} size="w-7 h-7" />
           <div className="flex-1 min-w-0">
            <p className="text-[13px] font-medium text-foreground leading-tight">{t.name}</p>
            <p className="text-[11px] text-muted-foreground">{t.role}</p>
@@ -2769,9 +2875,9 @@ const SharedAgenda = ({ viewer, onWrapUp }: { viewer: "connie" | "doug"; onWrapU
      <div className="flex items-center justify-between mb-8 mt-4">
       <div className="flex items-center gap-2">
        {/* Connie avatar */}
-       <div className="w-6 h-6 rounded-full flex items-center justify-center text-[9px] font-semibold" style={{ background: "#6C5CE720", color: "#6C5CE7" }}>CT</div>
+       <PhotoAvatar initials="CT" name="Connie Torres" size="w-6 h-6" />
        {/* Doug avatar */}
-       <div className="w-6 h-6 rounded-full flex items-center justify-center text-[9px] font-semibold" style={{ background: "#e67e2220", color: "#e67e22" }}>DL</div>
+       <PhotoAvatar initials="DL" name="Doug Lim" size="w-6 h-6" />
        {/* AI avatar */}
        <div className="w-6 h-6 rounded-full flex items-center justify-center" style={{ background: "hsl(var(--primary) / 0.1)" }}>
         <Sparkles className="w-3 h-3 text-primary" />
@@ -2815,12 +2921,13 @@ const SharedAgenda = ({ viewer, onWrapUp }: { viewer: "connie" | "doug"; onWrapU
       {items.map((item, i) => (
        <div key={i} className="border border-border rounded-xl bg-card p-4 flex items-start gap-3 group">
         {/* Author indicator */}
-        <div
-         className="w-6 h-6 rounded-full flex items-center justify-center text-[8px] font-semibold shrink-0 mt-0.5"
-         style={{ background: authorBg(item.author), color: authorColor(item.author) }}
-        >
-         {item.author === "ai" ? <Sparkles className="w-3 h-3" /> : item.authorLabel}
-        </div>
+        {item.author === "ai" ? (
+         <div className="w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5" style={{ background: authorBg("ai"), color: authorColor("ai") }}>
+          <Sparkles className="w-3 h-3" />
+         </div>
+        ) : (
+         <PhotoAvatar initials={item.authorLabel} size="w-6 h-6" />
+        )}
         <div className="flex-1 min-w-0">
          <div className="flex items-center gap-2">
           <p className="text-[14px] text-card-foreground">{item.text}</p>
@@ -3097,7 +3204,7 @@ const PageHeader = ({ title, onToggleLog }: { title: string; onToggleLog?: () =>
      <Leaf className="w-5 h-5 text-foreground opacity-70" />
      <span className="text-[15px] font-semibold tracking-tight text-foreground">Urban Wonders</span>
     </div>
-    <span className="text-[10px] font-medium tracking-[0.2em] uppercase text-muted-foreground/70" style={{ fontFamily: mono }}>MAR 16, 2026</span>
+    <span className="text-[12px] font-medium tracking-[0.2em] uppercase text-muted-foreground" style={{ fontFamily: mono }}>MAR 20, 2026</span>
    </div>
    <button
     onClick={onToggleLog || (() => drawerBus.toggle())}
@@ -3181,133 +3288,223 @@ const ConnieHome = () => (
 // ─────────────────────────────────────────────────────────────────────────────
 
 const DougHome = ({ onStartFlow }: { onStartFlow: () => void }) => {
- const [surveyDismissed, setSurveyDismissed] = useState(false);
- const [careerTrackerExpanded, setCareerTrackerExpanded] = useState(false);
+ const monoFont = { fontFamily: "'SF Mono', 'Fira Code', Menlo, Consolas, monospace" };
+ const [heroExpanded, setHeroExpanded] = useState(false);
+
+ /* Timeline from Doug's perspective — career progression & follow-through */
+ const dougTimeline = [
+  { date: "Dec 3", label: "Raised career path with Connie", detail: "You brought up interest in moving toward a senior role during your 1:1. Connie seemed receptive." },
+  { date: "Dec 12", label: "Followed up in 1:1", detail: "You asked about next steps and timeline for the senior track. No concrete plan was set." },
+  { date: "Jan 6", label: "1:1 cancelled by Connie", detail: "Scheduling conflict. Not rebooked. You didn't push for a reschedule." },
+  { date: "Jan 20", label: "Another 1:1 missed", detail: "Second consecutive skip. The career conversation has been stalled for over a month." },
+  { date: "Feb 3", label: "Pulse survey: \"I feel stuck\"", detail: "You flagged feeling unclear on your growth path. No follow-up from leadership yet." },
+  { date: "Tomorrow", label: "1:1 is back on the calendar", detail: "This is your first 1:1 in 10 weeks. The career conversation is still open — bring it back." },
+ ];
 
  return (
   <div className="max-w-full lg:max-w-[85%] xl:max-w-[70%] mx-auto" style={{ paddingBottom: 64 }}>
-   <PageHeader title="Home" />
+   <OrgHealthHeader title="Home" subtitle="Hi Doug, here's what needs attention:" onToggleLog={() => drawerBus.toggle()} />
 
-   {/* ─── TLDR: Dark tile - single most important action ─── */}
-   <div
-    className="w-full bg-ai-tile rounded-2xl cursor-pointer group hover:shadow-lg transition-all duration-300 mb-4"
-    onClick={onStartFlow}
-   >
+   {/* ─── Priority tile: Dark hero (expands to show timeline) ─── */}
+   <div className="w-full bg-ai-tile rounded-2xl transition-all duration-300 mb-6 overflow-hidden">
     <div className="p-8">
-     <div className="flex items-start justify-between mb-5">
-      <span className="text-[10px] font-medium tracking-[0.2em] uppercase text-ai-tile-muted" style={{ fontFamily: mono }}>YOUR TL;DR</span>
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-ai-tile-muted"><polyline points="9 18 15 12 9 6" /></svg>
-     </div>
-     <p className="text-[22px] font-semibold leading-snug text-ai-tile-foreground mb-4" style={{ fontFamily: "var(--font-editorial-wide)" }}>
-      You have a 1:1 with Connie tomorrow. There's an open career conversation with no follow-up - this is your chance to move it forward.
-     </p>
-     <div className="flex items-center gap-3">
-      <div className="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-semibold shrink-0" style={{ background: "rgba(180,171,255,0.2)", color: "#B4ABFF" }}>CT</div>
-      <div>
-       <div className="text-[13px] font-medium text-ai-tile-foreground/90">1:1 with Connie Torres</div>
-       <div className="text-[11px] text-ai-tile-muted">Tomorrow at 10:00 AM</div>
+     {/* Headline + chevron — click to expand/collapse */}
+     <button
+      onClick={() => setHeroExpanded(!heroExpanded)}
+      className="w-full text-left flex items-start gap-3 mb-5 group cursor-pointer"
+     >
+      <p className="text-[26px] font-semibold leading-snug text-ai-tile-foreground flex-1" style={{ fontFamily: "var(--font-editorial-wide)" }}>
+       You have a 1:1 with Connie tomorrow. There's an open career conversation with no follow-up — this is your chance to move it forward.
+      </p>
+      <svg
+       width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+       className="text-ai-tile-muted group-hover:text-ai-tile-foreground shrink-0 mt-2 transition-transform duration-300"
+       style={{ transform: heroExpanded ? "rotate(90deg)" : "rotate(0deg)" }}
+      >
+       <polyline points="9 18 15 12 9 6" />
+      </svg>
+     </button>
+
+     {/* ── Expanded: career timeline from Doug's POV ── */}
+     {heroExpanded && (
+      <div className="mb-6 ml-1" style={{ animation: "fadeIn 0.25s ease-out" }}>
+       <div className="flex items-center gap-2 mb-4">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-ai-tile-foreground shrink-0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span className="text-[13px] font-medium text-ai-tile-muted">How we got here</span>
+       </div>
+       <div className="relative">
+        {/* Vertical line — aligned to center of 11px circles (5.5px) */}
+        <div className="absolute left-[5px] top-2 bottom-2 w-px" style={{ background: "rgba(159,166,209,0.5)" }} />
+        <div className="space-y-4">
+         {dougTimeline.map((evt, i) => (
+          <div key={i} className="flex items-start gap-3 relative">
+           <div className={`w-[11px] h-[11px] rounded-full border-2 shrink-0 mt-0.5 relative z-10 ${
+            i === dougTimeline.length - 1
+             ? "bg-[#B4ABFF] border-[#B4ABFF]"
+             : "border-ai-tile-muted bg-ai-tile"
+           }`} />
+           <div className="flex-1 min-w-0">
+            <div className="flex items-baseline gap-2">
+             <span className="text-[12px] font-semibold text-ai-tile-muted shrink-0" style={monoFont}>{evt.date}</span>
+             <span className="text-[14px] font-medium text-ai-tile-foreground">{evt.label}</span>
+            </div>
+            <p className="text-[13px] leading-relaxed text-ai-tile-muted mt-0.5">{evt.detail}</p>
+           </div>
+          </div>
+         ))}
+        </div>
+       </div>
       </div>
-      <div className="ml-auto text-[12px] font-medium text-ai-tile-foreground/70 group-hover:text-ai-tile-foreground transition-colors">
+     )}
+
+     {/* Bottom row: avatar + meeting info + Prepare link (this navigates) */}
+     <div
+      className="flex items-center gap-3 cursor-pointer group/prep"
+      onClick={(e) => { e.stopPropagation(); onStartFlow(); }}
+     >
+      <PhotoAvatar initials="CT" name="Connie Torres" size="w-9 h-9" />
+      <div>
+       <div className="text-[15px] font-medium text-ai-tile-foreground">1:1 with Connie Torres</div>
+       <div className="text-[13px] text-ai-tile-muted">Tomorrow at 10:00 AM</div>
+      </div>
+      <div className="ml-auto text-[14px] font-medium text-ai-tile-foreground/90 group-hover/prep:text-ai-tile-foreground transition-colors">
        Prepare →
       </div>
      </div>
     </div>
    </div>
 
-   {/* ─── Action tiles: smaller, bordered ─── */}
-   <div className="flex gap-3 mb-6">
-    {/* Pulse survey */}
-    {!surveyDismissed && (
-     <div className="flex-1 rounded-xl border border-border p-5">
-      <div className="flex items-start justify-between mb-2">
-       <span className="text-[9px] font-medium tracking-[0.15em] uppercase text-muted-foreground/70" style={{ fontFamily: mono }}>Action needed</span>
-       <OfficevibeIcon size={14} />
-      </div>
-      <div className="text-[13px] font-semibold text-foreground mb-1" style={{ fontFamily: sans }}>Quarterly pulse survey</div>
-      <div className="text-[11px] text-muted-foreground mb-3" style={{ fontFamily: sans }}>5 min - due Friday</div>
+   {/* ─── Widget grid: Actions, Calendar, Follow-ups ─── */}
+   <div className="grid grid-cols-2 gap-4 mb-6">
+
+    {/* ── Actions Widget ── */}
+    <div className="bg-card rounded-2xl p-5">
+     <span className="text-[12px] font-medium uppercase tracking-wider text-muted-foreground block mb-4" style={monoFont}>TO DO</span>
+     <div className="space-y-3">
+      {/* Pulse survey */}
       <div className="flex items-center gap-3">
-       <button
-        onClick={(e) => { e.stopPropagation(); setSurveyDismissed(true); }}
-        className="text-[11px] font-semibold text-primary hover:underline"
-        style={{ all: "unset", cursor: "pointer", fontFamily: sans, fontSize: 11, fontWeight: 600, color: "#6366F1" }}
-       >Take survey →</button>
-       <button
-        onClick={(e) => { e.stopPropagation(); setSurveyDismissed(true); }}
-        style={{ all: "unset", cursor: "pointer", fontFamily: sans, fontSize: 11, color: token.muted }}
-       >Later</button>
+       <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style={{ background: "#6366F120" }}>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6366F1" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+       </div>
+       <div className="flex-1 min-w-0">
+        <div className="text-[13px] font-medium text-foreground">Quarterly pulse survey</div>
+        <div className="text-[12px] text-muted-foreground">5 min · due Friday</div>
+       </div>
+       <span className="text-[12px] font-semibold shrink-0" style={{ color: "#6366F1" }}>Start →</span>
+      </div>
+      {/* Recognition nudge */}
+      <div className="flex items-center gap-3">
+       <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style={{ background: "#EC489920" }}>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#EC4899" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+       </div>
+       <div className="flex-1 min-w-0">
+        <div className="text-[13px] font-medium text-foreground">Send a Good Vibe</div>
+        <div className="text-[12px] text-muted-foreground">No recognition sent in 6 weeks</div>
+       </div>
+       <span className="text-[12px] font-semibold shrink-0" style={{ color: "#EC4899" }}>Send →</span>
+      </div>
+      {/* Self-review */}
+      <div className="flex items-center gap-3">
+       <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style={{ background: "#F59E0B20" }}>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+       </div>
+       <div className="flex-1 min-w-0">
+        <div className="text-[13px] font-medium text-foreground">Complete self-review</div>
+        <div className="text-[12px] text-muted-foreground">Q1 review cycle · due Mar 28</div>
+       </div>
+       <span className="text-[12px] font-semibold shrink-0" style={{ color: "#F59E0B" }}>Open →</span>
       </div>
      </div>
-    )}
-    {/* Recognition gap */}
-    <div className="flex-1 rounded-xl border border-border p-5">
-     <span className="text-[9px] font-medium tracking-[0.15em] uppercase text-muted-foreground/70 block mb-2" style={{ fontFamily: mono }}>Nudge</span>
-     <div className="text-[13px] font-semibold text-foreground mb-1" style={{ fontFamily: sans }}>No recognition sent in 6 weeks</div>
-     <div className="text-[11px] text-muted-foreground mb-3" style={{ fontFamily: sans }}>A quick shoutout goes a long way</div>
-     <button style={{ all: "unset", cursor: "pointer", fontFamily: sans, fontSize: 11, fontWeight: 600, color: "#6366F1" }}>Send recognition →</button>
-    </div>
-   </div>
-
-   {/* ─── FYI tiles: invisible (no border, subtle or no bg) ─── */}
-
-   {/* Career discussion tracker */}
-   <div className="rounded-xl px-1 mb-3">
-    <div
-     className="flex items-center justify-between cursor-pointer py-3"
-     onClick={() => setCareerTrackerExpanded(e => !e)}
-    >
-     <div>
-      <span className="text-[9px] font-medium tracking-[0.15em] uppercase text-muted-foreground/65 block mb-1" style={{ fontFamily: mono }}>Commitments from your manager</span>
-      <span className="text-[13px] font-medium text-foreground" style={{ fontFamily: sans }}>Career path discussion</span>
-      <span className="text-[11px] text-muted-foreground/60 ml-2" style={{ fontFamily: sans }}>Dec 12 - no follow-up</span>
-     </div>
-     <svg
-      width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-      className="text-muted-foreground/60"
-      style={{ transform: careerTrackerExpanded ? "rotate(180deg)" : "rotate(0deg)", transition: "transform 0.2s ease" }}
-     >
-      <polyline points="6 9 12 15 18 9" />
-     </svg>
     </div>
 
-    {careerTrackerExpanded && (
-     <div className="pb-4 space-y-3">
-      <div className="flex gap-3 items-start">
-       <div className="w-2 h-2 rounded-full bg-amber-500 shrink-0 mt-1.5" />
-       <div>
-        <div className="text-[12px] text-foreground" style={{ fontFamily: sans }}>Dec 12 - You raised interest in a senior role</div>
-        <div className="text-[11px] text-muted-foreground/60" style={{ fontFamily: sans }}>Discussed in 1:1 with Connie</div>
+    {/* ── Calendar Widget ── */}
+    <div className="bg-card rounded-2xl p-5">
+     <span className="text-[12px] font-medium uppercase tracking-wider text-muted-foreground block mb-4" style={monoFont}>UPCOMING</span>
+     <div className="space-y-0">
+      {/* Tomorrow */}
+      <div className="flex items-center gap-3 py-2.5 border-b border-border/50">
+       <div className="w-10 text-center shrink-0">
+        <div className="text-[12px] uppercase text-muted-foreground leading-none" style={monoFont}>MAR</div>
+        <div className="text-[20px] font-semibold text-foreground leading-tight">21</div>
        </div>
+       <div className="flex-1 min-w-0">
+        <div className="text-[13px] font-medium text-foreground">1:1 with Connie</div>
+        <div className="text-[12px] text-muted-foreground">10:00 AM · 30 min</div>
+       </div>
+       <div className="w-2 h-2 rounded-full shrink-0" style={{ background: "#6366F1" }} />
       </div>
-      <div className="flex gap-3 items-start">
-       <div className="w-2 h-2 rounded-full bg-border shrink-0 mt-1.5" />
-       <div>
-        <div className="text-[12px] text-muted-foreground" style={{ fontFamily: sans }}>No follow-up recorded</div>
-        <div className="text-[11px] text-amber-600" style={{ fontFamily: sans }}>Unresolved - on your next 1:1 agenda</div>
+      {/* Next week */}
+      <div className="flex items-center gap-3 py-2.5 border-b border-border/50">
+       <div className="w-10 text-center shrink-0">
+        <div className="text-[12px] uppercase text-muted-foreground leading-none" style={monoFont}>MAR</div>
+        <div className="text-[20px] font-semibold text-foreground leading-tight">27</div>
        </div>
+       <div className="flex-1 min-w-0">
+        <div className="text-[13px] font-medium text-foreground">Team retro</div>
+        <div className="text-[12px] text-muted-foreground">2:00 PM · 60 min</div>
+       </div>
+       <div className="w-2 h-2 rounded-full shrink-0" style={{ background: "#10B981" }} />
       </div>
-
-      {/* Private context */}
-      <div className="p-3 rounded-lg" style={{ background: "#f5f3ff", border: "1px solid #ede9fe" }}>
-       <div className="flex items-center gap-1.5 mb-1.5">
-        <svg width="9" height="9" viewBox="0 0 16 16" fill="none">
-         <rect x="3" y="7" width="10" height="7" rx="1.5" stroke="#5b21b6" strokeWidth="1.3" fill="none"/>
-         <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" stroke="#5b21b6" strokeWidth="1.3" strokeLinecap="round"/>
-        </svg>
-        <span className="text-[8px] font-medium tracking-[0.12em] uppercase" style={{ color: "#5b21b6", fontFamily: mono }}>Only you</span>
+      {/* Vacation */}
+      <div className="flex items-center gap-3 py-2.5 border-b border-border/50">
+       <div className="w-10 text-center shrink-0">
+        <div className="text-[12px] uppercase text-muted-foreground leading-none" style={monoFont}>APR</div>
+        <div className="text-[20px] font-semibold text-foreground leading-tight">7</div>
        </div>
-       <p className="text-[11px] leading-relaxed italic m-0" style={{ color: "#5b21b6", fontFamily: sans }}>
-        Try: "What would help me take the next step?" - gives Connie something concrete to respond to.
-       </p>
+       <div className="flex-1 min-w-0">
+        <div className="text-[13px] font-medium text-foreground">Vacation starts</div>
+        <div className="text-[12px] text-muted-foreground">Apr 7–11 · 5 days</div>
+       </div>
+       <div className="w-2 h-2 rounded-full shrink-0" style={{ background: "#F59E0B" }} />
+      </div>
+      {/* Company event */}
+      <div className="flex items-center gap-3 py-2.5">
+       <div className="w-10 text-center shrink-0">
+        <div className="text-[12px] uppercase text-muted-foreground leading-none" style={monoFont}>APR</div>
+        <div className="text-[20px] font-semibold text-foreground leading-tight">24</div>
+       </div>
+       <div className="flex-1 min-w-0">
+        <div className="text-[13px] font-medium text-foreground">Spring team offsite</div>
+        <div className="text-[12px] text-muted-foreground">All day · Montreal office</div>
+       </div>
+       <div className="w-2 h-2 rounded-full shrink-0" style={{ background: "#8B5CF6" }} />
       </div>
      </div>
-    )}
+    </div>
+
    </div>
 
-   {/* Recent feedback - invisible tile */}
-   <div className="rounded-xl px-1 py-3">
-    <span className="text-[9px] font-medium tracking-[0.15em] uppercase text-muted-foreground/65 block mb-2" style={{ fontFamily: mono }}>Recent feedback</span>
-    <div className="text-[12px] text-muted-foreground/60 leading-relaxed" style={{ fontFamily: sans }}>
-     No feedback received in the last 2 weeks. Pulse results arrive Friday.
+   {/* ── Follow-ups Widget ── */}
+   <div className="bg-card rounded-2xl p-5">
+    <span className="text-[12px] font-medium uppercase tracking-wider text-muted-foreground block mb-4" style={monoFont}>FOLLOW-UPS</span>
+    <div className="space-y-3">
+     {/* Career path — waiting on manager */}
+     <div className="flex items-start gap-3">
+      <div className="w-2 h-2 rounded-full mt-1.5 shrink-0" style={{ background: "#F59E0B" }} />
+      <div className="flex-1 min-w-0">
+       <div className="text-[13px] font-medium text-foreground">Career path discussion</div>
+       <div className="text-[12px] text-muted-foreground">Raised with Connie on Dec 12 · no follow-up yet</div>
+      </div>
+      <span className="text-[12px] font-medium px-2.5 py-1 rounded-full shrink-0 bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200">Waiting</span>
+     </div>
+     {/* PR review — Doug owes someone */}
+     <div className="flex items-start gap-3">
+      <div className="w-2 h-2 rounded-full mt-1.5 shrink-0" style={{ background: "#6366F1" }} />
+      <div className="flex-1 min-w-0">
+       <div className="text-[13px] font-medium text-foreground">Review Sam's API refactor PR</div>
+       <div className="text-[12px] text-muted-foreground">Requested 2 days ago · blocking Sam's sprint work</div>
+      </div>
+      <span className="text-[12px] font-medium px-2.5 py-1 rounded-full shrink-0 bg-indigo-100 text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-200">You owe</span>
+     </div>
+     {/* Knowledge sharing — Doug committed to */}
+     <div className="flex items-start gap-3">
+      <div className="w-2 h-2 rounded-full mt-1.5 shrink-0" style={{ background: "#10B981" }} />
+      <div className="flex-1 min-w-0">
+       <div className="text-[13px] font-medium text-foreground">Share testing patterns doc with team</div>
+       <div className="text-[12px] text-muted-foreground">Promised in last retro · due before next retro Mar 27</div>
+      </div>
+      <span className="text-[12px] font-medium px-2.5 py-1 rounded-full shrink-0 bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200">You owe</span>
+     </div>
     </div>
    </div>
   </div>
@@ -3372,9 +3569,16 @@ function App() {
  const [persona, setPersona] = useState<Persona>(initialPersona);
  const [step, setStep] = useState(initialStep);
 
- // Active nav item tracking - Connie defaults to "my-teams", others to "home"
- const getDefaultNav = (p: Persona) => p === "connie" ? "my-teams" : "home";
+ // Active nav item tracking — each persona lands on their "health" view
+ const getDefaultNav = (p: Persona) => {
+  if (p === "nadia") return "org-health";
+  if (p === "connie") return "team-health";
+  return "home"; // Doug keeps Home
+ };
  const [activeNav, setActiveNav] = useState<string>(getDefaultNav(initialPersona));
+
+ // Nav expand/collapse state — lifted here so it persists across re-renders
+ const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({});
 
  // Refresh token colors when theme class changes
  // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -3385,6 +3589,7 @@ function App() {
   setPersona(p);
   setStep(1);
   setActiveNav(getDefaultNav(p));
+  setExpandedSections({}); // reset nav to all-collapsed on persona switch
   setToastDismissed(false);
   setAutoExpandDoug(false);
   setFeedbackPhase("none");
@@ -3400,16 +3605,12 @@ function App() {
  // Handle sidebar navigation
  const handleNavigate = (target: string) => {
   setActiveNav(target);
-  // For Connie, clicking "My Teams" goes to step 1 of her flow
-  if (persona === "connie" && target === "my-teams") {
+  // For Connie, clicking "Team Health" resets to step 1 of her flow
+  if (persona === "connie" && (target === "team-health" || target.startsWith("team-health/"))) {
    setStep(1);
    setToastDismissed(false);
    setAutoExpandDoug(false);
    setFeedbackPhase("none");
-  }
-  // For Connie, clicking "Home" shows skeleton
-  if (persona === "connie" && target === "home") {
-   setStep(1); // We'll detect activeNav === "home" to show skeleton
   }
  };
 
@@ -3418,30 +3619,195 @@ function App() {
 
  // Helper: wraps children in WLNextLayout
  const Layout = ({ nav, children }: { nav?: string; children: React.ReactNode }) => (
-  <WLNextLayout persona={persona} activeNav={nav || activeNav} onNavigate={handleNavigate} onPersonaChange={switchPersona}>
+  <WLNextLayout persona={persona} activeNav={nav || activeNav} onNavigate={handleNavigate} onPersonaChange={switchPersona} expandedSections={expandedSections} setExpandedSections={setExpandedSections}>
    {children}
   </WLNextLayout>
  );
 
+ // ── Helper: map nav keys to readable page titles and subtitles ──────────
+ const navPageInfo: Record<string, { title: string; subtitle?: string }> = {
+  // Top-level
+  "org-health": { title: "Org Health", subtitle: "Engagement, feedback, recognition, and survey signals" },
+  "nadia-team-health": { title: "Team Health", subtitle: "Your HR team — individual signals and direct reports" },
+  "team-health": { title: "Team Health", subtitle: "How your team is doing across every signal" },
+  "performance": { title: "Performance", subtitle: "Reviews, goals, and development" },
+  "people": { title: "People", subtitle: "Directory, org chart, and team structures" },
+  "settings": { title: "Settings", subtitle: "Integrations, permissions, agent, and data" },
+  // Org Health sub-items (Nadia)
+  "org-health/engagement": { title: "Engagement", subtitle: "Org-wide engagement score, eNPS, and trends" },
+  "org-health/feedback": { title: "Feedback Themes", subtitle: "Anonymous inbox, themes, and sentiment analysis" },
+  "org-health/recognition": { title: "Recognition", subtitle: "Good Vibes activity and recognition analytics" },
+  "org-health/surveys": { title: "Surveys", subtitle: "Create, manage, and view survey results" },
+  // Team Health sub-items (Connie)
+  "team-health/engagement": { title: "Engagement", subtitle: "Your team's engagement score and trends" },
+  "team-health/feedback": { title: "Feedback Themes", subtitle: "Feedback themes across your direct reports" },
+  "team-health/recognition": { title: "Recognition", subtitle: "Recognition patterns and Good Vibes activity" },
+  // Performance sub-items
+  "performance/reviews": { title: "Reviews", subtitle: "Review cycles, completion tracking, and calibration" },
+  "performance/goals": { title: "Goals", subtitle: "Org goals, department goals, and alignment" },
+  "performance/team-goals": { title: "Team Goals", subtitle: "Your direct reports' goals and progress" },
+  "performance/my-goals": { title: "My Goals", subtitle: "Your personal goals and progress" },
+  "performance/my-reviews": { title: "My Reviews", subtitle: "Past reviews and active self/peer reviews" },
+  "performance/compensation": { title: "Compensation", subtitle: "Comp review cycles, benchmarking, and pay equity" },
+  "performance/development": { title: "Development", subtitle: "Career paths, growth plans, and succession" },
+  // People sub-items — no "People >" prefix, just the destination name
+  "people/my-team": { title: "My Team", subtitle: "Direct reports, health signals, and team overview" },
+  "people/good-vibes": { title: "Good Vibes Wall", subtitle: "Public recognition from across the team" },
+  "people/team-score": { title: "Team Score", subtitle: "How your team is doing" },
+  "people/directory": { title: "Directory", subtitle: "Searchable, filterable people directory" },
+  "people/org-chart": { title: "Org Chart", subtitle: "Visual org structure with intelligence overlays" },
+  "people/teams": { title: "Teams", subtitle: "Team structures, reporting lines, and membership" },
+  // Good Vibes (Doug)
+  "good-vibes": { title: "Good Vibes", subtitle: "Send and receive peer recognition" },
+  // Settings sub-items
+  "settings/integrations": { title: "Integrations", subtitle: "HRIS, Slack, Teams, Calendar, SSO" },
+  "settings/permissions": { title: "Permissions", subtitle: "Roles, access levels, and data visibility" },
+  "settings/agent": { title: "Agent", subtitle: "What the agent knows, surfaces, and acts on" },
+  "settings/data-privacy": { title: "Data & Privacy", subtitle: "Anonymity thresholds, retention, and export" },
+  "settings/organization": { title: "Organization", subtitle: "Company properties, custom fields, and branding" },
+ };
+
+ // Resolves the current nav key to a title/subtitle for skeleton pages
+ const getPageInfo = (key: string) => navPageInfo[key] || { title: key.replace(/[-/]/g, " ").replace(/\b\w/g, c => c.toUpperCase()) };
+
  // ── NADIA (HR Admin) ─────────────────────────────────────────────────────
  if (persona === "nadia") {
-  // Nadia's homepage IS the OrgHealth view. Other nav items go to skeleton.
-  if (activeNav === "home") {
+  // Org Health parent — the main interactive view
+  if (activeNav === "org-health") {
    return (
-    <Layout>
+    <Layout nav="org-health">
      <OrgHealth onNavigate={(target: string) => setActiveNav(target)} onToggleLog={() => drawerBus.toggle()} />
     </Layout>
    );
   }
 
-  // Any other nav destination for Nadia
+  // Nadia's Team Health — individual-focused view of her HR department
+  if (activeNav === "nadia-team-health") {
+   return (
+    <div style={{ fontFamily: sans }}>
+     <Layout nav="nadia-team-health">
+      <div className="max-w-full lg:max-w-[85%] xl:max-w-[70%] mx-auto">
+       <OrgHealthHeader title="Team Health" subtitle="Your People & Culture team" onToggleLog={() => drawerBus.toggle()} />
+
+       {/* Team members — individual signal cards */}
+       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+
+        {/* Ana Reyes — watch signal */}
+        <div style={{ background: token.white, border: `1px solid ${token.rule}`, borderRadius: 12, padding: 20 }}>
+         <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
+          <PhotoAvatar initials="AR" name="Ana Reyes" size="w-10 h-10" />
+          <div style={{ flex: 1 }}>
+           <div style={{ fontSize: 15, fontWeight: 600, color: token.ink }}>Ana Reyes</div>
+           <div style={{ fontSize: 12, color: token.muted }}>People Operations Lead · 2.4 yrs</div>
+          </div>
+          <div style={{ width: 10, height: 10, borderRadius: "50%", background: "#F59E0B" }} />
+         </div>
+         <div style={{ fontSize: 13, color: token.ink, lineHeight: 1.6, marginBottom: 8 }}>
+          Workload has been elevated for 3 weeks — she's carrying the comp review prep solo since Marcus went on leave. Engagement score dipped from 78 to 71. Last 1:1 was 12 days ago.
+         </div>
+         <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
+          <span style={{ fontFamily: mono, fontSize: 10, color: token.muted, letterSpacing: "0.05em" }}>Engagement 71 ↓7</span>
+          <span style={{ fontFamily: mono, fontSize: 10, color: token.muted, letterSpacing: "0.05em" }}>Workload High</span>
+          <span style={{ fontFamily: mono, fontSize: 10, color: "#92400E", letterSpacing: "0.05em" }}>1:1 overdue</span>
+         </div>
+        </div>
+
+        {/* Marcus Obi — on leave */}
+        <div style={{ background: token.white, border: `1px solid ${token.rule}`, borderRadius: 12, padding: 20 }}>
+         <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
+          <PhotoAvatar initials="MO" name="Marcus Obi" size="w-10 h-10" />
+          <div style={{ flex: 1 }}>
+           <div style={{ fontSize: 15, fontWeight: 600, color: token.ink }}>Marcus Obi</div>
+           <div style={{ fontSize: 12, color: token.muted }}>HR Generalist · 1.1 yrs</div>
+          </div>
+          <div style={{ fontFamily: mono, fontSize: 10, color: token.muted, background: token.faint, padding: "3px 8px", borderRadius: 4, letterSpacing: "0.05em" }}>ON LEAVE</div>
+         </div>
+         <div style={{ fontSize: 13, color: token.ink, lineHeight: 1.6, marginBottom: 8 }}>
+          Returning March 31. His open tickets have been redistributed to Ana and Priya. Two onboarding checklists he owned are 70% complete — may need coverage if delayed.
+         </div>
+         <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
+          <span style={{ fontFamily: mono, fontSize: 10, color: token.muted, letterSpacing: "0.05em" }}>Return Mar 31</span>
+          <span style={{ fontFamily: mono, fontSize: 10, color: token.muted, letterSpacing: "0.05em" }}>2 handoffs pending</span>
+         </div>
+        </div>
+
+        {/* Priya Sharma — healthy */}
+        <div style={{ background: token.white, border: `1px solid ${token.rule}`, borderRadius: 12, padding: 20 }}>
+         <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
+          <PhotoAvatar initials="PS" name="Priya Sharma" size="w-10 h-10" />
+          <div style={{ flex: 1 }}>
+           <div style={{ fontSize: 15, fontWeight: 600, color: token.ink }}>Priya Sharma</div>
+           <div style={{ fontSize: 12, color: token.muted }}>Talent & Development Specialist · 3.2 yrs</div>
+          </div>
+          <div style={{ width: 10, height: 10, borderRadius: "50%", background: "#22C55E" }} />
+         </div>
+         <div style={{ fontSize: 13, color: token.ink, lineHeight: 1.6, marginBottom: 8 }}>
+          Steady. Engagement is at 84, up slightly. She's leading the Q2 review cycle design and hit every milestone so far. Sent 3 Good Vibes this week — most active recognizer on the team.
+         </div>
+         <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
+          <span style={{ fontFamily: mono, fontSize: 10, color: token.muted, letterSpacing: "0.05em" }}>Engagement 84 ↑2</span>
+          <span style={{ fontFamily: mono, fontSize: 10, color: token.muted, letterSpacing: "0.05em" }}>Goals on track</span>
+          <span style={{ fontFamily: mono, fontSize: 10, color: token.muted, letterSpacing: "0.05em" }}>3 vibes sent</span>
+         </div>
+        </div>
+
+        {/* Jordan Kim — new hire, ramping */}
+        <div style={{ background: token.white, border: `1px solid ${token.rule}`, borderRadius: 12, padding: 20 }}>
+         <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
+          <PhotoAvatar initials="JK" name="Jordan Kim" size="w-10 h-10" />
+          <div style={{ flex: 1 }}>
+           <div style={{ fontSize: 15, fontWeight: 600, color: token.ink }}>Jordan Kim</div>
+           <div style={{ fontSize: 12, color: token.muted }}>HR Coordinator · 2 months</div>
+          </div>
+          <div style={{ fontFamily: mono, fontSize: 10, color: "#3B82F6", background: "#3B82F610", padding: "3px 8px", borderRadius: 4, letterSpacing: "0.05em" }}>RAMPING</div>
+         </div>
+         <div style={{ fontSize: 13, color: token.ink, lineHeight: 1.6, marginBottom: 8 }}>
+          Onboarding checklist is 85% complete. First pulse survey response was positive. Priya is her onboarding buddy and reports things are going smoothly. 30-day check-in is due this Friday.
+         </div>
+         <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
+          <span style={{ fontFamily: mono, fontSize: 10, color: token.muted, letterSpacing: "0.05em" }}>Onboarding 85%</span>
+          <span style={{ fontFamily: mono, fontSize: 10, color: "#1E40AF", letterSpacing: "0.05em" }}>30-day check-in due Fri</span>
+         </div>
+        </div>
+
+       </div>
+      </div>
+     </Layout>
+    </div>
+   );
+  }
+
+  // Org Health child pages — same header style, skeleton body with child page name
+  if (activeNav.startsWith("org-health/")) {
+   const pageInfo = getPageInfo(activeNav);
+   return (
+    <div style={{ fontFamily: sans }}>
+     <Layout nav={activeNav}>
+      <div className="max-w-full lg:max-w-[85%] xl:max-w-[70%] mx-auto">
+       <OrgHealthHeader title="Org Health" subtitle={pageInfo.title} onToggleLog={() => drawerBus.toggle()} />
+       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        {[1, 2, 3].map(i => (
+         <div key={i} style={{ background: token.faint, border: `1px solid ${token.rule}`, borderRadius: 8, padding: 20 }}>
+          <div style={{ height: 12, width: `${60 + i * 10}%`, background: token.rule, borderRadius: 4, marginBottom: 10 }} />
+          <div style={{ height: 10, width: `${40 + i * 8}%`, background: token.rule, borderRadius: 4, opacity: 0.5 }} />
+         </div>
+        ))}
+       </div>
+       <div style={{ fontFamily: mono, fontSize: 9, color: token.muted, letterSpacing: "0.1em", textTransform: "uppercase", textAlign: "center", marginTop: 32 }}>
+        Coming soon
+       </div>
+      </div>
+     </Layout>
+    </div>
+   );
+  }
+
+  // Any other nav destination for Nadia → skeleton page with title from IA
+  const pageInfo = getPageInfo(activeNav);
   return (
    <div style={{ fontFamily: sans }}>
     <Layout>
-     <SkeletonPage
-      title={activeNav === "people" ? "People" : activeNav === "planning" ? "Org & Planning" : "Settings"}
-      subtitle={activeNav === "people" ? "Directory, profiles, and Pingboard content" : activeNav === "planning" ? "Org charts, headcount planning, and role mapping" : undefined}
-     />
+     <SkeletonPage title={pageInfo.title} subtitle={pageInfo.subtitle} />
     </Layout>
    </div>
   );
@@ -3449,106 +3815,97 @@ function App() {
 
  // ── CONNIE (Manager) ─────────────────────────────────────────────────────
  if (persona === "connie") {
-  // If Connie clicks "Home" in nav, show skeleton homepage
-  if (activeNav === "home") {
+  // Team Health IS Connie's landing page — the main interactive flow
+  if (activeNav === "team-health" || activeNav.startsWith("team-health/")) {
+   // Step 1: Team Health dashboard with Slack toast overlay
+   if (step === 1) {
+    return (
+     <div style={{ fontFamily: sans }}>
+      <Layout nav="team-health">
+       <TeamHealthDashboard drawerOpen={false} onMemberClick={() => {}} autoExpandDoug={autoExpandDoug} onReady={() => setStep(2)} />
+      </Layout>
+
+      {!toastDismissed && (
+       <SlackToast
+        onOpen={() => {
+         setToastDismissed(true);
+         setTimeout(() => setAutoExpandDoug(true), 400);
+        }}
+        onDismiss={() => setToastDismissed(true)}
+       />
+      )}
+     </div>
+    );
+   }
+
+   // Step 2: Doug's profile with 1:1 agenda tab
+   if (step === 2) {
+    return (
+     <div style={{ fontFamily: sans }}>
+      <Layout nav="team-health">
+       <PersonProfile personKey="doug" viewer="connie" onBack={() => setStep(1)}>
+        <SharedAgenda viewer="connie" onWrapUp={() => setStep(3)} />
+       </PersonProfile>
+      </Layout>
+     </div>
+    );
+   }
+
+   // Step 3: Post-meeting dashboard with feedback toast
+   if (step === 3) {
+    return (
+     <div style={{ fontFamily: sans }}>
+      <Layout nav="team-health">
+       <TeamHealthDashboard
+        drawerOpen={false}
+        onMemberClick={() => {}}
+        autoExpandDoug={true}
+        postMeetingMode={true}
+        feedbackPhase={feedbackPhase}
+       />
+      </Layout>
+
+      {feedbackPhase !== "both-feedback" && (
+       <SlackFeedbackToast
+        onComplete={() => setFeedbackPhase("both-feedback")}
+       />
+      )}
+     </div>
+    );
+   }
+  }
+
+  // People > My Team — shows the same TeamHealthDashboard content (non-interactive)
+  if (activeNav === "people/my-team") {
    return (
     <div style={{ fontFamily: sans }}>
-     <Layout nav="home">
-      <ConnieHome />
+     <Layout nav="people/my-team">
+      <TeamHealthDashboard drawerOpen={false} onMemberClick={() => {}} autoExpandDoug={false} />
      </Layout>
     </div>
    );
   }
 
-  // If Connie clicks "People" in nav, show skeleton
-  if (activeNav === "people") {
-   return (
-    <div style={{ fontFamily: sans }}>
-     <Layout nav="people">
-      <SkeletonPage title="People" subtitle="Directory, profiles, and org chart" />
-     </Layout>
-    </div>
-   );
-  }
-
-  // My Teams flow - the main interactive flow for Connie
-  // Step 1: My Teams dashboard with Slack toast overlay → AgendaModal → Step 2
-  if (step === 1) {
-   return (
-    <div style={{ fontFamily: sans }}>
-     <Layout nav="my-teams">
-      <TeamHealthDashboard drawerOpen={false} onMemberClick={() => {}} autoExpandDoug={autoExpandDoug} onReady={() => setStep(2)} />
-     </Layout>
-
-     {!toastDismissed && (
-      <SlackToast
-       onOpen={() => {
-        setToastDismissed(true);
-        setTimeout(() => setAutoExpandDoug(true), 400);
-       }}
-       onDismiss={() => setToastDismissed(true)}
-      />
-     )}
-
-    </div>
-   );
-  }
-
-  // Step 2: Doug's profile with 1:1 agenda tab
-  if (step === 2) {
-   return (
-    <div style={{ fontFamily: sans }}>
-     <Layout nav="my-teams">
-      <PersonProfile personKey="doug" viewer="connie" onBack={() => setStep(1)}>
-       <SharedAgenda viewer="connie" onWrapUp={() => setStep(3)} />
-      </PersonProfile>
-     </Layout>
-    </div>
-   );
-  }
-
-  // Step 3: Post-meeting dashboard with feedback toast
-  if (step === 3) {
-   return (
-    <div style={{ fontFamily: sans }}>
-     <Layout nav="my-teams">
-      <TeamHealthDashboard
-       drawerOpen={false}
-       onMemberClick={() => {}}
-       autoExpandDoug={true}
-       postMeetingMode={true}
-       feedbackPhase={feedbackPhase}
-      />
-     </Layout>
-
-     {feedbackPhase !== "both-feedback" && (
-      <SlackFeedbackToast
-       onComplete={() => setFeedbackPhase("both-feedback")}
-      />
-     )}
-
-    </div>
-   );
-  }
+  // Any other Connie nav destination → skeleton page
+  const pageInfo = getPageInfo(activeNav);
+  return (
+   <div style={{ fontFamily: sans }}>
+    <Layout>
+     <SkeletonPage title={pageInfo.title} subtitle={pageInfo.subtitle} />
+    </Layout>
+   </div>
+  );
  }
 
  // ── DOUG (Employee) ──────────────────────────────────────────────────────
  if (persona === "doug") {
-  // If Doug clicks non-flow nav items
-  if (activeNav === "my-profile") {
+  // Non-home nav items → skeleton pages
+  if (activeNav !== "home" && !activeNav.startsWith("home")) {
+   const pageInfo = getPageInfo(activeNav);
    return (
     <div style={{ fontFamily: sans }}>
-     <Layout nav="my-profile">
-      <SkeletonPage title="My Profile" subtitle="Your info, skills, and career goals" />
-     </Layout>
-    </div>
-   );
-  }
-  if (activeNav === "people") {
-   return (
-    <div style={{ fontFamily: sans }}>
-     <Layout nav="people">
-      <SkeletonPage title="People" subtitle="Directory, profiles, and org chart" />
+     <Layout>
+      <SkeletonPage title={pageInfo.title} subtitle={pageInfo.subtitle} />
      </Layout>
     </div>
    );
@@ -3570,7 +3927,7 @@ function App() {
    return (
     <div style={{ fontFamily: sans }}>
      <Layout nav="home">
-      <DStep2Surface onAdvance={() => setStep(3)} />
+      <DStep2Surface onAdvance={() => setStep(3)} onBack={() => setStep(1)} />
      </Layout>
     </div>
    );

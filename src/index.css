@@ -53,7 +53,7 @@
     /* AI tile  -  Boardroom navy bg */
     --ai-tile: 231 75% 19%;          /* #0C1754 */
     --ai-tile-foreground: 40 20% 97%;/* Restin' ivory text */
-    --ai-tile-muted: 231 40% 62%;
+    --ai-tile-muted: 231 35% 72%;    /* #9FA6D1 — 7.0:1 on navy, AA+ */
     --ai-tile-risk: 17 100% 65%;     /* Same as --risk on dark bg, fine contrast */
     /* Chart signal lines on AI tile — light on dark navy */
     --ai-tile-line-engage: 0 0% 100%;      /* white */
