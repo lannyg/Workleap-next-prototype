@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { Leaf, Sparkles, Home, Users, ArrowUp, ChevronDown, ChevronRight, HeartPulse, Activity, TrendingUp, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ResponsiveContainer, AreaChart, Area, BarChart, Bar } from "recharts";
 import OrgHealth, { OrgHealthHeader } from "@/components/OrgHealth";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -441,11 +442,7 @@ const personaNav: Record<Persona, NavItem[]> = {
  // Manager: Team Health, Performance, People (3 items)
  // Team Health IS Connie's landing page — no separate Home
  connie: [
-  { key: "team-health", label: "Team Health", icon: HeartPulse, children: [
-   { key: "team-health/engagement", label: "Engagement" },
-   { key: "team-health/feedback", label: "Feedback Themes" },
-   { key: "team-health/recognition", label: "Recognition" },
-  ]},
+  { key: "team-health", label: "Team Health", icon: HeartPulse },
   { key: "performance", label: "Performance", icon: TrendingUp, children: [
    { key: "performance/reviews", label: "Reviews" },
    { key: "performance/team-goals", label: "Team Goals" },
@@ -1339,151 +1336,293 @@ const AgendaModal = ({ onClose, onConfirm, scheduledSlot }: { onClose: () => voi
 };
 
 const TeamHealthDashboard = ({ onMemberClick, drawerOpen = false, autoExpandDoug = false, postMeetingMode = false, feedbackPhase = "none" as "none" | "connie-feedback" | "both-feedback", onReady }: { onMemberClick?: (name: string) => void; drawerOpen?: boolean; autoExpandDoug?: boolean; postMeetingMode?: boolean; feedbackPhase?: "none" | "connie-feedback" | "both-feedback"; onReady?: () => void }) => {
+ const monoFont: React.CSSProperties = { fontFamily: "'SF Mono', 'Fira Code', Menlo, Consolas, monospace" };
  const [activeTeamKey, setActiveTeamKey] = useState(managerTeams[0].key);
- const [severityFilter, setSeverityFilter] = useState<"all" | "attention" | "watch" | "healthy">("all");
  const [expandedMember, setExpandedMember] = useState<string | null>(autoExpandDoug ? "Doug Lim" : null);
  const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
  const [agendaOpen, setAgendaOpen] = useState(false);
  const [agendaEntering, setAgendaEntering] = useState(false);
  const [scheduledSlot, setScheduledSlot] = useState<string | null>(null);
 
- // React to autoExpandDoug prop changes (e.g., from toast CTA)
  useEffect(() => {
   if (autoExpandDoug) setExpandedMember("Doug Lim");
  }, [autoExpandDoug]);
+
  const activeTeam = managerTeams.find(t => t.key === activeTeamKey) || managerTeams[0];
  const members = activeTeam.members;
 
- const needsAttention = members.filter(m => getMemberSeverity(m) === "attention");
- const watchList = members.filter(m => getMemberSeverity(m) === "watch");
- const healthy = members.filter(m => getMemberSeverity(m) === "healthy");
-
- const toggleFilter = (filter: "attention" | "watch" | "healthy") => {
-  setSeverityFilter(prev => prev === filter ? "all" : filter);
- };
+ // Separate Doug (hero) from other members, sort rest by severity (attention → watch → healthy)
+ const doug = members.find(m => m.name === "Doug Lim");
+ const severityOrder: Record<string, number> = { attention: 0, watch: 1, healthy: 2 };
+ const otherMembers = members
+  .filter(m => m.name !== "Doug Lim")
+  .sort((a, b) => severityOrder[getMemberSeverity(a)] - severityOrder[getMemberSeverity(b)]);
 
  const handleToggleMember = (name: string) => {
-  if (expandedMember === name) {
-   setExpandedMember(null);
-  } else {
-   setExpandedMember(name);
-   onMemberClick?.(name);
-  }
+  if (expandedMember === name) { setExpandedMember(null); }
+  else { setExpandedMember(name); onMemberClick?.(name); }
  };
 
- // Reset expansion when switching teams
  const handleTeamSwitch = (key: string) => {
   setActiveTeamKey(key);
   setExpandedMember(null);
-  setSeverityFilter("all");
+ };
+
+ /* ── Recharts data for widgets ── */
+ // eNPS scale 1-10 (weekly team pulse average)
+ const engagementData = [
+  { week: "W1", score: 8.6 }, { week: "W2", score: 8.7 }, { week: "W3", score: 8.4 },
+  { week: "W4", score: 8.2 }, { week: "W5", score: 8.0 }, { week: "W6", score: 7.7 },
+  { week: "W7", score: 7.5 }, { week: "W8", score: 8.1 },
+ ];
+
+ // Emerging themes — words are the focus, each has a frequency label
+ const feedbackThemes = [
+  { theme: "Career growth", frequency: "Trending up", emoji: "📈", color: "#6366F1" },
+  { theme: "Workload balance", frequency: "Recurring", emoji: "⚖️", color: "#F59E0B" },
+  { theme: "Manager support", frequency: "New this month", emoji: "🆕", color: "#10B981" },
+  { theme: "Recognition gaps", frequency: "Recurring", emoji: "🔄", color: "#EC4899" },
+  { theme: "Team dynamics", frequency: "Fading", emoji: "📉", color: "#8B5CF6" },
+ ];
+
+ const recognitionData = [
+  { month: "Oct", sent: 14, received: 18 },
+  { month: "Nov", sent: 16, received: 15 },
+  { month: "Dec", sent: 12, received: 11 },
+  { month: "Jan", sent: 8, received: 7 },
+  { month: "Feb", sent: 6, received: 5 },
+  { month: "Mar", sent: 9, received: 8 },
+ ];
+
+ /* ── Render a single team member tile (Nadia's "things to keep in mind" style) ── */
+ const renderMemberTile = (m: TeamMember) => {
+  const severity = (postMeetingMode && m.name === "Doug Lim") ? "watch" as const : getMemberSeverity(m);
+  const isExpanded = expandedMember === m.name;
+  const dotColor = severityDotColor[severity];
+
+  return (
+   <div key={m.initials} className="transition-all duration-300">
+    {/* Collapsed row — always visible */}
+    <button
+     onClick={() => handleToggleMember(m.name)}
+     className="w-full text-left flex items-center gap-3 py-4 px-1 cursor-pointer group"
+    >
+     <PhotoAvatar initials={m.initials} name={m.name} size="w-9 h-9" />
+     <div className="min-w-0 flex-1">
+      <div className="flex items-center gap-2">
+       <span className="text-[14px] font-medium text-foreground leading-tight">{m.name}</span>
+       <span className="text-[12px] text-muted-foreground">{m.role}</span>
+      </div>
+      <div className="text-[13px] text-muted-foreground leading-relaxed mt-0.5 line-clamp-1">{m.insight}</div>
+     </div>
+     <div className="flex items-center gap-2 shrink-0 ml-2">
+      <div className="w-2 h-2 rounded-full" style={{ background: dotColor }} title={severity} />
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+       className="text-muted-foreground/65 transition-transform duration-300 shrink-0"
+       style={{ transform: isExpanded ? "rotate(90deg)" : "rotate(0deg)" }}
+      ><polyline points="9 18 15 12 9 6" /></svg>
+     </div>
+    </button>
+
+    {/* Expanded detail — pushes content down */}
+    {isExpanded && m.details && (
+     <div className="pb-4 pl-1 pr-1" style={{ animation: "fadeIn 0.25s ease-out" }}>
+      <div className="space-y-3">
+       {/* Signal pills */}
+       <div className="flex items-center gap-2 flex-wrap">
+        {m.signals.map((s, i) => (
+         <div key={i} className="flex items-center gap-1.5 text-[12px] font-medium px-2.5 py-1 rounded-full"
+          style={{ background: s.color + "15", color: s.color }}>
+          <span className="w-1 h-1 rounded-full" style={{ background: s.color }} />
+          {s.label}: {s.value}
+         </div>
+        ))}
+       </div>
+
+       {/* Detail blocks */}
+       {m.details.map((d, i) => (
+        <div key={i} className="flex gap-3">
+         <div className="mt-0.5 text-muted-foreground/70 shrink-0">
+          {d.icon && detailIconMap[d.icon] ? detailIconMap[d.icon] : detailIconMap.note}
+         </div>
+         <div className="min-w-0">
+          <div className="text-[12px] font-medium text-foreground/70 mb-0.5">{d.label}</div>
+          <div className="text-[13px] text-muted-foreground leading-relaxed">{d.content}</div>
+         </div>
+        </div>
+       ))}
+
+       {/* Upcoming 1:1 */}
+       {m.upcoming1on1 && (
+        <div className="flex items-center gap-1.5 text-[12px] text-muted-foreground pt-1">
+         <span className="inline-block w-1.5 h-1.5 rounded-full bg-primary/40" />
+         Next 1:1: {m.upcoming1on1}
+        </div>
+       )}
+      </div>
+     </div>
+    )}
+   </div>
+  );
  };
 
  return (
   <div style={{ maxWidth: drawerOpen ? "100%" : undefined, transition: "max-width 0.35s cubic-bezier(0.4, 0, 0.2, 1)" }} className={drawerOpen ? "mx-auto" : "max-w-full lg:max-w-[85%] xl:max-w-[70%] mx-auto"}>
-   {/* Header - shared PageHeader component */}
-   <PageHeader title="My Teams" />
+   {/* ── Header — shared OrgHealthHeader ── */}
+   <OrgHealthHeader title="Team Health" subtitle="Hi Connie, here's what needs attention:" onToggleLog={() => drawerBus.toggle()} />
 
-   {/* Team segmented control */}
-   <div className="mb-6 -mt-8">
-    <div className="flex items-center gap-6 mb-5">
-     <div className="flex items-center rounded-lg border border-border overflow-hidden" role="tablist" aria-label="Switch team">
-      {managerTeams.map((team) => (
-       <button
-        key={team.key}
-        role="tab"
-        aria-selected={activeTeamKey === team.key}
-        onClick={() => handleTeamSwitch(team.key)}
-        className={`px-4 py-2 text-[13px] font-medium transition-all duration-150 ${
-         activeTeamKey === team.key
-          ? "bg-primary/10 text-primary"
-          : "bg-transparent text-muted-foreground hover:text-foreground hover:bg-muted/30"
-        }`}
-        style={{ fontFamily: "var(--font-sans)" }}
-       >
-        {team.label}
-        <span className={`ml-2 text-[11px] ${activeTeamKey === team.key ? "text-primary/60" : "text-muted-foreground/70"}`}>
-         {team.headcount}
-        </span>
-       </button>
+   {/* ── Team segmented control ── */}
+   <div className="mb-6">
+    <div className="flex items-center rounded-lg border border-border overflow-hidden w-fit" role="tablist">
+     {managerTeams.map((team) => (
+      <button key={team.key} role="tab" aria-selected={activeTeamKey === team.key}
+       onClick={() => handleTeamSwitch(team.key)}
+       className={`px-4 py-2 text-[13px] font-medium transition-all duration-150 ${
+        activeTeamKey === team.key ? "bg-primary/10 text-primary" : "bg-transparent text-muted-foreground hover:text-foreground hover:bg-muted/30"
+       }`}
+      >
+       {team.label}
+       <span className={`ml-2 text-[12px] ${activeTeamKey === team.key ? "text-primary/60" : "text-muted-foreground/70"}`}>{team.headcount}</span>
+      </button>
+     ))}
+    </div>
+   </div>
+
+   {/* ── Hero tile: Doug (attention signal) ── */}
+   {doug && (
+    <div
+     className="w-full bg-ai-tile rounded-2xl mb-6 overflow-hidden cursor-pointer group"
+     onClick={() => handleToggleMember("Doug Lim")}
+    >
+     <div className="p-8">
+      <div className="flex items-start gap-3 mb-5">
+       <p className="text-[26px] font-semibold leading-snug text-ai-tile-foreground flex-1" style={{ fontFamily: "var(--font-editorial-wide)" }}>
+        Quieter over the last 3 weeks. Career conversation from December still open.
+       </p>
+       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+        className="text-ai-tile-muted group-hover:text-ai-tile-foreground shrink-0 mt-2 transition-transform duration-300"
+        style={{ transform: expandedMember === "Doug Lim" ? "rotate(90deg)" : "rotate(0deg)" }}
+       ><polyline points="9 18 15 12 9 6" /></svg>
+      </div>
+
+      {/* Expanded detail inside hero */}
+      {expandedMember === "Doug Lim" && (
+       <div className="mb-5" style={{ animation: "fadeIn 0.25s ease-out" }}>
+        <div className="text-[14px] leading-relaxed text-ai-tile-muted mb-4">
+         Slack messages dropped ~40% starting Jan 14. Two 1:1s missed without rebooking. A career conversation from December has no documented follow-up. These signals converge — but the pattern suggests disengagement, not a performance gap.
+        </div>
+        <div className="p-4 rounded-xl border-l-[3px]" style={{ background: "rgba(230,126,34,0.08)", borderColor: "#e67e22" }}>
+         <p className="text-[12px] font-medium tracking-[0.15em] uppercase text-ai-tile-muted mb-1" style={monoFont}>Recommended next step</p>
+         <p className="text-[14px] leading-relaxed text-ai-tile-foreground/90 mb-3">Reconnect before it becomes a performance conversation. Lead with curiosity, not concern.</p>
+         <button
+          onClick={(e) => { e.stopPropagation(); setScheduleModalOpen(true); }}
+          className="inline-flex items-center gap-2 text-[13px] font-medium px-4 py-2 rounded-lg transition-all duration-200"
+          style={{ background: "rgba(255,255,255,0.1)", color: "hsl(var(--ai-tile-foreground))" }}
+         >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          Schedule 1:1 with Doug
+         </button>
+        </div>
+       </div>
+      )}
+
+      {/* Bottom row: avatar + info */}
+      <div className="flex items-center gap-3">
+       <PhotoAvatar initials="DL" name="Doug Lim" size="w-9 h-9" />
+       <div>
+        <div className="text-[15px] font-medium text-ai-tile-foreground">Doug Lim</div>
+        <div className="text-[13px] text-ai-tile-muted">Software Engineer · 1:1 tomorrow at 10:00 AM</div>
+       </div>
+       <div className="ml-auto flex items-center gap-1.5">
+        <div className="w-2 h-2 rounded-full" style={{ background: "#e67e22" }} />
+        <span className="text-[12px] font-medium text-ai-tile-muted">Needs attention</span>
+       </div>
+      </div>
+     </div>
+    </div>
+   )}
+
+   {/* ── Team members: single-column, borderless, push-expand ── */}
+   <div className="mb-2">
+    <span className="text-[12px] font-medium uppercase tracking-wider text-muted-foreground block mb-2" style={monoFont}>YOUR TEAM</span>
+   </div>
+   <div className="divide-y divide-border/50">
+    {otherMembers.map(m => renderMemberTile(m))}
+   </div>
+
+   {/* ══════════════════════════════════════════════════════════
+       WIDGETS — Apple-style data viz cards
+       ══════════════════════════════════════════════════════════ */}
+   <div className="mt-24">
+    <span className="text-[12px] font-medium uppercase tracking-wider text-muted-foreground block mb-6" style={monoFont}>TEAM SIGNALS</span>
+
+    <div className="grid grid-cols-2 gap-4 mb-4">
+     {/* ── Engagement eNPS widget ── */}
+     <div className="bg-card rounded-2xl p-6">
+      <span className="text-[48px] font-bold text-foreground leading-none tracking-tight" style={{ fontFamily: "var(--font-editorial-wide)" }}>8.1</span>
+      <div className="flex items-center gap-2 mt-2 mb-4">
+       <span className="text-[14px] text-muted-foreground">Team eNPS</span>
+       <span className="text-[12px] font-medium text-amber-500 dark:text-amber-400">↓ 0.5 over 8 wks</span>
+      </div>
+      <div className="h-[90px]">
+       <ResponsiveContainer width="100%" height="100%">
+        <AreaChart data={engagementData} margin={{ top: 4, right: 4, bottom: 0, left: 4 }}>
+         <defs>
+          <linearGradient id="engGrad" x1="0" y1="0" x2="0" y2="1">
+           <stop offset="5%" stopColor="#6366F1" stopOpacity={0.3} />
+           <stop offset="95%" stopColor="#6366F1" stopOpacity={0} />
+          </linearGradient>
+         </defs>
+         <Area type="monotone" dataKey="score" stroke="#6366F1" strokeWidth={2} fill="url(#engGrad)" dot={false} />
+        </AreaChart>
+       </ResponsiveContainer>
+      </div>
+     </div>
+
+     {/* ── Recognition trends widget ── */}
+     <div className="bg-card rounded-2xl p-6">
+      <span className="text-[48px] font-bold text-foreground leading-none tracking-tight" style={{ fontFamily: "var(--font-editorial-wide)" }}>9</span>
+      <div className="flex items-center gap-2 mt-2 mb-4">
+       <span className="text-[14px] text-muted-foreground">Good Vibes this month</span>
+       <span className="text-[12px] font-medium text-amber-500 dark:text-amber-400">↓ from 16</span>
+      </div>
+      <div className="h-[90px]">
+       <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={recognitionData} margin={{ top: 4, right: 4, bottom: 0, left: 4 }}>
+         <Bar dataKey="sent" radius={[4, 4, 0, 0]} fill="#8B5CF6" opacity={0.85} />
+         <Bar dataKey="received" radius={[4, 4, 0, 0]} fill="#8B5CF620" stroke="#8B5CF6" strokeWidth={1} />
+        </BarChart>
+       </ResponsiveContainer>
+      </div>
+      <div className="flex items-center gap-4 mt-3">
+       <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full" style={{ background: "#8B5CF6" }} /><span className="text-[12px] text-muted-foreground">Sent</span></div>
+       <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full border border-[#8B5CF6]" style={{ background: "#8B5CF620" }} /><span className="text-[12px] text-muted-foreground">Received</span></div>
+      </div>
+     </div>
+    </div>
+
+    {/* ── Emerging Themes widget (full width, word-focused) ── */}
+    <div className="bg-card rounded-2xl p-6">
+     <span className="text-[48px] font-bold text-foreground leading-none tracking-tight" style={{ fontFamily: "var(--font-editorial-wide)" }}>5</span>
+     <div className="flex items-center gap-2 mt-2 mb-1">
+      <span className="text-[14px] text-muted-foreground">Emerging themes this quarter</span>
+     </div>
+     <p className="text-[13px] text-muted-foreground mb-6">From pulse surveys, 1:1 notes, and Good Vibes</p>
+     <div className="flex flex-wrap gap-3">
+      {feedbackThemes.map((t, i) => (
+       <div key={i} className="flex items-center gap-2.5 px-4 py-3 rounded-xl border border-border/60 bg-secondary/30 hover:bg-secondary/50 transition-colors">
+        <span className="text-[18px]">{t.emoji}</span>
+        <div>
+         <span className="text-[14px] font-semibold text-foreground block leading-tight">{t.theme}</span>
+         <span className="text-[12px] text-muted-foreground">{t.frequency}</span>
+        </div>
+       </div>
       ))}
      </div>
     </div>
    </div>
 
-   {/* Filter chips */}
-   <div className="flex items-center gap-2 mb-5 flex-wrap" role="toolbar" aria-label="Filter by severity">
-    {needsAttention.length > 0 && (
-     <button
-      onClick={() => toggleFilter("attention")}
-      className="flex items-center gap-1.5 text-[11px] font-medium px-3 py-1.5 rounded-full transition-all duration-200"
-      style={{
-       background: severityFilter === "attention" ? "#e67e2230" : "#e67e2212",
-       color: "#e67e22",
-       boxShadow: severityFilter === "attention" ? "0 0 0 1px #e67e2250" : "none",
-      }}
-      aria-pressed={severityFilter === "attention"}
-     >
-      <span className="w-1.5 h-1.5 rounded-full" style={{ background: "#e67e22" }} />
-      {needsAttention.length} needs attention
-     </button>
-    )}
-    {watchList.length > 0 && (
-     <button
-      onClick={() => toggleFilter("watch")}
-      className="flex items-center gap-1.5 text-[11px] font-medium px-3 py-1.5 rounded-full transition-all duration-200"
-      style={{
-       background: severityFilter === "watch" ? "#f1c40f30" : "#f1c40f12",
-       color: "#c5a000",
-       boxShadow: severityFilter === "watch" ? "0 0 0 1px #f1c40f50" : "none",
-      }}
-      aria-pressed={severityFilter === "watch"}
-     >
-      <span className="w-1.5 h-1.5 rounded-full" style={{ background: "#f1c40f" }} />
-      {watchList.length} watch
-     </button>
-    )}
-    {healthy.length > 0 && (
-     <button
-      onClick={() => toggleFilter("healthy")}
-      className="flex items-center gap-1.5 text-[11px] font-medium px-3 py-1.5 rounded-full transition-all duration-200"
-      style={{
-       background: severityFilter === "healthy" ? "#27ae6030" : "#27ae6012",
-       color: "#27ae60",
-       boxShadow: severityFilter === "healthy" ? "0 0 0 1px #27ae6050" : "none",
-      }}
-      aria-pressed={severityFilter === "healthy"}
-     >
-      <span className="w-1.5 h-1.5 rounded-full" style={{ background: "#27ae60" }} />
-      {healthy.length} healthy
-     </button>
-    )}
-   </div>
-
-   {/* Cards grid */}
-   <div className="grid grid-cols-2 gap-3">
-    {members.map((m, index) => {
-     const severity = getMemberSeverity(m);
-     const isFaded = severityFilter !== "all" && severityFilter !== severity;
-     // When any card is expanded, fade all other cards
-     const someoneExpanded = expandedMember !== null;
-     const fadedByExpansion = someoneExpanded && expandedMember !== m.name;
-     return (
-      <TeamMemberCard
-       key={m.initials}
-       member={m}
-       isExpanded={expandedMember === m.name}
-       isFaded={isFaded || fadedByExpansion}
-       onToggle={() => handleToggleMember(m.name)}
-       onSchedule={() => setScheduleModalOpen(true)}
-       isRightColumn={index % 2 === 1}
-       postMeetingMode={postMeetingMode}
-       feedbackPhase={feedbackPhase}
-      />
-     );
-    })}
-   </div>
-
-   {/* ─── Schedule time modal (step 1 of scheduling flow) ─── */}
+   {/* ─── Schedule time modal ─── */}
    {scheduleModalOpen && !agendaOpen && (
     <div
      className="fixed inset-0 z-50 flex items-center justify-center"
@@ -1505,22 +1644,17 @@ const TeamHealthDashboard = ({ onMemberClick, drawerOpen = false, autoExpandDoug
        <p className="text-[12px] text-muted-foreground">Based on both your calendars, these times work.</p>
       </div>
       <div className="px-6 py-4 space-y-2">
-       <p className="text-[10px] font-medium tracking-[0.2em] uppercase text-muted-foreground/70 mb-3" style={{ fontFamily: mono }}>Suggested times</p>
+       <p className="text-[12px] font-medium tracking-[0.2em] uppercase text-muted-foreground mb-3" style={monoFont}>Suggested times</p>
        {[
         { day: "Tomorrow", time: "10:00 - 10:30 AM", note: "Both calendars open" },
         { day: "Thursday", time: "2:00 - 2:30 PM", note: "After standup" },
         { day: "Friday", time: "11:00 - 11:30 AM", note: "Quiet morning slot" },
        ].map((slot, i) => (
-        <button
-         key={i}
+        <button key={i}
          onClick={() => {
           setScheduledSlot(`${slot.day} · ${slot.time}`);
           setScheduleModalOpen(false);
-          // Brief pause then transition to full-screen agenda
-          setTimeout(() => {
-           setAgendaOpen(true);
-           requestAnimationFrame(() => requestAnimationFrame(() => setAgendaEntering(true)));
-          }, 250);
+          setTimeout(() => { setAgendaOpen(true); requestAnimationFrame(() => requestAnimationFrame(() => setAgendaEntering(true))); }, 250);
          }}
          className="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-border hover:border-foreground/12 hover:bg-foreground/[0.02] transition-all text-left group"
         >
@@ -1528,48 +1662,25 @@ const TeamHealthDashboard = ({ onMemberClick, drawerOpen = false, autoExpandDoug
           <span className="text-[13px] font-medium text-card-foreground">{slot.day}</span>
           <span className="text-[13px] text-muted-foreground ml-2">{slot.time}</span>
          </div>
-         <span className="text-[11px] text-muted-foreground/70 group-hover:text-muted-foreground transition-colors">{slot.note}</span>
+         <span className="text-[12px] text-muted-foreground group-hover:text-muted-foreground transition-colors">{slot.note}</span>
         </button>
        ))}
       </div>
       <div className="px-6 pb-5 pt-2 flex justify-end">
-       <button onClick={() => setScheduleModalOpen(false)} className="text-[12px] text-muted-foreground/60 hover:text-muted-foreground transition-colors px-3 py-1.5">Cancel</button>
+       <button onClick={() => setScheduleModalOpen(false)} className="text-[12px] text-muted-foreground hover:text-foreground transition-colors px-3 py-1.5">Cancel</button>
       </div>
      </div>
     </div>
    )}
 
-   {/* ─── Full-screen 1:1 agenda (step 2 - animates in from schedule modal) ─── */}
+   {/* ─── Full-screen 1:1 agenda ─── */}
    {agendaOpen && (
-    <div
-     className="fixed inset-0 z-50 bg-background"
-     style={{
-      opacity: agendaEntering ? 1 : 0,
-      transition: "opacity 0.35s ease",
-     }}
-    >
-     <div
-      style={{
-       transform: agendaEntering ? "scale(1)" : "scale(0.96)",
-       opacity: agendaEntering ? 1 : 0,
-       transition: "transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.35s ease",
-       height: "100%",
-      }}
-     >
+    <div className="fixed inset-0 z-50 bg-background" style={{ opacity: agendaEntering ? 1 : 0, transition: "opacity 0.35s ease" }}>
+     <div style={{ transform: agendaEntering ? "scale(1)" : "scale(0.96)", opacity: agendaEntering ? 1 : 0, transition: "transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.35s ease", height: "100%" }}>
       <AgendaModal
        scheduledSlot={scheduledSlot}
-       onClose={() => {
-        setAgendaEntering(false);
-        setTimeout(() => { setAgendaOpen(false); }, 350);
-       }}
-       onConfirm={() => {
-        setAgendaEntering(false);
-        setTimeout(() => {
-         setAgendaOpen(false);
-         setExpandedMember(null);
-         if (onReady) onReady();
-        }, 350);
-       }}
+       onClose={() => { setAgendaEntering(false); setTimeout(() => { setAgendaOpen(false); }, 350); }}
+       onConfirm={() => { setAgendaEntering(false); setTimeout(() => { setAgendaOpen(false); setExpandedMember(null); if (onReady) onReady(); }, 350); }}
       />
      </div>
     </div>
@@ -1589,229 +1700,179 @@ const TeamHealthDashboard = ({ onMemberClick, drawerOpen = false, autoExpandDoug
 // Mimics a macOS Slack notification toast
 // ─────────────────────────────────────────────────────────────────────────────
 
+/**
+ * SlackToast — realistic macOS Slack notification
+ * Real Slack desktop notifications show: app icon, workspace/channel name,
+ * sender name, message text, and an optional unfurled link preview (title + description).
+ * No interactive elements — just a clickable surface that opens Slack.
+ */
 const SlackToast = ({ onOpen, onDismiss, variant = "connie" }: { onOpen: () => void; onDismiss: () => void; variant?: "connie" | "doug" }) => {
  const isDougVariant = variant === "doug";
  return (
  <div
+  onClick={onOpen}
+  role="button"
   style={{
    position: "fixed",
    top: 24,
    right: 24,
    zIndex: 500,
-   width: 380,
-   background: "#fff",
+   width: 365,
    borderRadius: 14,
-   boxShadow: "0 8px 40px rgba(0,0,0,0.18), 0 2px 8px rgba(0,0,0,0.08)",
    overflow: "hidden",
    fontFamily: sans,
+   cursor: "pointer",
    animation: "slideIn 0.35s ease-out",
+   /* macOS notification style — frosted glass with subtle shadow */
+   background: "rgba(255,255,255,0.92)",
+   backdropFilter: "blur(20px)",
+   WebkitBackdropFilter: "blur(20px)",
+   boxShadow: "0 4px 24px rgba(0,0,0,0.12), 0 1px 4px rgba(0,0,0,0.06)",
   }}
  >
-  {/* Toast header */}
-  <div style={{
-   display: "flex", alignItems: "center", justifyContent: "space-between",
-   padding: "10px 14px 0",
-  }}>
-   <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
+  <div style={{ padding: "12px 14px" }}>
+   {/* Header row: Slack icon, app name, timestamp, close */}
+   <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
     <div style={{
      width: 20, height: 20, borderRadius: 5,
      background: "#4a154b",
-     display: "flex", alignItems: "center", justifyContent: "center",
+     display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
     }}>
-     <span style={{ color: "#fff", fontSize: 10, fontWeight: 700 }}>S</span>
+     <span style={{ color: "#fff", fontSize: 12, fontWeight: 700 }}>S</span>
     </div>
-    <span style={{ fontSize: 12, fontWeight: 600, color: "#1d1c1d" }}>Slack</span>
-    <span style={{ fontSize: 11, color: "#999" }}>· just now</span>
+    <span style={{ fontSize: 13, fontWeight: 600, color: "#1d1c1d", flex: 1 }}>Slack</span>
+    <span style={{ fontSize: 12, color: "#999" }}>now</span>
+    <button
+     onClick={(e) => { e.stopPropagation(); onDismiss(); }}
+     style={{
+      all: "unset", cursor: "pointer",
+      fontSize: 14, color: "#bbb", lineHeight: 1,
+      width: 18, height: 18,
+      display: "flex", alignItems: "center", justifyContent: "center",
+      borderRadius: 4,
+     }}
+    >✕</button>
    </div>
-   <button
-    onClick={onDismiss}
-    style={{
-     all: "unset", cursor: "pointer",
-     fontSize: 14, color: "#999", lineHeight: 1,
-     width: 20, height: 20,
-     display: "flex", alignItems: "center", justifyContent: "center",
-     borderRadius: 4,
-    }}
-   >
-    ✕
-   </button>
-  </div>
 
-  {/* Toast body */}
-  <div style={{ padding: "10px 14px 12px" }}>
-   <div style={{ fontSize: 12, fontWeight: 600, color: "#4a154b", marginBottom: 4 }}>
-    Workleap
+   {/* Sender + channel */}
+   <div style={{ fontSize: 13, fontWeight: 600, color: "#1d1c1d", marginBottom: 2 }}>
+    {isDougVariant ? "#workleap-nudges" : "Workleap"}
    </div>
-   <div style={{ fontSize: 13, color: "#1d1c1d", lineHeight: 1.5, marginBottom: 10 }}>
+
+   {/* Message body — plain text, as Slack renders it */}
+   <div style={{ fontSize: 13, color: "#444", lineHeight: 1.5, marginBottom: 8 }}>
     {isDougVariant
-     ? <>You have a 1:1 with <strong>Connie</strong> tomorrow. Anything on your mind?</>
-     : <>Things to know before your next 1:1 with <strong>Doug</strong>.</>
+     ? "You have a 1:1 with Connie tomorrow at 10 AM. Want to prep your talking points?"
+     : "Heads up — 3 signals are converging for Doug. Slack activity is down 40%, 2 missed 1:1s, and a career conversation from December is still open."
     }
    </div>
 
-   {/* Mini card preview */}
-   <div
-    onClick={onOpen}
-    role="button"
-    style={{
-     border: "1px solid #e0e0e0",
-     borderLeft: `3px solid ${isDougVariant ? "#6366F1" : "#e67e22"}`,
-     borderRadius: 6,
-     padding: "10px 12px",
-     cursor: "pointer",
-     background: "#fafafa",
-    }}
-   >
-    {isDougVariant ? (
-     <>
-      <div style={{ fontSize: 13, fontWeight: 600, color: "#1d1c1d", marginBottom: 4 }}>
-       1:1 with Connie Torres
-      </div>
-      <div style={{ fontSize: 11.5, color: "#666", lineHeight: 1.45 }}>
-       Tomorrow at 10:00 AM - tap to prepare
-      </div>
-      <div style={{ fontSize: 12, color: "#6366F1", fontWeight: 600, marginTop: 8 }}>
-       Prepare for this 1:1 →
-      </div>
-     </>
-    ) : (
-     <>
-    <div style={{ fontSize: 10, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: "#999", marginBottom: 3, fontFamily: mono }}>
-     3 converging signals
+   {/* Unfurled link preview — Slack shows these as a small bordered card */}
+   <div style={{
+    borderLeft: `3px solid ${isDougVariant ? "#6366F1" : "#e67e22"}`,
+    paddingLeft: 10,
+    marginLeft: 2,
+   }}>
+    <div style={{ fontSize: 13, fontWeight: 600, color: isDougVariant ? "#6366F1" : "#e67e22" }}>
+     {isDougVariant ? "1:1 Prep — Connie Torres" : "Doug may be disengaging"}
     </div>
-    <div style={{ fontSize: 13, fontWeight: 600, color: "#1d1c1d", marginBottom: 4 }}>
-     Doug may be disengaging
+    <div style={{ fontSize: 12, color: "#888", lineHeight: 1.45, marginTop: 2 }}>
+     {isDougVariant
+      ? "Tomorrow at 10:00 AM · Review your agenda"
+      : "Review signals and schedule a check-in"
+     }
     </div>
-    <div style={{ fontSize: 11.5, color: "#666", lineHeight: 1.45 }}>
-     Slack activity down 40% · 2 missed 1:1s · Career conversation still open
-    </div>
-    <div style={{ fontSize: 12, color: "#e67e22", fontWeight: 600, marginTop: 8 }}>
-     Look into this →
-    </div>
-     </>
-    )}
    </div>
   </div>
  </div>
  );
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Post-meeting Slack feedback toast - appears on the dashboard after the 1:1
-// Connie leaves her carry-forward items and notes, then Doug's feedback arrives
-// ─────────────────────────────────────────────────────────────────────────────
+/**
+ * SlackFeedbackToast — realistic macOS Slack notification sequence
+ * Phase 1: Post-meeting nudge from Workleap bot ("Your 1:1 just wrapped up")
+ * Phase 2: Confirmation that notes were saved (simulates Slack bot reply)
+ * Phase 3: Doug's reflection arrives as a new notification
+ *
+ * Real Slack notifications are read-only. Interactive elements (checkboxes,
+ * textareas, buttons) only exist inside the Slack app itself, not in macOS toasts.
+ */
 const SlackFeedbackToast = ({ onComplete }: { onComplete: () => void }) => {
  const [phase, setPhase] = useState<"connie" | "submitted" | "doug-arrives">("connie");
- const [carryForward, setCarryForward] = useState(true);
- const [noteText, setNoteText] = useState("Good energy once we got into it. He's not checked out - he's waiting for direction.");
 
- const handleSubmit = () => {
-  setPhase("submitted");
-  // After Connie submits, Doug's feedback arrives
-  setTimeout(() => setPhase("doug-arrives"), 2000);
+ const handleClick = () => {
+  if (phase === "connie") {
+   setPhase("submitted");
+   // Simulate Doug's reflection arriving after a short delay
+   setTimeout(() => setPhase("doug-arrives"), 2500);
+  } else if (phase === "doug-arrives") {
+   onComplete();
+  }
  };
 
  return (
   <div
+   onClick={handleClick}
+   role="button"
    style={{
-    position: "fixed", top: 24, right: 24, zIndex: 500, width: 400,
-    background: "#fff", borderRadius: 14,
-    boxShadow: "0 8px 40px rgba(0,0,0,0.18), 0 2px 8px rgba(0,0,0,0.08)",
-    overflow: "hidden", fontFamily: sans,
+    position: "fixed", top: 24, right: 24, zIndex: 500, width: 365,
+    borderRadius: 14, overflow: "hidden", fontFamily: sans, cursor: "pointer",
     animation: "slideIn 0.35s ease-out",
+    background: "rgba(255,255,255,0.92)",
+    backdropFilter: "blur(20px)",
+    WebkitBackdropFilter: "blur(20px)",
+    boxShadow: "0 4px 24px rgba(0,0,0,0.12), 0 1px 4px rgba(0,0,0,0.06)",
    }}
   >
-   {/* Toast header */}
-   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 14px 0" }}>
-    <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
-     <div style={{ width: 20, height: 20, borderRadius: 5, background: "#4a154b", display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <span style={{ color: "#fff", fontSize: 10, fontWeight: 700 }}>S</span>
+   <div style={{ padding: "12px 14px" }}>
+    {/* Header row */}
+    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+     <div style={{ width: 20, height: 20, borderRadius: 5, background: "#4a154b", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+      <span style={{ color: "#fff", fontSize: 12, fontWeight: 700 }}>S</span>
      </div>
-     <span style={{ fontSize: 12, fontWeight: 600, color: "#1d1c1d" }}>Slack</span>
-     <span style={{ fontSize: 11, color: "#999" }}>· just now</span>
+     <span style={{ fontSize: 13, fontWeight: 600, color: "#1d1c1d", flex: 1 }}>Slack</span>
+     <span style={{ fontSize: 12, color: "#999" }}>now</span>
     </div>
-   </div>
 
-   <div style={{ padding: "10px 14px 14px" }}>
-    <div style={{ fontSize: 12, fontWeight: 600, color: "#4a154b", marginBottom: 4 }}>Workleap</div>
+    {/* Sender */}
+    <div style={{ fontSize: 13, fontWeight: 600, color: "#1d1c1d", marginBottom: 2 }}>Workleap</div>
 
     {phase === "connie" && (
      <>
-      <p style={{ fontSize: 13, color: "#1d1c1d", lineHeight: 1.5, marginBottom: 10 }}>
-       Your 1:1 with Doug just wrapped up. Quick check-in:
-      </p>
-      <div style={{ border: "1px solid #e0e0e0", borderLeft: "3px solid #4a154b", borderRadius: 6, padding: "12px 14px", background: "#fafafa" }}>
-       <div style={{ fontSize: 10, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "#999", marginBottom: 8, fontFamily: mono }}>Carry to next agenda?</div>
-       <div
-        onClick={() => setCarryForward(!carryForward)}
-        style={{ display: "flex", gap: 8, alignItems: "flex-start", marginBottom: 10, cursor: "pointer" }}
-       >
-        <div style={{
-         width: 16, height: 16, border: `1.5px solid ${carryForward ? "#1d1c1d" : "#ccc"}`, borderRadius: 3, flexShrink: 0, marginTop: 1,
-         display: "flex", alignItems: "center", justifyContent: "center", background: carryForward ? "#1d1c1d" : "transparent",
-        }}>
-         {carryForward && <span style={{ color: "#fff", fontSize: 10 }}>✓</span>}
-        </div>
-        <span style={{ fontSize: 12.5, color: "#1d1c1d", lineHeight: 1.4 }}>Follow up on career path next steps</span>
+      <div style={{ fontSize: 13, color: "#444", lineHeight: 1.5, marginBottom: 8 }}>
+       Your 1:1 with Doug just wrapped up. I've saved "Follow up on career path next steps" to your next agenda.
+      </div>
+      <div style={{ borderLeft: "3px solid #4a154b", paddingLeft: 10, marginLeft: 2 }}>
+       <div style={{ fontSize: 13, fontWeight: 600, color: "#4a154b" }}>Post-meeting summary ready</div>
+       <div style={{ fontSize: 12, color: "#888", lineHeight: 1.45, marginTop: 2 }}>
+        Tap to add notes in Slack →
        </div>
-
-       <div style={{ borderTop: "1px solid #e5e5e5", margin: "10px 0" }} />
-       <div style={{ fontSize: 12, color: "#555", marginBottom: 6 }}>Anything to remember?</div>
-       <textarea
-        value={noteText}
-        onChange={e => setNoteText(e.target.value)}
-        style={{
-         width: "100%", minHeight: 40, fontFamily: sans, fontSize: 12, lineHeight: 1.5,
-         border: "1px solid #e0e0e0", borderRadius: 4, padding: "6px 8px", resize: "vertical",
-         color: "#1d1c1d", background: "#fff", boxSizing: "border-box",
-        }}
-       />
-       <button
-        onClick={handleSubmit}
-        style={{
-         all: "unset", cursor: "pointer", fontFamily: sans, fontSize: 12, fontWeight: 600,
-         color: "#fff", background: "#1d1c1d", padding: "8px 16px", borderRadius: 4,
-         marginTop: 8, display: "block", textAlign: "center", width: "100%", boxSizing: "border-box",
-        }}
-       >
-        Save
-       </button>
       </div>
      </>
     )}
 
     {phase === "submitted" && (
      <div style={{ animation: "fadeIn 0.3s ease-out" }}>
-      <p style={{ fontSize: 13, color: "#1d1c1d", lineHeight: 1.5, marginBottom: 6 }}>
-       Got it. Career path follow-up will be at the top of your next 1:1 prep with Doug.
-      </p>
-      <p style={{ fontSize: 12, color: "#999", lineHeight: 1.5 }}>
-       Waiting for Doug's reflection...
-      </p>
+      <div style={{ fontSize: 13, color: "#444", lineHeight: 1.5 }}>
+       ✓ Notes saved. Career path follow-up is at the top of your next 1:1 prep with Doug.
+      </div>
+      <div style={{ fontSize: 12, color: "#999", marginTop: 6, lineHeight: 1.5 }}>
+       Waiting for Doug's reflection…
+      </div>
      </div>
     )}
 
     {phase === "doug-arrives" && (
      <div style={{ animation: "fadeIn 0.3s ease-out" }}>
-      <p style={{ fontSize: 13, color: "#1d1c1d", lineHeight: 1.5, marginBottom: 8 }}>
-       Doug shared his reflection:
-      </p>
-      <div style={{ border: "1px solid #e0e0e0", borderLeft: "3px solid #f1c40f", borderRadius: 6, padding: "10px 12px", background: "#fffdf0", marginBottom: 10 }}>
-       <div style={{ fontSize: 10, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "#c5a000", marginBottom: 4, fontFamily: mono }}>Doug's take</div>
-       <p style={{ fontSize: 12.5, color: "#1d1c1d", lineHeight: 1.5, margin: 0 }}>
-        "There's more I want to come back to" - the career path conversation was raised but he doesn't feel it's resolved yet.
-       </p>
+      <div style={{ fontSize: 13, color: "#444", lineHeight: 1.5, marginBottom: 8 }}>
+       Doug shared his meeting reflection.
       </div>
-      <button
-       onClick={onComplete}
-       style={{
-        all: "unset", cursor: "pointer", fontFamily: sans, fontSize: 12, fontWeight: 600,
-        color: "#fff", background: "#1d1c1d", padding: "8px 16px", borderRadius: 4,
-        display: "block", textAlign: "center", width: "100%", boxSizing: "border-box",
-       }}
-      >
-       Update Doug's card
-      </button>
+      <div style={{ borderLeft: "3px solid #f1c40f", paddingLeft: 10, marginLeft: 2 }}>
+       <div style={{ fontSize: 13, fontWeight: 600, color: "#b8960c" }}>Doug's take</div>
+       <div style={{ fontSize: 12, color: "#888", lineHeight: 1.45, marginTop: 2 }}>
+        "There's more I want to come back to" — career path raised but not resolved.
+       </div>
+      </div>
      </div>
     )}
    </div>
