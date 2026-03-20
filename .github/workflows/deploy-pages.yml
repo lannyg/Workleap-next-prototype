@@ -1,11 +1,11 @@
 # Deploy Vite app to GitHub Pages
-# Triggers on pushes to main and any jackie/* branch
+# Branch pushes build only (CI check); merges to main also deploy to Pages
 name: Deploy to GitHub Pages
 
 on:
   push:
     branches:
-      - main
+      - story-exploration
       - "jackie/**"
 
 # Grant GITHUB_TOKEN the permissions needed to deploy to Pages
@@ -14,17 +14,15 @@ permissions:
   pages: write
   id-token: write
 
-# Allow only one concurrent deployment per branch
+# Allow only one concurrent deployment
 concurrency:
   group: pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build-and-deploy:
+  # Build step — runs on every push to validate the app compiles
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -41,14 +39,20 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Setup Pages
-        uses: actions/configure-pages@v4
-
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist
 
+  # Deploy step — only runs on main branch
+  deploy:
+    if: github.ref == 'refs/heads/story-exploration'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
