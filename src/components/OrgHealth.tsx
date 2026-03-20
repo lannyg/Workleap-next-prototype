@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef, createContext, useContext } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { cn } from "@/lib/utils";
-import { Sparkles, X, ChevronRight, ChevronDown, Leaf } from "lucide-react";
+import { Sparkles, X, Leaf } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -14,13 +14,7 @@ import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianG
 
 // ─── Theme context ───────────────────────────────────────────────────────────
 
-type ThemeMode = "light" | "system" | "dark";
-const ThemeContext = createContext<{ themeMode: ThemeMode; setThemeMode: (m: ThemeMode) => void }>({
- themeMode: "system",
- setThemeMode: () => {},
-});
-
-const useTheme = () => useContext(ThemeContext);
+// Theme is now managed by MeetingSidebar in App.tsx — no local theme context needed
 
 // ─── Mock data ───────────────────────────────────────────────────────────────
 
@@ -45,7 +39,7 @@ const departments = [
    performance:[80, 80, 79, 78, 78, 77, 76, 76, 75, 74, 74, 74],
    managerEff: [78, 78, 77, 76, 75, 74, 73, 73, 72, 72, 72, 72],
   },
-  sources: ["OV Pulse", "Slack", "Jira", "HiBob"],
+  sources: ["Pulse Survey", "Slack", "Jira", "HiBob"],
  },
  {
   name: "Sales", headcount: 38, lead: "Marcus Johnson",
@@ -66,7 +60,7 @@ const departments = [
    performance:[84, 84, 83, 83, 83, 82, 82, 82, 82, 82, 82, 82],
    managerEff: [80, 80, 79, 79, 79, 78, 78, 78, 78, 78, 78, 78],
   },
-  sources: ["OV Pulse", "Slack", "Workleap Comp"],
+  sources: ["Pulse Survey", "Slack", "Comp Review"],
  },
  {
   name: "Marketing", headcount: 24, lead: "Priya Patel",
@@ -86,7 +80,7 @@ const departments = [
    performance:[78, 78, 79, 79, 79, 80, 80, 80, 80, 80, 80, 80],
    managerEff: [82, 82, 83, 83, 84, 84, 84, 85, 85, 85, 85, 85],
   },
-  sources: ["OV Pulse", "HiBob"],
+  sources: ["Pulse Survey", "HiBob"],
  },
  {
   name: "Customer Success", headcount: 31, lead: "James Park",
@@ -107,7 +101,7 @@ const departments = [
    performance:[74, 74, 75, 75, 76, 76, 77, 77, 78, 78, 78, 78],
    managerEff: [76, 77, 78, 78, 79, 80, 80, 81, 81, 82, 82, 82],
   },
-  sources: ["OV Pulse", "Slack", "HiBob"],
+  sources: ["Pulse Survey", "Slack", "HiBob"],
  },
  {
   name: "People Ops", headcount: 12, lead: "Ana Rivera",
@@ -127,7 +121,7 @@ const departments = [
    performance:[82, 82, 83, 83, 83, 84, 84, 84, 84, 84, 84, 84],
    managerEff: [88, 88, 89, 89, 89, 90, 90, 90, 90, 90, 90, 90],
   },
-  sources: ["OV Pulse", "HiBob"],
+  sources: ["Pulse Survey", "HiBob"],
  },
  {
   name: "Finance", headcount: 16, lead: "Tom Williams",
@@ -147,7 +141,7 @@ const departments = [
    performance:[78, 78, 77, 77, 77, 76, 76, 76, 76, 76, 76, 76],
    managerEff: [78, 77, 77, 76, 76, 75, 75, 74, 74, 74, 74, 74],
   },
-  sources: ["OV Pulse", "Outlook", "Workleap Perf"],
+  sources: ["Pulse Survey", "Outlook", "Performance Review"],
  },
 ];
 
@@ -178,7 +172,7 @@ const narratives: Record<string, NarrativeData> = {
   story: "Steady upward trajectory on all signals. The team offsite in November was a clear inflection point. Priya's manager effectiveness score of 85 is the second highest in the org.",
   correlations: "Manager effectiveness and engagement are tightly coupled here - both rose together. This is what good management looks like in the data.",
   recommendation: "Send recognition to Priya. Share the Marketing pattern with other department leads as a concrete example of what works.",
-  action: { type: "auto", label: "Send recognition to Priya", detail: "Officevibe recognition for outstanding management effectiveness" },
+  action: { type: "auto", label: "Send recognition to Priya", detail: "Recognition for outstanding management effectiveness" },
  },
  "Customer Success": {
   headline: "Customer Success just turned a corner - protect the momentum.",
@@ -245,63 +239,12 @@ const signalBullets: Record<string, string[]> = {
  ],
 };
 
-// Department-specific contextual signals- what's driving the headline
-const deptSignals: Record<string, { label: string; level: "risk" | "watch" | "healthy" }[]> = {
- Engineering: [
-  { label: "Slack sentiment declining 3wks", level: "risk" },
-  { label: "Jira velocity ↓15%", level: "risk" },
-  { label: "2 skip-level requests", level: "watch" },
-  { label: "3 tenure milestones missed", level: "watch" },
- ],
- Sales: [
-  { label: "Comp 12% below market", level: "risk" },
-  { label: "2 Q4 departures", level: "watch" },
-  { label: "Performance strong at 82%", level: "healthy" },
-  { label: "Pipeline coverage 1.4x", level: "healthy" },
- ],
- Marketing: [
-  { label: "Post-offsite engagement lift", level: "healthy" },
-  { label: "Turnover halved in 12mo", level: "healthy" },
-  { label: "Mgr score 85- 2nd highest", level: "healthy" },
- ],
- "Customer Success": [
-  { label: "Engagement ↑11pts in 6mo", level: "healthy" },
-  { label: "1:1 cadence restored", level: "healthy" },
-  { label: "Recovery still fragile", level: "watch" },
- ],
- "People Ops": [
-  { label: "All signals flat-line healthy", level: "healthy" },
-  { label: "Mgr score 90- org high", level: "healthy" },
- ],
- Finance: [
-  { label: "1 mgr- no 1:1s in 4wks", level: "risk" },
-  { label: "Mgr effectiveness ↓4pts", level: "watch" },
-  { label: "Tracking Eng curve at -3mo", level: "watch" },
- ],
-};
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 const riskColor = (level: "risk" | "watch" | "healthy") =>
  level === "risk" ? "bg-risk" : level === "watch" ? "bg-watch" : "bg-healthy";
 
-const getAIPrompts = (dept: Dept) => {
- const isHealthy = dept.riskLevel === "healthy";
- if (isHealthy) return [
-  `How can I replicate ${dept.name}'s engagement success across other departments?`,
-  `What's driving ${dept.name}'s strong retention?`,
-  `Show me best practices from ${dept.name} for manager effectiveness`,
- ];
- const isRisk = dept.riskLevel === "risk";
- return [
-  isRisk && dept.turnover > 15 ? `Why is turnover spiking in ${dept.name} and what can I do now?` :
-  isRisk ? `What's driving the engagement drop in ${dept.name}?` :
-  `What are the early warning signs in ${dept.name}?`,
-  `Compare ${dept.name} to the rest of the org over the last 6 months`,
-  isRisk ? `What would happen if we don't intervene in ${dept.name}?` :
-  `What should I watch for in ${dept.name} next quarter?`,
- ];
-};
 
 // ─── Shared components ───────────────────────────────────────────────────────
 
@@ -421,16 +364,17 @@ const MultiSignalChart = ({ dept, darkBg = false, onShare }: { dept: Dept; darkB
   { key: "performance", color: "hsl(var(--ai-tile-line-perf))" },
   { key: "mgrEff", color: "hsl(var(--ai-tile-line-mgr))" },
  ] : [
-  { key: "engagement", color: "#1a1a1a" },
+  { key: "engagement", color: "hsl(var(--foreground) / 0.8)" },
   { key: "turnover", color: "#e74c3c" },
-  { key: "performance", color: "#4a90b8" },
-  { key: "mgrEff", color: "#7c6bc4" },
+  { key: "performance", color: "#5ba3cc" },
+  { key: "mgrEff", color: "#9b8ad8" },
  ];
 
- const legendColor = darkBg ? "hsl(var(--ai-tile-legend) / 0.55)" : undefined;
- const gridColor = darkBg ? "hsl(var(--ai-tile-foreground) / 0.08)" : "rgba(0,0,0,0.06)";
- const axisColor = darkBg ? "hsl(var(--ai-tile-foreground) / 0.35)" : "#999";
- const cursorColor = darkBg ? "hsl(var(--ai-tile-foreground) / 0.15)" : "rgba(0,0,0,0.06)";
+ // Use theme-aware colors so charts work in both light and dark mode
+ const legendColor = darkBg ? "hsl(var(--ai-tile-legend) / 0.55)" : "hsl(var(--muted-foreground) / 0.6)";
+ const gridColor = darkBg ? "hsl(var(--ai-tile-foreground) / 0.08)" : "hsl(var(--foreground) / 0.06)";
+ const axisColor = darkBg ? "hsl(var(--ai-tile-foreground) / 0.35)" : "hsl(var(--muted-foreground) / 0.7)";
+ const cursorColor = darkBg ? "hsl(var(--ai-tile-foreground) / 0.15)" : "hsl(var(--foreground) / 0.06)";
 
  // Build recharts data array
  const data = MONTHS_12.map((month, i) => ({
@@ -441,25 +385,35 @@ const MultiSignalChart = ({ dept, darkBg = false, onShare }: { dept: Dept; darkB
   mgrEff: dept.trends.managerEff[i],
  }));
 
+ // Share button uses theme-aware CSS variables so it works in both light and dark mode
  const shareBtnStyle = darkBg
-  ? { background: "hsl(var(--ai-tile-foreground) / 0.08)", border: "1px solid hsl(var(--ai-tile-foreground) / 0.12)", color: "hsl(var(--ai-tile-foreground) / 0.55)" }
-  : { background: "rgba(0,0,0,0.04)", border: "1px solid rgba(0,0,0,0.08)", color: "rgba(0,0,0,0.45)" };
+  ? { background: "hsl(var(--ai-tile-foreground) / 0.15)", border: "1px solid hsl(var(--ai-tile-foreground) / 0.25)", color: "hsl(var(--ai-tile-foreground) / 0.85)" }
+  : { background: "hsl(var(--foreground) / 0.06)", border: "1px solid hsl(var(--foreground) / 0.12)", color: "hsl(var(--foreground) / 0.6)" };
  const shareBtnHoverStyle = darkBg
-  ? { background: "hsl(var(--ai-tile-foreground) / 0.15)", color: "hsl(var(--ai-tile-foreground) / 0.8)" }
-  : { background: "rgba(0,0,0,0.08)", color: "rgba(0,0,0,0.7)" };
+  ? { background: "hsl(var(--ai-tile-foreground) / 0.25)", color: "hsl(var(--ai-tile-foreground) / 1)" }
+  : { background: "hsl(var(--foreground) / 0.12)", color: "hsl(var(--foreground) / 0.85)" };
 
  return (
   <div>
    {/* Chart area - tooltips only, no share overlay */}
-   <ResponsiveContainer width="100%" height={160}>
-    <LineChart data={data} margin={{ top: 8, right: 4, bottom: 0, left: -20 }}>
+   <ResponsiveContainer width="100%" height={180}>
+    <LineChart data={data} margin={{ top: 8, right: 4, bottom: 20, left: -20 }}>
      <CartesianGrid stroke={gridColor} strokeDasharray="none" vertical={false} />
      <XAxis
       dataKey="month"
-      tick={{ fontSize: 9, fill: axisColor }}
+      tick={onShare ? (props: Record<string, unknown>) => {
+       const { x, y, payload } = props as { x: number; y: number; payload: { index: number; value: string } };
+       // Only show every 3rd label (Apr, Jul, Oct, Jan) to prevent overlap
+       if (payload.index % 3 !== 0) return <g />;
+       return (
+        <text x={x} y={(y as number) + 12} textAnchor="middle" fontSize={9} letterSpacing="normal" fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace" fill={axisColor} style={{ letterSpacing: "normal", textTransform: "none" as const, fontKerning: "normal" }}>
+         {payload.value}
+        </text>
+       );
+      } : false}
       axisLine={false}
       tickLine={false}
-      interval={0}
+      height={onShare ? undefined : 1}
      />
      <YAxis hide />
      <Tooltip
@@ -494,12 +448,12 @@ const MultiSignalChart = ({ dept, darkBg = false, onShare }: { dept: Dept; darkB
     {onShare && (
      <button
       onClick={(e) => { e.stopPropagation(); onShare(); }}
-      className="flex items-center gap-1.5 px-2 py-1 rounded-md text-[10px] font-medium transition-all duration-150 hover:shadow-sm shrink-0"
+      className="flex items-center gap-1.5 min-h-[36px] min-w-[36px] px-3 py-2 rounded-lg text-[11px] font-medium transition-all duration-150 hover:shadow-sm shrink-0"
       style={shareBtnStyle}
       onMouseEnter={(e) => { Object.assign(e.currentTarget.style, shareBtnHoverStyle); }}
       onMouseLeave={(e) => { Object.assign(e.currentTarget.style, shareBtnStyle); }}
      >
-      <ShareIconSvg size={11} />
+      <ShareIconSvg size={12} />
       <span>Share</span>
      </button>
     )}
@@ -516,313 +470,10 @@ const SeverityDot = ({ level, size = "w-2 h-2", onTile = false }: { level: "risk
 };
 
 const SourceChip = ({ label }: { label: string }) => (
- <span className="text-[10px] text-muted-foreground/60 bg-secondary px-2.5 py-0.5 rounded-full">{label}</span>
+ <span className="text-[10px] font-medium text-muted-foreground bg-secondary px-2.5 py-1 rounded-full">{label}</span>
 );
 
-// ─── Detail Drawer ───────────────────────────────────────────────────────────
-
-const DetailDrawer = ({ dept, onClose }: { dept: Dept; onClose: () => void }) => {
- const n = narratives[dept.name];
- const [aiExpanded, setAiExpanded] = useState(false);
- const [aiQuery, setAiQuery] = useState("");
- const [aiAnswer, setAiAnswer] = useState<string | null>(null);
- const inputRef = useRef<HTMLInputElement>(null);
-
- const handleAsk = () => {
-  if (!aiQuery.trim()) return;
-  setAiAnswer(`Based on cross-referencing 14 data sources, ${dept.name}'s primary signal driver is ${dept.riskLevel === "risk" ? "declining manager effectiveness correlated with rising attrition markers" : dept.riskLevel === "watch" ? "a comp-to-market gap that's widening faster than peer departments" : "strong management cadence producing compounding engagement gains"}. Recommend ${n.recommendation.split(".")[0].toLowerCase()}.`);
-  setAiQuery("");
- };
-
- return (
-  <div className="w-full h-screen bg-card border-l border-border flex flex-col overflow-hidden pb-14">
-   {/* Header- sticky */}
-   <div className="flex items-center justify-between px-6 py-6 border-b border-border shrink-0">
-    <div>
-     <div className="flex items-center gap-2.5 mb-1">
-      <SeverityDot level={dept.riskLevel} size="w-2 h-2" />
-      <h2 className="text-[17px] font-semibold tracking-tight text-card-foreground">{dept.name}</h2>
-     </div>
-     <p className="text-[11px] text-muted-foreground/60">{dept.headcount} people · led by {dept.lead}</p>
-    </div>
-    <button onClick={onClose} aria-label="Close" className="p-2.5 rounded-xl hover:bg-secondary transition-colors"><X className="w-4 h-4 text-muted-foreground/50" /></button>
-   </div>
-
-   {/* Body- scrollable */}
-   <div className="flex-1 overflow-y-auto px-6 py-6 space-y-6">
-    {/* Headline */}
-    <p className="text-[15px] font-medium leading-relaxed text-card-foreground">{n.headline}</p>
-
-    {/* Story */}
-    <p className="text-[13px] leading-relaxed text-muted-foreground">{n.story}</p>
-
-    {/* Chart */}
-    <div className="bg-secondary/30 rounded-2xl p-4">
-     <MultiSignalChart dept={dept} />
-    </div>
-
-    {/* Pattern insight */}
-    <div>
-     <p className="text-[10px] font-medium tracking-widest uppercase text-muted-foreground/50 mb-2">Pattern</p>
-     <p className="text-[13px] leading-relaxed text-muted-foreground">{n.correlations}</p>
-    </div>
-
-    {/* Recommendation */}
-    <div className={cn("p-4 rounded-2xl border-l-[3px]",
-     dept.riskLevel === "risk" ? "bg-risk-bg border-risk" :
-     dept.riskLevel === "watch" ? "bg-watch-bg border-watch" : "bg-healthy-bg border-healthy"
-    )}>
-     <p className="text-[10px] font-medium tracking-widest uppercase text-muted-foreground/50 mb-2">Recommended next step</p>
-     <p className="text-[13px] leading-relaxed text-card-foreground">{n.recommendation}</p>
-    </div>
-
-    {/* Sources */}
-    <div className="flex items-center gap-2 flex-wrap">
-     <span className="text-[10px] text-muted-foreground/60 mr-1">Sources</span>
-     {dept.sources.map(s => <SourceChip key={s} label={s} />)}
-    </div>
-
-    {/* Teams */}
-    <div>
-     <p className="text-[10px] font-medium tracking-widest uppercase text-muted-foreground/50 mb-3">Teams</p>
-     <div className="space-y-1.5">
-      {dept.teams.map(team => (
-       <div key={team.name} className="flex items-center justify-between py-2 px-3 rounded-xl bg-secondary/30">
-        <span className="text-[13px] text-card-foreground">{team.name}</span>
-        <span className={cn("text-[12px] font-medium tabular-nums", team.health >= 78 ? "text-healthy" : team.health >= 68 ? "text-watch" : "text-risk")}>{team.health}</span>
-       </div>
-      ))}
-     </div>
-    </div>
-
-    {/* AI answer (if present, show in scroll area) */}
-    {aiAnswer && (
-     <div className="p-4 rounded-2xl bg-secondary/30">
-      <p className="text-[10px] font-medium tracking-widest uppercase text-muted-foreground/50 mb-2">Workleap</p>
-      <p className="text-[13px] leading-relaxed text-card-foreground">{aiAnswer}</p>
-     </div>
-    )}
-   </div>
-
-   {/* Ask Workleap- sticky footer */}
-   <div className="shrink-0 border-t border-border bg-card px-5 py-4 space-y-2">
-    {/* Prompt suggestions */}
-    {!aiExpanded && (
-     <div className="flex flex-wrap gap-1.5 mb-2">
-      {getAIPrompts(dept).slice(0, 2).map((prompt, i) => (
-       <button
-        key={i}
-        onClick={() => { setAiQuery(prompt); setAiExpanded(true); setTimeout(() => inputRef.current?.focus(), 50); }}
-        className="text-[10px] px-2.5 py-1 rounded-full bg-secondary/60 text-muted-foreground/60 hover:text-card-foreground hover:bg-secondary transition-colors truncate max-w-full"
-       >
-        {prompt.length > 45 ? prompt.slice(0, 45) + "…" : prompt}
-       </button>
-      ))}
-     </div>
-    )}
-    <div className="flex gap-2">
-     <div className="flex-1 flex items-center gap-2 px-3 py-2.5 rounded-xl border border-border bg-card">
-      <Sparkles className="w-3.5 h-3.5 text-muted-foreground/60 shrink-0" />
-      <input
-       ref={inputRef}
-       value={aiQuery}
-       onChange={e => { setAiQuery(e.target.value); setAiExpanded(true); }}
-       onKeyDown={e => e.key === "Enter" && handleAsk()}
-       placeholder={`Ask about ${dept.name}…`}
-       className="flex-1 text-[13px] bg-transparent outline-none text-card-foreground placeholder:text-muted-foreground/50"
-      />
-     </div>
-     <button onClick={handleAsk} className="px-4 py-2.5 rounded-xl text-[12px] font-medium hover:opacity-90 transition-opacity shrink-0" style={{ background: "#2545FF", color: "#fff" }}>Ask</button>
-    </div>
-   </div>
-  </div>
- );
-};
-
-// ─── Sidebar ─────────────────────────────────────────────────────────────────
-
-const Sidebar = ({ onNavigate }: { onNavigate?: (target: string) => void }) => {
- const { themeMode, setThemeMode } = useTheme();
- const [mobileOpen, setMobileOpen] = useState(false);
-
- const handleNav = (target: string) => {
-  onNavigate?.(target);
-  setMobileOpen(false);
- };
-
- const sidebarContent = (
-  <>
-   {/* Logo */}
-   <div className="px-5 pt-7 pb-6">
-    <svg width="90" height="17" viewBox="0 0 1016 196" fill="none" xmlns="http://www.w3.org/2000/svg" className="text-sidebar-foreground">
-     <path d="M274.719 34.4487C237.552 34.4487 211.338 59.1129 211.338 97.2201C211.338 134.665 235.757 161.561 274.719 161.561C312.093 161.561 338.09 136.235 338.09 97.2201C338.09 60.9091 313.483 34.4487 274.719 34.4487ZM274.719 132.642C257.246 132.642 246.048 118.736 246.048 97.2201C246.048 76.6019 257.246 63.367 274.719 63.367C292.192 63.367 303.4 76.6019 303.4 97.2201C303.428 118.736 292.23 132.642 274.747 132.642H274.719ZM560.986 34.4487H518.631L472.733 83.0398V0H438.231V158.64H472.761V122.716L490.385 105.303L523.829 158.602H563.518L514.587 81.5272L560.986 34.4487ZM574.008 158.64H608.519V0H574.017L574.008 158.64ZM844.616 56.3147C837.415 43.1553 822.21 34.4487 803.887 34.4487C772.513 34.4487 750.098 60.2379 750.098 97.4564C750.098 135.337 772.513 161.561 804.34 161.561C820.245 161.561 833.465 155.066 841.082 144.299V158.64H875.593V37.3698H847.479L844.616 56.3147ZM813.063 133.087C796.478 133.087 785.053 118.283 785.015 97.0972C785.015 76.375 796.45 61.7883 813.053 61.7883C829.657 61.7883 841.082 76.1482 841.082 96.6434C841.082 118.046 829.628 133.077 813.063 133.087ZM962.22 34.477C943.888 34.477 928.692 43.1459 921.501 56.3241L918.666 37.4171H890.552V195.981H925.054V144.327C932.671 155.085 945.957 161.589 961.805 161.589C993.632 161.589 1016.03 135.356 1016.03 97.4753C1016 60.2662 993.604 34.477 962.22 34.477ZM953.007 133.096C936.413 133.096 924.978 118.292 924.978 97.1728C924.978 77.0084 936.403 62.8754 953.007 62.8754C969.61 62.8754 981.045 77.2259 981.045 97.6266C981.045 118.519 969.61 133.096 953.007 133.096ZM681.312 34.4487C645.26 34.4487 619.944 60.6727 619.944 98.5341C619.944 135.724 646.158 161.485 683.523 161.561C709.709 161.561 729.261 149.044 737.7 126.847L706.581 119.663C703.226 128.171 693.634 133.087 682.673 133.087C666.542 133.087 656.392 122.092 653.954 105.955H739.779L740.053 102.731C740.516 97.8424 740.516 92.9204 740.053 88.0312C736.651 54.405 712.723 34.4487 681.312 34.4487ZM655.277 85.3086C658.689 70.7786 669.14 61.7883 681.633 61.7883C694.806 61.7883 704.152 69.6441 705.957 85.3086H655.277ZM379.717 61.136L376.117 37.332H348.003V158.64H382.514V100.132C382.514 79.7216 396.859 67.6211 421.051 67.6211H426.211V34.4487H422.752C401.093 34.4487 387.939 43.0135 379.717 61.136ZM180.418 37.332L152.068 123.567L125.344 37.3698H91.6738L64.8643 144.043L36.2783 37.3698H0L43.6492 196.009H81.1371L108.542 88.8159L134.435 161.608H174.484L216.715 37.4171L180.418 37.332Z" fill="currentColor"/>
-    </svg>
-    <div className="text-[9px] font-semibold tracking-[0.2em] uppercase text-muted-foreground mt-1.5">NEXT</div>
-   </div>
-
-   {/* Nav - Nadia's bespoke nav */}
-   <div className="px-3 py-1">
-    <div className="text-[13px] px-2.5 py-2 bg-primary/[0.06] rounded-lg text-sidebar-foreground font-medium mb-0.5 cursor-pointer">Home</div>
-    <div
-     onClick={() => handleNav("people")}
-     className="text-[13px] px-2.5 py-2 text-muted-foreground rounded-lg mb-0.5 cursor-pointer hover:bg-foreground/[0.03] transition-colors"
-    >People</div>
-    <div
-     onClick={() => handleNav("planning")}
-     className="text-[13px] px-2.5 py-2 text-muted-foreground rounded-lg mb-0.5 cursor-pointer hover:bg-foreground/[0.03] transition-colors"
-    >Org & Planning</div>
-   </div>
-
-   {/* Bottom: settings, dark mode, user */}
-   <div className="mt-auto pb-14">
-    {/* Settings */}
-    <div className="px-5 py-3">
-     <div className="text-[13px] text-muted-foreground cursor-pointer hover:text-sidebar-foreground transition-colors flex items-center gap-2">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
-      Settings
-     </div>
-    </div>
-    {/* Light / System / Dark theme toggle — 3-way pill switcher */}
-    <div className="mx-3 mb-3 flex items-center rounded-lg bg-secondary/50 p-1">
-     {([
-      { value: "light" as const, label: "☀️" },
-      { value: "system" as const, label: "🖥" },
-      { value: "dark" as const, label: "🌙" },
-     ]).map((opt) => (
-      <button
-       key={opt.value}
-       onClick={() => setThemeMode(opt.value)}
-       className={`flex flex-1 items-center justify-center rounded-md py-1.5 text-xs transition-colors ${
-        themeMode === opt.value
-         ? "bg-background text-foreground shadow-sm"
-         : "text-muted-foreground hover:text-foreground"
-       }`}
-      >
-       {opt.label}
-      </button>
-     ))}
-    </div>
-    {/* User */}
-    <div className="px-5 py-4 flex items-center gap-3 border-t border-sidebar-border">
-     <div className="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-semibold shrink-0" style={{ background: "#B4ABFF30", color: "#6C5CE7" }}>NR</div>
-     <div>
-      <div className="text-[13px] font-medium text-sidebar-foreground leading-tight">Nadia Rousseau</div>
-      <div className="text-[11px] text-muted-foreground">HR Admin</div>
-     </div>
-    </div>
-   </div>
-  </>
- );
-
- return (
-  <>
-   {/* Mobile menu button - visible below md */}
-   <button
-    onClick={() => setMobileOpen(true)}
-    className="md:hidden fixed top-4 left-4 z-50 flex items-center gap-2 px-3 py-2 rounded-lg bg-sidebar border border-sidebar-border text-sidebar-foreground shadow-sm hover:shadow transition-shadow"
-   >
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-     <line x1="4" y1="6" x2="20" y2="6" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="18" x2="20" y2="18" />
-    </svg>
-    <span className="text-[13px] font-medium">Menu</span>
-   </button>
-
-   {/* Desktop sidebar - hidden below md */}
-   <div className="hidden md:flex w-[220px] bg-sidebar border-r border-sidebar-border flex-col shrink-0 h-screen overflow-y-auto">
-    {sidebarContent}
-   </div>
-
-   {/* Mobile overlay sidebar */}
-   {mobileOpen && (
-    <>
-     <div className="md:hidden fixed inset-0 bg-black/30 z-50" onClick={() => setMobileOpen(false)} />
-     <div className="md:hidden fixed inset-y-0 left-0 z-50 w-[220px] bg-sidebar border-r border-sidebar-border flex flex-col overflow-y-auto shadow-xl animate-in slide-in-from-left duration-200">
-      {/* Close button */}
-      <button onClick={() => setMobileOpen(false)} className="absolute top-4 right-4 p-1 rounded-md text-muted-foreground hover:text-sidebar-foreground transition-colors">
-       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-      </button>
-      {sidebarContent}
-     </div>
-    </>
-   )}
-  </>
- );
-};
-
-// ─── AI Summon Bar ───────────────────────────────────────────────────────────
-
-const AskWorkleapBar = () => {
- const inputRef = useRef<HTMLInputElement>(null);
- const [expanded, setExpanded] = useState(false);
- const [query, setQuery] = useState("");
- const [answer, setAnswer] = useState<string | null>(null);
-
- useEffect(() => {
-  const handler = (e: KeyboardEvent) => {
-   if ((e.metaKey || e.ctrlKey) && e.key === "k") {
-    e.preventDefault();
-    setExpanded(true);
-    setTimeout(() => inputRef.current?.focus(), 80);
-   }
-  };
-  window.addEventListener("keydown", handler);
-  return () => window.removeEventListener("keydown", handler);
- }, []);
-
- const handleSubmit = () => {
-  if (!query.trim()) return;
-  setAnswer("Engineering's turnover risk is driven by 3 converging signals: declining Slack activity (3 weeks), 2 missed skip-levels, and Jira velocity down 15%. Recommend a skip-level check-in with Sarah Chen this week.");
-  setQuery("");
- };
-
- return (
-  <div className="mt-8">
-   <div
-    onClick={!expanded ? () => { setExpanded(true); setTimeout(() => inputRef.current?.focus(), 80); } : undefined}
-    className={cn(
-     "flex items-center gap-2.5 bg-card border border-border transition-all duration-300",
-     expanded ? "rounded-2xl px-5 py-4 w-full cursor-text shadow-sm" : "rounded-full px-5 py-3 w-fit cursor-pointer hover:shadow-sm"
-    )}
-   >
-    <Sparkles className="w-4 h-4 text-muted-foreground/60 shrink-0" />
-    {expanded ? (
-     <input
-      ref={inputRef}
-      value={query}
-      onChange={e => setQuery(e.target.value)}
-      onKeyDown={e => {
-       if (e.key === "Enter") handleSubmit();
-       if (e.key === "Escape") { setExpanded(false); setQuery(""); }
-      }}
-      placeholder="Ask anything about your org..."
-      className="flex-1 text-[13px] bg-transparent outline-none text-card-foreground placeholder:text-muted-foreground"
-     />
-    ) : (
-     <span className="text-[13px] text-muted-foreground">Ask Workleap</span>
-    )}
-    <kbd className="text-[10px] text-muted-foreground bg-secondary px-2 py-0.5 rounded-md shrink-0">
-     {expanded ? "esc" : "⌘K"}
-    </kbd>
-   </div>
-   {answer && (
-    <div className="mt-3 p-4 bg-card border border-border rounded-2xl">
-     <p className="text-[10px] font-medium tracking-widest uppercase text-muted-foreground/60 mb-2">Workleap</p>
-     <p className="text-[13px] leading-relaxed text-card-foreground">{answer}</p>
-    </div>
-   )}
-  </div>
- );
-};
-
-const SignalChip = ({ label, level }: { label: string; level: "risk" | "watch" | "healthy" }) => (
- <span className={cn(
-  "inline-flex items-center gap-1 text-[10px] leading-tight px-2.5 py-1 rounded-full",
-  level === "risk" ? "bg-risk-bg text-risk" :
-  level === "watch" ? "bg-watch-bg text-watch" : "bg-healthy-bg text-healthy"
- )}>
-  {label}
- </span>
-);
+// Dead sidebar and AskWorkleapBar removed — WLNextLayout in App.tsx handles all layout concerns
 
 // ─────────────────────────────────────────────────────────────────────────────
 // TLDR mini data widgets - sparklines with hover share action
@@ -944,10 +595,38 @@ const TldrDataWidgets = ({ departments, monoFont, onShare }: { departments: any[
 };
 
 // ═════════════════════════════════════════════════════════════════════════════
-// VARIANT 1: EDITORIAL- Clean editorial layout with drawer details
+// Shared PageHeader — matches the one in App.tsx exactly so Nadia's page
+// looks identical to Connie's and Doug's (same Log button, same sizing)
+// ═════════════════════════════════════════════════════════════════════════════
+const mono = "'SF Mono', 'Fira Code', Menlo, Consolas, monospace";
+
+const PageHeaderLocal = ({ title, onToggleLog }: { title: string; onToggleLog?: () => void }) => (
+ <div className="mb-14">
+  <div className="flex items-center justify-between mb-3">
+   <div className="flex items-center gap-4">
+    <div className="flex items-center gap-2">
+     <Leaf className="w-5 h-5 text-foreground opacity-70" />
+     <span className="text-[15px] font-semibold tracking-tight text-foreground">Urban Wonders</span>
+    </div>
+    <span className="text-[10px] font-medium tracking-[0.2em] uppercase text-muted-foreground/70" style={{ fontFamily: mono }}>MAR 16, 2026</span>
+   </div>
+   <button
+    onClick={onToggleLog}
+    className="flex items-center gap-2 min-h-[44px] min-w-[44px] px-4 py-2.5 rounded-lg border border-border hover:border-foreground/20 hover:bg-foreground/[0.05] transition-all text-foreground/70 hover:text-foreground"
+   >
+    <Sparkles className="w-4 h-4" />
+    <span className="text-[13px] font-medium">Log</span>
+   </button>
+  </div>
+  <h1 className="text-[42px] leading-none tracking-tight text-foreground" style={{ fontFamily: "var(--font-editorial-wide)" }}>{title}</h1>
+ </div>
+);
+
+// ═════════════════════════════════════════════════════════════════════════════
+// Nadia home page content — tiles, charts, and interactive details
 // ═════════════════════════════════════════════════════════════════════════════
 
-const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: (name: string) => void; onToggleActivity: () => void; selectedDept?: string | null; drawerOpen?: boolean; }) => {
+const NadiaHomeContent = ({ onToggleActivity }: { onSelectDept?: (name: string) => void; onToggleActivity: () => void; selectedDept?: string | null; drawerOpen?: boolean; }) => {
  const [expandedDept, setExpandedDept] = useState<string | null>(null);
  const [expandVisible, setExpandVisible] = useState(false);
  const [scheduleModal, setScheduleModal] = useState<{ deptName: string; action: NarrativeData["action"] } | null>(null);
@@ -971,96 +650,38 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
   setExpandedDept(name);
   requestAnimationFrame(() => requestAnimationFrame(() => setExpandVisible(true)));
  };
- const closeDept = () => {
+ const closeDept = useCallback(() => {
   setExpandVisible(false);
   setTimeout(() => setExpandedDept(null), 300);
- };
+ }, []);
 
- const expandedDeptData = expandedDept ? departments.find(d => d.name === expandedDept) : null;
- const expandedNarrative = expandedDept ? narratives[expandedDept] : null;
- const [aiQuery, setAiQuery] = useState("");
- const [aiAnswer, setAiAnswer] = useState<string | null>(null);
- const [aiVisible, setAiVisible] = useState(false);
- const [spotlightFocused, setSpotlightFocused] = useState(false);
- const inputRef = useRef<HTMLInputElement>(null);
-
- const monoLabel = "text-[10px] font-medium tracking-[0.2em] uppercase";
- const monoFont: React.CSSProperties = { fontFamily: "'SF Mono', 'Fira Code', Menlo, Consolas, monospace" };
-
- // Spotlight-style: focus the input, expand container
- const focusSpotlight = () => {
-  setSpotlightFocused(true);
-  setTimeout(() => inputRef.current?.focus(), 60);
- };
-
- // ⌘K to open, Escape to close (global handlers)
+ // Escape key closes any expanded tile
  useEffect(() => {
   const handler = (e: KeyboardEvent) => {
-   if ((e.metaKey || e.ctrlKey) && e.key === "k") {
-    e.preventDefault();
-    focusSpotlight();
-   }
-   if (e.key === "Escape" && (spotlightFocused || aiAnswer)) {
-    e.preventDefault();
-    setAiQuery("");
-    dismissAnswer();
-    setSpotlightFocused(false);
-    inputRef.current?.blur();
-   }
+   if (e.key === "Escape" && expandedDept) { e.preventDefault(); closeDept(); }
   };
   window.addEventListener("keydown", handler);
   return () => window.removeEventListener("keydown", handler);
- }, [spotlightFocused, aiAnswer]);
+ }, [expandedDept, closeDept]);
 
- const handleAsk = (q: string) => {
-  const trimmed = q.trim();
-  if (!trimmed) return;
-  const l = trimmed.toLowerCase();
-  const answer =
-   l.includes("engineer") ? "Engineering's declining trajectory is primarily driven by the management layer- manager effectiveness dropped 6pts over 12 months, and engagement followed on a 4-week delay. Recommend stay interviews for the 3 flagged individuals and a skip-level with Sarah Chen this week." :
-   l.includes("comp") || l.includes("sales") ? "The Sales comp-to-market gap has widened to 12% below benchmark. With performance at 82%, this is a classic retention risk pattern. Prioritize the comp review before the cycle opens- the cost of adjusting bands now is far lower than backfilling senior reps." :
-   l.includes("meeting") || l.includes("sarah") ? "I can draft a skip-level agenda for Sarah Chen based on the open feedback themes from Engineering. The key topics would be: management cadence gaps, the 3 flagged attrition risks, and the Jira velocity decline. Want me to schedule it?" :
-   l.includes("market") || l.includes("cs") || l.includes("success") ? "Both Marketing and CS show strong upward trajectories. The common driver is management effectiveness- Priya (85) and James (82) both invested in team connection. This pattern is replicable across other departments." :
-   "The strongest predictor of department health is manager effectiveness. Departments scoring above 82 show compounding engagement gains. Focus intervention on Engineering and Finance management layers for maximum impact.";
+ // Click outside expanded tile to collapse
+ useEffect(() => {
+  if (!expandedDept) return;
+  const handler = (e: MouseEvent) => {
+   // If click is outside the main content area (e.g. on the backdrop/dimmed area), close
+   const target = e.target as HTMLElement;
+   if (target.closest("[data-expanded-tile]")) return; // click was inside the tile
+   if (target.closest("[data-modal]")) return; // click was inside a modal
+   closeDept();
+  };
+  document.addEventListener("mousedown", handler);
+  return () => document.removeEventListener("mousedown", handler);
+ }, [expandedDept, closeDept]);
 
-  // Animate: set answer, trigger CSS transition
-  setAiAnswer(answer);
-  setAiVisible(false);
-  // Small delay so the DOM mounts, then trigger the transition
-  requestAnimationFrame(() => {
-   requestAnimationFrame(() => {
-    setAiVisible(true);
-   });
-  });
- };
-
- // Suggestion chip click: type it into the input first (like Spotlight), then submit
- const handleSuggestion = (label: string) => {
-  focusSpotlight();
-  setAiQuery("");
-  // Animate the text appearing character by character (fast typewriter)
-  let i = 0;
-  const interval = setInterval(() => {
-   i++;
-   setAiQuery(label.slice(0, i));
-   if (i >= label.length) {
-    clearInterval(interval);
-    // Small pause, then submit
-    setTimeout(() => handleAsk(label), 300);
-   }
-  }, 18);
- };
-
- const dismissAnswer = () => {
-  setAiVisible(false);
-  setTimeout(() => { setAiAnswer(null); }, 250);
- };
-
- // Suggestion chips- subtle contextual actions
- const suggestions = [
-  { icon: "📊", label: "Compare engineering to the rest of the org" },
-  { icon: "📅", label: "Schedule a meeting with Sarah Chen" },
- ];
+ const expandedDeptData = expandedDept ? departments.find(d => d.name === expandedDept) : null;
+ const expandedNarrative = expandedDept ? narratives[expandedDept] : null;
+ const monoLabel = "text-[10px] font-medium tracking-[0.2em] uppercase";
+ const monoFont: React.CSSProperties = { fontFamily: "'SF Mono', 'Fira Code', Menlo, Consolas, monospace" };
 
  // Helper to render inline expanded detail content inside a tile
  const renderDeptDetail = (deptData: typeof departments[0], narrative: NarrativeData) => (
@@ -1103,7 +724,7 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
       deptData.riskLevel === "risk" ? "bg-risk-bg border-risk" :
       deptData.riskLevel === "watch" ? "bg-watch-bg border-watch" : "bg-healthy-bg border-healthy"
      )}>
-      <p className={cn(monoLabel, "text-muted-foreground/50 mb-1.5")} style={monoFont}>Recommended next step</p>
+      <p className={cn(monoLabel, "text-muted-foreground/70 mb-1.5")} style={monoFont}>Recommended next step</p>
       <p className="text-[13px] leading-relaxed text-foreground mb-3">{narrative.recommendation}</p>
       <button
        onClick={(e) => { e.stopPropagation(); handleAction(deptData.name, narrative.action); }}
@@ -1128,10 +749,10 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
     {/* Signals + Chart - 50/50 layout */}
     <div className="grid grid-cols-2 gap-6 items-start">
      <div className="space-y-2">
-      <p className={cn(monoLabel, "text-muted-foreground/50 mb-1")} style={monoFont}>Converging signals</p>
+      <p className={cn(monoLabel, "text-muted-foreground/70 mb-1")} style={monoFont}>Converging signals</p>
       {(signalBullets[deptData.name] || []).map((bullet, i) => (
        <div key={i} className="flex items-baseline gap-2">
-        <span className="text-muted-foreground/30 text-[10px] shrink-0">-</span>
+        <span className="text-muted-foreground/60 text-[10px] shrink-0">-</span>
         <p className="text-[12px] leading-snug text-muted-foreground">{bullet}</p>
        </div>
       ))}
@@ -1144,15 +765,16 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
     {/* Sources + Teams */}
     <div className="flex items-center gap-5 flex-wrap pt-3 border-t border-border/30">
      <div className="flex items-center gap-2 flex-wrap">
-      <span className="text-[10px] text-muted-foreground/50 mr-1">Sources</span>
+      <span className="text-[10px] text-muted-foreground/70 mr-1">Sources</span>
       {deptData.sources.map(s => <SourceChip key={s} label={s} />)}
      </div>
      <div className="flex items-center gap-2 flex-wrap">
-      <span className="text-[10px] text-muted-foreground/50 mr-1">Teams</span>
+      <span className="text-[10px] text-muted-foreground/70 mr-1">Team engagement</span>
       {deptData.teams.map(team => (
-       <span key={team.name} className="text-[10px] bg-secondary px-2.5 py-0.5 rounded-full">
-        <span className="text-muted-foreground/60">{team.name}</span>
-        <span className={cn("ml-1.5 font-medium tabular-nums", team.health >= 78 ? "text-healthy" : team.health >= 68 ? "text-watch" : "text-risk")}>{team.health}</span>
+       <span key={team.name} className={cn("text-[10px] px-2.5 py-0.5 rounded-full font-medium",
+        team.health >= 78 ? "bg-healthy/10 text-healthy" : team.health >= 68 ? "bg-watch/10 text-watch" : "bg-risk/10 text-risk"
+       )}>
+        {team.name} <span className="tabular-nums">{team.health}</span>
        </span>
       ))}
      </div>
@@ -1163,34 +785,17 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
 
  return (
   <>
-  <div style={{ maxWidth: drawerOpen ? "100%" : undefined, transition: "max-width 0.35s cubic-bezier(0.4, 0, 0.2, 1)", paddingBottom: 64 }} className={cn("mx-auto relative", drawerOpen ? "" : "max-w-full lg:max-w-[85%] xl:max-w-[70%]")}>
+  <div style={{ paddingBottom: 64 }} className="max-w-full lg:max-w-[85%] xl:max-w-[70%] mx-auto relative">
 
-   {/* ─── Editorial header with Activity Log ─── */}
-   <div className="mb-14">
-    {/* Top row: logo + date … log button */}
-    <div className="flex items-center justify-between mb-3">
-     <div className="flex items-center gap-4">
-      <div className="flex items-center gap-2">
-       <Leaf className="w-5 h-5 text-foreground opacity-70" />
-       <span className="text-[15px] font-semibold tracking-tight text-foreground">Urban Wonders</span>
-      </div>
-      <span className={cn(monoLabel, "text-muted-foreground/50")} style={monoFont}>MAR 16, 2026</span>
-     </div>
-     <button
-      onClick={onToggleActivity}
-      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border/60 hover:border-border hover:bg-foreground/[0.03] transition-all text-muted-foreground/50 hover:text-muted-foreground/80"
-     >
-      <Sparkles className="w-3.5 h-3.5" />
-      <span className="text-[12px] font-medium">Log</span>
-     </button>
-    </div>
-    {/* Title row */}
-    <h1 className="text-[42px] leading-none tracking-tight text-foreground" style={{ fontFamily: "var(--font-editorial-wide)" }}>Home</h1>
-   </div>
+   {/* Header now comes from the shared PageHeader in App.tsx via onToggleLog prop */}
+   {onToggleActivity && (
+    <PageHeaderLocal title="Home" onToggleLog={onToggleActivity} />
+   )}
 
    {/* ─── THE TL;DR- Dark hero tile, expands in-place ─── */}
    <div className="mb-8" style={{ opacity: expandedDept && expandedDept !== "Engineering" ? 0.3 : 1, transition: "opacity 0.3s ease" }}>
     <div
+     data-expanded-tile
      className={cn(
       "w-full text-left bg-ai-tile rounded-2xl transition-all duration-300",
       expandedDept === "Engineering" ? "shadow-lg" : "cursor-pointer group hover:shadow-lg"
@@ -1309,11 +914,12 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
            ))}
           </div>
           <div className="flex items-center gap-2 flex-wrap">
-           <span className="text-[10px] text-ai-tile-muted mr-1">Teams</span>
+           <span className="text-[10px] text-ai-tile-muted mr-1">Team engagement</span>
            {expandedDeptData.teams.map(team => (
-            <span key={team.name} className="text-[10px] bg-ai-tile-foreground/10 px-2.5 py-0.5 rounded-full">
-             <span className="text-ai-tile-foreground/60">{team.name}</span>
-             <span className={cn("ml-1.5 font-medium tabular-nums", team.health >= 78 ? "text-healthy" : team.health >= 68 ? "text-watch" : "text-risk")}>{team.health}</span>
+            <span key={team.name} className={cn("text-[10px] px-2.5 py-0.5 rounded-full font-medium",
+             team.health >= 78 ? "bg-healthy/15 text-healthy" : team.health >= 68 ? "bg-watch/15 text-watch" : "bg-risk/15 text-risk"
+            )}>
+             {team.name} <span className="tabular-nums">{team.health}</span>
             </span>
            ))}
           </div>
@@ -1325,83 +931,7 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
     </div>
    </div>
 
-   {/* ─── Ask Workleap- Spotlight-style unified panel ─── */}
-   <div className="relative z-20 mb-10" style={{ opacity: expandedDept && expandedDept !== "Engineering" ? 0.3 : 1, transition: "opacity 0.3s ease", pointerEvents: expandedDept && expandedDept !== "Engineering" ? "none" : "auto" }}>
-    {/* The unified Spotlight container */}
-    <div
-     onClick={!spotlightFocused ? focusSpotlight : undefined}
-     className={cn(
-      "border transition-all duration-300 ease-out overflow-hidden",
-      spotlightFocused || aiAnswer
-       ? "rounded-2xl border-border/60 shadow-2xl shadow-black/10 backdrop-blur-xl bg-card/95"
-       : "rounded-2xl border-border bg-card cursor-pointer hover:border-foreground/10 hover:shadow-sm"
-     )}
-     style={spotlightFocused || aiAnswer ? { backdropFilter: "blur(24px) saturate(1.5)", WebkitBackdropFilter: "blur(24px) saturate(1.5)" } : undefined}
-    >
-     {/* Input row */}
-     <div className={cn(
-      "flex items-center gap-2.5 px-5 transition-all duration-300 ease-out",
-      spotlightFocused || aiAnswer ? "py-4" : "py-3.5"
-     )}>
-      <Sparkles className={cn("w-4 h-4 shrink-0 transition-colors duration-300", spotlightFocused ? "text-primary/60" : "text-muted-foreground/60")} />
-      <input
-       ref={inputRef}
-       value={aiQuery}
-       onChange={e => setAiQuery(e.target.value)}
-       onFocus={() => setSpotlightFocused(true)}
-       onBlur={() => { if (!aiQuery && !aiAnswer) setTimeout(() => setSpotlightFocused(false), 200); }}
-       onKeyDown={e => {
-        if (e.key === "Enter") handleAsk(aiQuery);
-       }}
-       placeholder="Ask Workleap anything..."
-       className="flex-1 text-[13px] bg-transparent outline-none text-card-foreground placeholder:text-muted-foreground/50"
-      />
-      <kbd className={cn("text-[10px] bg-secondary px-2 py-0.5 rounded-md shrink-0 transition-opacity duration-200", spotlightFocused ? "text-muted-foreground/70" : "text-muted-foreground")}>
-       {spotlightFocused || aiAnswer ? "esc" : "⌘K"}
-      </kbd>
-     </div>
-
-     {/* Suggestion chips- always visible when no answer, inside the panel */}
-     <div className={cn(
-      "transition-all duration-300 ease-out overflow-hidden",
-      !aiAnswer ? "max-h-24 opacity-100" : "max-h-0 opacity-0"
-     )}>
-      <div className="border-t border-border/40 px-5 py-3 flex items-center gap-5">
-       {suggestions.map((s, i) => (
-        <button
-         key={i}
-         onClick={(e) => { e.stopPropagation(); handleSuggestion(s.label); }}
-         className="flex items-center gap-1.5 text-[11px] text-muted-foreground/60 hover:text-card-foreground transition-colors"
-        >
-         <span className="text-[10px]">{s.icon}</span>
-         <span>{s.label}</span>
-        </button>
-       ))}
-      </div>
-     </div>
-
-     {/* AI answer (replaces suggestions when answer arrives) */}
-     <div className={cn(
-      "transition-all duration-300 ease-out overflow-hidden",
-      aiAnswer ? (aiVisible ? "max-h-[400px] opacity-100" : "max-h-[400px] opacity-0") : "max-h-0 opacity-0"
-     )}>
-      <div className="border-t border-border/40 px-5 py-4">
-       <div className={cn("transition-all duration-300 ease-out", aiVisible ? "translate-y-0" : "-translate-y-1")}>
-        <div className="flex items-start gap-3">
-         <Sparkles className="w-3.5 h-3.5 text-primary/50 shrink-0 mt-0.5" />
-         <div className="flex-1 min-w-0">
-          <span className={cn(monoLabel, "text-muted-foreground/60")} style={monoFont}>Workleap</span>
-          <p className="text-[13px] leading-relaxed text-card-foreground mt-2">{aiAnswer}</p>
-         </div>
-        </div>
-        <div className="flex items-center justify-end mt-3">
-         <button onClick={dismissAnswer} className="text-[10px] text-muted-foreground/50 hover:text-muted-foreground/60 transition-colors">Dismiss</button>
-        </div>
-       </div>
-      </div>
-     </div>
-    </div>
-   </div>
+   {/* Spotlight Ask bar removed — the global FloatingCommandBar (⌘K) now serves this purpose */}
 
    {/* ─── THIS WEEK ─── */}
    {(() => {
@@ -1435,7 +965,7 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
 
     return (
      <div className="mb-8">
-      <span className={cn(monoLabel, "text-muted-foreground/50 mb-4 block")} style={{ ...monoFont, opacity: expandedItem && expandedItem !== "Engineering" && !thisWeekItems.some(i => i.id === expandedItem || i.deptName === expandedItem) ? 0.3 : 1, transition: "opacity 0.3s ease" }}>THIS WEEK</span>
+      <span className={cn(monoLabel, "text-muted-foreground/70 mb-4 block")} style={{ ...monoFont, opacity: expandedItem && expandedItem !== "Engineering" && !thisWeekItems.some(i => i.id === expandedItem || i.deptName === expandedItem) ? 0.3 : 1, transition: "opacity 0.3s ease" }}>THIS WEEK</span>
       <div className="space-y-2">
        {thisWeekItems.map(item => {
         const isThisExpanded = expandedItem === (item.deptName || item.id);
@@ -1451,7 +981,7 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
           </div>
           <svg
            width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-           className="text-muted-foreground/50 transition-transform duration-300 shrink-0"
+           className="text-muted-foreground/70 transition-transform duration-300 shrink-0"
            style={{ transform: isThisExpanded ? "rotate(90deg)" : "rotate(0deg)" }}
           >
            <polyline points="9 18 15 12 9 6" />
@@ -1481,7 +1011,7 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
              >
               <div className="space-y-4" style={{ paddingTop: 20 }}>
                <div className="p-5 rounded-xl border-l-[3px] bg-primary/[0.04] border-primary">
-                <p className={cn(monoLabel, "text-muted-foreground/50 mb-1.5")} style={monoFont}>Opens in 3 days</p>
+                <p className={cn(monoLabel, "text-muted-foreground/70 mb-1.5")} style={monoFont}>Opens in 3 days</p>
                 <p className="text-[13px] leading-relaxed text-foreground mb-2">
                  The Q1 compensation review covers all 203 employees across 4 departments. Sales and Engineering have the widest comp-to-market gaps and should be prioritized.
                 </p>
@@ -1493,7 +1023,7 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
                   onClick={(e) => e.stopPropagation()}
                  >
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-                  Open in Workleap Comp
+                  Open comp review
                  </button>
                 </div>
                </div>
@@ -1517,8 +1047,8 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
                 ))}
                </div>
                <div className="flex items-center gap-2 flex-wrap pt-3 border-t border-border/30">
-                <span className="text-[10px] text-muted-foreground/50 mr-1">Sources</span>
-                <SourceChip label="Workleap Comp" />
+                <span className="text-[10px] text-muted-foreground/70 mr-1">Sources</span>
+                <SourceChip label="Comp Review" />
                 <SourceChip label="HiBob" />
                 <SourceChip label="Market data" />
                </div>
@@ -1535,7 +1065,7 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
              >
               <div className="space-y-4" style={{ paddingTop: 20 }}>
                <div className="p-5 rounded-xl border-l-[3px] bg-primary/[0.04] border-primary">
-                <p className={cn(monoLabel, "text-muted-foreground/50 mb-1.5")} style={monoFont}>Starting March 20</p>
+                <p className={cn(monoLabel, "text-muted-foreground/70 mb-1.5")} style={monoFont}>Starting March 20</p>
                 <p className="text-[13px] leading-relaxed text-foreground mb-2">
                  Jamie Torres (Engineering, Frontend) and Preet Kaur (Sales, Enterprise). Both have buddy assignments but missing IT setup confirmation.
                 </p>
@@ -1558,7 +1088,7 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
                 {/* Progress bar */}
                 <div className="mt-4">
                  <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-[10px] text-muted-foreground/50" style={monoFont}>Onboarding readiness</span>
+                  <span className="text-[10px] text-muted-foreground/70" style={monoFont}>Onboarding readiness</span>
                   <span className="text-[10px] font-medium text-card-foreground" style={monoFont}>2 of 5</span>
                  </div>
                  <div className="h-1.5 bg-secondary rounded-full overflow-hidden">
@@ -1575,7 +1105,7 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
                 </button>
                </div>
                <div className="flex items-center gap-2 flex-wrap pt-3 border-t border-border/30">
-                <span className="text-[10px] text-muted-foreground/50 mr-1">Sources</span>
+                <span className="text-[10px] text-muted-foreground/70 mr-1">Sources</span>
                 <SourceChip label="HiBob" />
                 <SourceChip label="Outlook" />
                </div>
@@ -1638,7 +1168,7 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
 
     return (
      <div className="mb-8">
-      <span className={cn(monoLabel, "text-muted-foreground/50 mb-4 block")} style={{ ...monoFont, opacity: expandedItem && expandedItem !== "Engineering" && !horizonItems.some(i => i.id === expandedItem) ? 0.3 : 1, transition: "opacity 0.3s ease" }}>ON THE HORIZON</span>
+      <span className={cn(monoLabel, "text-muted-foreground/70 mb-4 block")} style={{ ...monoFont, opacity: expandedItem && expandedItem !== "Engineering" && !horizonItems.some(i => i.id === expandedItem) ? 0.3 : 1, transition: "opacity 0.3s ease" }}>ON THE HORIZON</span>
       <div className="space-y-2">
        {horizonItems.map(item => {
         const isThisExpanded = expandedItem === item.id;
@@ -1660,7 +1190,7 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
            )}
            <svg
             width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-            className="text-muted-foreground/30 transition-transform duration-300 shrink-0"
+            className="text-muted-foreground/60 transition-transform duration-300 shrink-0"
             style={{ transform: isThisExpanded ? "rotate(90deg)" : "rotate(0deg)" }}
            >
             <polyline points="9 18 15 12 9 6" />
@@ -1689,7 +1219,7 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
               {item.id === "offsite" && (
                <>
                 <div className="p-5 rounded-xl border-l-[3px] bg-secondary/30 border-muted-foreground/20">
-                 <p className={cn(monoLabel, "text-muted-foreground/50 mb-1.5")} style={monoFont}>Planning window</p>
+                 <p className={cn(monoLabel, "text-muted-foreground/70 mb-1.5")} style={monoFont}>Planning window</p>
                  <p className="text-[13px] leading-relaxed text-foreground mb-2">
                   Last offsite (Nov) drove a measurable engagement lift in Marketing (+6pts). Venue booking typically needs 4 weeks lead time. Budget request hasn't been submitted yet.
                  </p>
@@ -1704,7 +1234,7 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
                   { label: "Agenda", status: "Draft ready" },
                  ].map(t => (
                   <div key={t.label} className="p-3 rounded-lg bg-secondary/30 text-center">
-                   <p className="text-[10px] text-muted-foreground/50 mb-1" style={monoFont}>{t.label}</p>
+                   <p className="text-[10px] text-muted-foreground/70 mb-1" style={monoFont}>{t.label}</p>
                    <p className="text-[12px] font-medium text-card-foreground">{t.status}</p>
                   </div>
                  ))}
@@ -1714,14 +1244,14 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
               {item.id === "compliance" && (
                <>
                 <div className="p-5 rounded-xl border-l-[3px] bg-secondary/30 border-watch">
-                 <p className={cn(monoLabel, "text-muted-foreground/50 mb-1.5")} style={monoFont}>34 days remaining</p>
+                 <p className={cn(monoLabel, "text-muted-foreground/70 mb-1.5")} style={monoFont}>34 days remaining</p>
                  <p className="text-[13px] leading-relaxed text-foreground mb-2">
                   78 of 203 employees have completed the annual training. Engineering and Sales are the furthest behind. A reminder goes out automatically at the 2-week mark.
                  </p>
                  {/* Completion progress */}
                  <div className="mt-3">
                   <div className="flex items-center justify-between mb-1.5">
-                   <span className="text-[10px] text-muted-foreground/50" style={monoFont}>Org-wide completion</span>
+                   <span className="text-[10px] text-muted-foreground/70" style={monoFont}>Org-wide completion</span>
                    <span className="text-[10px] font-medium text-card-foreground" style={monoFont}>78 / 203 (38%)</span>
                   </div>
                   <div className="h-2 bg-secondary rounded-full overflow-hidden">
@@ -1750,7 +1280,7 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
                  ))}
                 </div>
                 <div className="flex items-center gap-2 flex-wrap pt-3 border-t border-border/30">
-                 <span className="text-[10px] text-muted-foreground/50 mr-1">Sources</span>
+                 <span className="text-[10px] text-muted-foreground/70 mr-1">Sources</span>
                  <SourceChip label="LMS" />
                  <SourceChip label="HiBob" />
                 </div>
@@ -1759,7 +1289,7 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
               {item.id === "review-cycle" && (
                <>
                 <div className="p-5 rounded-xl border-l-[3px] bg-secondary/30 border-muted-foreground/20">
-                 <p className={cn(monoLabel, "text-muted-foreground/50 mb-1.5")} style={monoFont}>Prep tasks</p>
+                 <p className={cn(monoLabel, "text-muted-foreground/70 mb-1.5")} style={monoFont}>Prep tasks</p>
                  <p className="text-[13px] leading-relaxed text-foreground mb-2">
                   Q2 reviews cover all 203 employees. Last cycle, 23% of reviews were submitted late. Two things that helped: manager training 2 weeks before launch, and pre-populated self-assessments.
                  </p>
@@ -1778,13 +1308,13 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
                     <div className="w-3.5 h-3.5 rounded-full border-2 border-muted-foreground/20 shrink-0" />
                     <span className="text-[12px] text-card-foreground">{t.task}</span>
                    </div>
-                   <span className="text-[10px] text-muted-foreground/50" style={monoFont}>{t.due}</span>
+                   <span className="text-[10px] text-muted-foreground/70" style={monoFont}>{t.due}</span>
                   </div>
                  ))}
                 </div>
                 <div className="flex items-center gap-2 flex-wrap pt-3 border-t border-border/30">
-                 <span className="text-[10px] text-muted-foreground/50 mr-1">Sources</span>
-                 <SourceChip label="Workleap Perf" />
+                 <span className="text-[10px] text-muted-foreground/70 mr-1">Sources</span>
+                 <SourceChip label="Performance Review" />
                  <SourceChip label="Last cycle data" />
                 </div>
                </>
@@ -1792,7 +1322,7 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
               {item.id === "engagement-survey" && (
                <>
                 <div className="p-5 rounded-xl border-l-[3px] bg-secondary/30 border-muted-foreground/20">
-                 <p className={cn(monoLabel, "text-muted-foreground/50 mb-1.5")} style={monoFont}>Design phase</p>
+                 <p className={cn(monoLabel, "text-muted-foreground/70 mb-1.5")} style={monoFont}>Design phase</p>
                  <p className="text-[13px] leading-relaxed text-foreground mb-2">
                   Last year's survey had a 74% response rate. Top areas employees wanted more focus on: career development, recognition, and manager communication.
                  </p>
@@ -1805,12 +1335,12 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
                   onClick={(e) => e.stopPropagation()}
                  >
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-                  Open survey builder in OV
+                  Open survey builder
                  </button>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap pt-3 border-t border-border/30">
-                 <span className="text-[10px] text-muted-foreground/50 mr-1">Sources</span>
-                 <SourceChip label="OV Pulse" />
+                 <span className="text-[10px] text-muted-foreground/70 mr-1">Sources</span>
+                 <SourceChip label="Pulse Survey" />
                  <SourceChip label="Last year's results" />
                 </div>
                </>
@@ -1881,14 +1411,14 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
       {/* Header */}
       <div className="flex items-center justify-between px-6 pt-6 pb-4">
        <div>
-        <p className={cn(monoLabel, "text-muted-foreground/50 mb-1")} style={monoFont}>{deptName} — {metricLabel}</p>
+        <p className={cn(monoLabel, "text-muted-foreground/70 mb-1")} style={monoFont}>{deptName} — {metricLabel}</p>
         {!isChart && (
          <div className="flex items-baseline gap-2">
           <span className="text-[32px] font-semibold tracking-tight text-card-foreground" style={{ fontFamily: "var(--font-editorial-wide)" }}>
            {metricValue}{metricUnit}
           </span>
           <span className="text-[14px] font-medium" style={{ color: deltaColor }}>
-           {metricDelta > 0 ? "+" : ""}{metricDelta}{isEngagement ? "pts" : "pp"} <span className="text-muted-foreground/50 font-normal">12mo</span>
+           {metricDelta > 0 ? "+" : ""}{metricDelta}{isEngagement ? "pts" : "pp"} <span className="text-muted-foreground/70 font-normal">12mo</span>
           </span>
          </div>
         )}
@@ -1897,7 +1427,7 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
         )}
        </div>
        <button onClick={() => setShareModal(null)} aria-label="Close share modal" className="p-2.5 rounded-xl hover:bg-secondary transition-colors">
-        <X className="w-4 h-4 text-muted-foreground/50" />
+        <X className="w-4 h-4 text-muted-foreground/70" />
        </button>
       </div>
 
@@ -1916,16 +1446,16 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
 
       {/* Context */}
       <div className="px-6 pb-4">
-       <p className={cn(monoLabel, "text-muted-foreground/50 mb-2")} style={monoFont}>Context</p>
+       <p className={cn(monoLabel, "text-muted-foreground/70 mb-2")} style={monoFont}>Context</p>
        <div className="space-y-1.5">
         {contextLines.map((line, i) => (
          <div key={i} className="flex items-baseline gap-2">
-          <span className="text-muted-foreground/30 text-[10px] shrink-0">—</span>
+          <span className="text-muted-foreground/60 text-[10px] shrink-0">—</span>
           <p className="text-[13px] leading-snug text-card-foreground/80">{line}</p>
          </div>
         ))}
        </div>
-       <p className="text-[11px] text-muted-foreground/40 mt-3" style={monoFont}>
+       <p className="text-[11px] text-muted-foreground/65 mt-3" style={monoFont}>
         Data from {dept.sources.join(", ")} · Updated Mar 14, 2026
        </p>
       </div>
@@ -1959,28 +1489,28 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
      title: "Open with context, not concern",
      rationale: "Skip-levels work best when the leader signals genuine curiosity. Sarah may be defensive if she senses this is evaluative.",
      opener: "I wanted to connect directly because I value what you're building. How are you feeling about where things are?",
-     sources: ["NNG: skip-level best practices", "Workleap 1:1 research"],
+     sources: ["NNG: skip-level best practices", "1:1 research"],
      tag: "Build trust",
     },
     {
      title: "Explore the management layer",
      rationale: "Manager effectiveness dropped from 76 to 72. Sarah may not see the full picture from her level. This is about understanding blockers, not assigning blame.",
      opener: "What's making your leads' jobs harder right now? Anything structural I should know about?",
-     sources: ["OV Pulse trend", "Manager effectiveness data"],
+     sources: ["Pulse trend", "Manager effectiveness data"],
      tag: "Diagnose",
     },
     {
      title: "Name the engagement pattern",
      rationale: "Engagement has declined steadily from 76 to 68 over 12 months. Sarah deserves to see the data and partner on a response.",
      opener: "I want to share some patterns I'm seeing in the data and get your read on what's driving them.",
-     sources: ["OV Pulse", "HiBob turnover data"],
+     sources: ["Pulse Survey", "HiBob turnover data"],
      tag: "Align",
     },
     {
      title: "Co-create the next step",
      rationale: "The goal is for Sarah to leave with ownership, not a mandate. Stay interviews for the 3 flagged individuals should come from her, not HR.",
      opener: "If we were going to do one thing this month to shift the trajectory, what would you want it to be?",
-     sources: ["Workleap retention playbook"],
+     sources: ["Retention playbook"],
      tag: "Commit",
     },
    ] : agendaModal.deptName === "Finance" ? [
@@ -1988,7 +1518,7 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
      title: "Check in on Tom's capacity",
      rationale: "Manager effectiveness dropped from 78 to 74. One direct report has had no 1:1 in 4 weeks. Tom may be stretched, not disengaged.",
      opener: "How's your bandwidth been lately? I noticed the team is growing and wanted to check in.",
-     sources: ["OV Pulse", "1:1 cadence data"],
+     sources: ["Pulse Survey", "1:1 cadence data"],
      tag: "Understand",
     },
     {
@@ -2003,7 +1533,7 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
      title: "Explore what's behind the signal",
      rationale: "The data shows a trend worth understanding. A direct conversation will reveal context the numbers can't.",
      opener: "I wanted to connect and understand what you're seeing on the ground.",
-     sources: ["OV Pulse", "Workleap signals"],
+     sources: ["Pulse Survey", "Cross-team signals"],
      tag: "Discover",
     },
    ];
@@ -2015,7 +1545,7 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
        <div className="flex items-center gap-2 mb-3">
         <Sparkles className="w-4 h-4 text-primary" />
         <p className={cn(monoLabel, "text-primary")} style={monoFont}>Workleap suggested agenda</p>
-        <span className="text-[10px] text-muted-foreground/40 ml-1">Built from signals</span>
+        <span className="text-[10px] text-muted-foreground/65 ml-1">Built from signals</span>
        </div>
        <h2 className="text-[28px] font-semibold leading-tight text-foreground mb-2" style={{ fontFamily: "var(--font-editorial-wide)" }}>
         Skip-level with {agendaModal.lead}
@@ -2072,12 +1602,12 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
      <div className="px-6 pt-6 pb-4 border-b border-border">
       <div className="flex items-center justify-between mb-1">
        <h3 className="text-[15px] font-semibold text-card-foreground">{scheduleModal.action.label}</h3>
-       <button onClick={() => setScheduleModal(null)} aria-label="Close" className="p-2.5 rounded-lg hover:bg-secondary transition-colors"><X className="w-4 h-4 text-muted-foreground/50" /></button>
+       <button onClick={() => setScheduleModal(null)} aria-label="Close" className="p-2.5 rounded-lg hover:bg-secondary transition-colors"><X className="w-4 h-4 text-muted-foreground/70" /></button>
       </div>
       <p className="text-[12px] text-muted-foreground">{scheduleModal.action.detail || "Based on calendar availability, here are some suggested times."}</p>
      </div>
      <div className="px-6 py-4 space-y-2">
-      <p className={cn("text-[10px] font-medium tracking-[0.2em] uppercase text-muted-foreground/50 mb-3")} style={monoFont}>Suggested times</p>
+      <p className={cn("text-[10px] font-medium tracking-[0.2em] uppercase text-muted-foreground/70 mb-3")} style={monoFont}>Suggested times</p>
       {[
        { day: "Tomorrow", time: "10:00 - 10:30 AM", note: "Both calendars open" },
        { day: "Thursday", time: "2:00 - 2:30 PM", note: "After standup" },
@@ -2099,7 +1629,7 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
          <span className="text-[13px] font-medium text-card-foreground">{slot.day}</span>
          <span className="text-[13px] text-muted-foreground ml-2">{slot.time}</span>
         </div>
-        <span className="text-[11px] text-muted-foreground/50 group-hover:text-muted-foreground transition-colors">{slot.note}</span>
+        <span className="text-[11px] text-muted-foreground/70 group-hover:text-muted-foreground transition-colors">{slot.note}</span>
        </button>
       ))}
      </div>
@@ -2129,446 +1659,19 @@ const V3Editorial = ({ onToggleActivity, drawerOpen = false }: { onSelectDept?: 
 // ═════════════════════════════════════════════════════════════════════════════
 // AGENT ACTIVITY LOG- Automated actions taken by Workleap AI
 // ═════════════════════════════════════════════════════════════════════════════
-
-const agentActions = [
- { action: "Sent 1:1 cadence reminder to Tom Williams via Slack", dept: "Finance", time: "2h ago" },
- { action: "Pulled latest OV Pulse engagement data for all departments", dept: "Org-wide", time: "6h ago" },
- { action: "Generated skip-level meeting agenda from open feedback themes", dept: "Engineering", time: "1d ago" },
- { action: "Sent comp cycle preparation reminder to Marcus Johnson", dept: "Sales", time: "1d ago" },
- { action: "Dispatched 3-week post-offsite pulse survey to team", dept: "Marketing", time: "2d ago" },
- { action: "Auto-archived 4 completed Q3 action items", dept: "People Ops", time: "3d ago" },
- { action: "Refreshed engagement trend dashboard with latest data", dept: "Customer Success", time: "3d ago" },
- { action: "Flagged 3 missed tenure milestones for recognition follow-up", dept: "Engineering", time: "4d ago" },
-];
-
-// @ts-ignore - V4Minimal removed, using V3Editorial only
-const _V4Minimal = () => {
- const [openSection, setOpenSection] = useState<string | null>(null);
- const [openDept, setOpenDept] = useState<string | null>(null);
- const [aiQuery, setAiQuery] = useState("");
- const [aiAnswer, setAiAnswer] = useState<string | null>(null);
- const v4Ref = useRef<HTMLInputElement>(null);
-
- const toggle = (s: string) => {
-  if (openSection === s) { setOpenSection(null); setOpenDept(null); setAiAnswer(null); }
-  else { setOpenSection(s); setOpenDept(null); setAiAnswer(null); setAiQuery(""); }
- };
-
- const toggleDept = (name: string) => {
-  if (openDept === name) { setOpenDept(null); setAiAnswer(null); }
-  else { setOpenDept(name); setAiAnswer(null); setAiQuery(""); }
- };
-
- const askAI = (q: string) => {
-  if (!q.trim()) return;
-  const l = q.toLowerCase();
-  setAiAnswer(
-   l.includes("engineer") ? "Engineering's declining trajectory is primarily driven by the management layer- manager effectiveness dropped 6pts over 12 months, and engagement followed on a 4-week delay. Recommend stay interviews for the 3 flagged individuals and a skip-level with Sarah Chen this week." :
-   l.includes("comp") || l.includes("sales") ? "The Sales comp-to-market gap has widened to 12% below benchmark. With performance at 82%, this is a classic retention risk pattern. Prioritize the comp review before the cycle opens- the cost of adjusting bands now is far lower than backfilling senior reps." :
-   l.includes("market") || l.includes("cs") || l.includes("success") ? "Both Marketing and CS show strong upward trajectories. The common driver is management effectiveness- Priya (85) and James (82) both invested in team connection. This pattern is replicable across other departments." :
-   l.includes("finance") || l.includes("tom") ? "Finance is tracking the same curve as Engineering but ~3 months behind. Tom Williams has one direct report with no 1:1 in 4 weeks. Early intervention now could prevent the trajectory Engineering is already on." :
-   "The strongest predictor of department health is manager effectiveness. Departments scoring above 82 show compounding engagement gains. Focus intervention on Engineering and Finance management layers for maximum impact."
-  );
-  setAiQuery("");
- };
-
- const riskDepts = departments.filter(d => d.riskLevel === "risk");
- const watchDepts = departments.filter(d => d.riskLevel === "watch");
- const healthyDepts = departments.filter(d => d.riskLevel === "healthy");
-
- const monoLabel = "text-[10px] font-medium tracking-[0.2em] uppercase";
- const monoFont: React.CSSProperties = { fontFamily: "'SF Mono', 'Fira Code', Menlo, Consolas, monospace" };
-
- // Collapsed signal chips for each severity group
- const attentionChips = riskDepts.flatMap(d => (deptSignals[d.name] || []).filter(s => s.level === "risk")).slice(0, 3);
- const radarChips = watchDepts.flatMap(d => (deptSignals[d.name] || [])).slice(0, 3);
- const thrivingChips = healthyDepts.flatMap(d => (deptSignals[d.name] || []).filter(s => s.level === "healthy")).slice(0, 3);
-
- // Render inline AI ask section for a department
- const renderAIAsk = (dept: Dept) => {
-  const prompts = getAIPrompts(dept);
-  return (
-   <div className="border border-border rounded-2xl p-4 space-y-2">
-    <div className="flex items-center gap-2 mb-2">
-     <Sparkles className="w-3.5 h-3.5 text-muted-foreground/50" />
-     <span className={cn(monoLabel, "text-muted-foreground/50")} style={monoFont}>Ask about {dept.name}</span>
-    </div>
-    {prompts.map((p, i) => (
-     <button key={i} onClick={() => { setOpenDept(dept.name); askAI(p); }} className="w-full text-left flex items-center gap-2 px-3 py-2.5 rounded-xl bg-secondary/30 hover:bg-secondary/60 border border-transparent hover:border-border transition-all text-[12px] text-muted-foreground leading-relaxed">
-      <Sparkles className="w-3 h-3 shrink-0 opacity-40" />{p}
-     </button>
-    ))}
-    <div className="flex gap-2 mt-2">
-     <input ref={v4Ref} value={openDept === dept.name ? aiQuery : ""} onChange={e => { setOpenDept(dept.name); setAiQuery(e.target.value); }} onKeyDown={e => e.key === "Enter" && askAI(aiQuery)} placeholder="Or ask your own question…" className="flex-1 text-[13px] px-3 py-2.5 rounded-xl border border-border bg-card text-card-foreground placeholder:text-muted-foreground/50 outline-none focus:ring-1 focus:ring-ring" />
-     <button onClick={() => askAI(aiQuery)} className="px-4 py-2.5 rounded-xl text-[12px] font-medium hover:opacity-90 transition-opacity" style={{ background: "#2545FF", color: "#fff" }}>Ask</button>
-    </div>
-    {aiAnswer && openDept === dept.name && (
-     <div className="mt-3 p-4 rounded-2xl bg-secondary/30">
-      <span className={cn(monoLabel, "text-muted-foreground/50")} style={monoFont}>Workleap</span>
-      <p className="text-[13px] leading-relaxed text-card-foreground mt-2">{aiAnswer}</p>
-     </div>
-    )}
-   </div>
-  );
- };
-
- // Render full department detail (same info as drawer, but inline)
- const renderDeptDetail = (dept: Dept) => {
-  const n = narratives[dept.name];
-  return (
-   <div className="space-y-5 pt-5 border-t border-border/50">
-    {/* Headline + Story + Chart side-by-side */}
-    <div className="grid grid-cols-[1fr_220px] gap-6 items-start">
-     <div className="space-y-3">
-      <p className="text-[15px] font-medium leading-relaxed text-card-foreground">{n.headline}</p>
-      <p className="text-[13px] leading-relaxed text-muted-foreground">{n.story}</p>
-      <div>
-       <span className={cn(monoLabel, "text-muted-foreground/50")} style={monoFont}>Pattern</span>
-       <p className="text-[13px] leading-relaxed text-muted-foreground mt-2">{n.correlations}</p>
-      </div>
-     </div>
-     <div className="bg-secondary/30 rounded-2xl p-3"><MultiSignalChart dept={dept} /></div>
-    </div>
-    <div className={cn("p-4 rounded-2xl border-l-[3px]",
-     dept.riskLevel === "risk" ? "bg-risk-bg border-risk" :
-     dept.riskLevel === "watch" ? "bg-watch-bg border-watch" : "bg-healthy-bg border-healthy"
-    )}>
-     <span className={cn(monoLabel, "text-muted-foreground/50")} style={monoFont}>Recommended next step</span>
-     <p className="text-[13px] leading-relaxed text-card-foreground mt-2">{n.recommendation}</p>
-    </div>
-    <div className="flex items-center gap-4 flex-wrap">
-     <div className="flex items-center gap-2 flex-wrap">
-      <span className="text-[10px] text-muted-foreground/60 mr-1">Sources</span>
-      {dept.sources.map(s => <SourceChip key={s} label={s} />)}
-     </div>
-     <div className="flex items-center gap-2 flex-wrap">
-      <span className="text-[10px] text-muted-foreground/60 mr-1">Teams</span>
-      {dept.teams.map(team => (
-       <span key={team.name} className="text-[10px] bg-secondary px-2.5 py-0.5 rounded-full">
-        <span className="text-muted-foreground/60">{team.name}</span>
-        <span className={cn("ml-1.5 font-medium tabular-nums", team.health >= 78 ? "text-healthy" : team.health >= 68 ? "text-watch" : "text-risk")}>{team.health}</span>
-       </span>
-      ))}
-     </div>
-    </div>
-    {renderAIAsk(dept)}
-   </div>
-  );
- };
-
- // Render clickable department list within an expanded section
- const renderDeptList = (depts: Dept[]) => (
-  <div className="space-y-1 mt-4">
-   {depts.map(dept => (
-    <div key={dept.name}>
-     <button onClick={() => toggleDept(dept.name)} className="w-full flex items-center justify-between py-3 px-1 text-left hover:opacity-80 transition-opacity">
-      <div className="flex items-center gap-2.5">
-       <SeverityDot level={dept.riskLevel} size="w-2 h-2" />
-       <span className="text-[14px] font-medium text-card-foreground">{dept.name}</span>
-       <span className="text-[11px] text-muted-foreground/50">{dept.headcount} people</span>
-      </div>
-      {openDept === dept.name ? <ChevronDown className="w-4 h-4 text-muted-foreground/60" /> : <ChevronRight className="w-4 h-4 text-muted-foreground/60" />}
-     </button>
-     {openDept === dept.name && renderDeptDetail(dept)}
-    </div>
-   ))}
-  </div>
- );
-
- return (
-  <>
-  <div className="max-w-full lg:max-w-[85%] xl:max-w-[70%] mx-auto">
-   {/* ─── Editorial header ─── */}
-   <div className="mb-14">
-    <div className="flex items-center justify-between mb-3">
-     <div className="flex items-center gap-4">
-      <div className="flex items-center gap-2">
-       <Leaf className="w-5 h-5 text-foreground opacity-70" />
-       <span className="text-[15px] font-semibold tracking-tight text-foreground">Urban Wonders</span>
-      </div>
-      <span className={cn(monoLabel, "text-muted-foreground/50")} style={monoFont}>MAR 16, 2026</span>
-     </div>
-     <button
-      onClick={() => {}}
-      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border/60 hover:border-border hover:bg-foreground/[0.03] transition-all text-muted-foreground/50 hover:text-muted-foreground/80"
-     >
-      <Sparkles className="w-3.5 h-3.5" />
-      <span className="text-[12px] font-medium">Log</span>
-     </button>
-    </div>
-    <h1 className="text-[42px] leading-none tracking-tight text-foreground" style={{ fontFamily: "var(--font-editorial-wide)" }}>Org Health</h1>
-   </div>
-
-   {/* ─── THE TL;DR ─── */}
-   <div className="mb-8">
-    <div onClick={() => toggle("tldr")} onKeyDown={e => e.key === "Enter" && toggle("tldr")} role="button" tabIndex={0} aria-expanded={openSection === "tldr"} className={cn("bg-card border border-border p-6 text-left cursor-pointer transition-all", openSection === "tldr" ? "rounded-t-2xl shadow-sm" : "rounded-2xl hover:shadow-sm")}>
-     <span className={cn(monoLabel, "text-muted-foreground/50")} style={monoFont}>THE TL;DR</span>
-     <p className="text-[14px] leading-relaxed text-card-foreground mt-3">
-      One department is in decline, two need watching, and two are thriving. The common thread: management effectiveness predicts everything else by 4–6 weeks.
-     </p>
-    </div>
-    {openSection === "tldr" && (
-     <div className="bg-card border border-t-0 border-border rounded-b-2xl px-6 pb-6 space-y-3">
-      <div className="flex flex-wrap gap-2">
-       {["Why is Engineering declining?", "What's driving the Sales comp gap?", "Compare Marketing vs CS recovery"].map((chip, i) => (
-        <button key={i} onClick={() => askAI(chip)} className="text-[11px] px-3 py-1.5 rounded-full bg-secondary/60 text-muted-foreground hover:bg-secondary transition-colors">{chip}</button>
-       ))}
-      </div>
-      <div className="flex gap-2">
-       <input ref={v4Ref} value={aiQuery} onChange={e => setAiQuery(e.target.value)} onKeyDown={e => e.key === "Enter" && askAI(aiQuery)} placeholder="Ask a follow-up…" className="flex-1 text-[13px] px-3 py-2.5 rounded-xl border border-border bg-card text-card-foreground placeholder:text-muted-foreground/50 outline-none focus:ring-1 focus:ring-ring" />
-       <button onClick={() => askAI(aiQuery)} className="px-4 py-2.5 rounded-xl text-[12px] font-medium hover:opacity-90 transition-opacity" style={{ background: "#2545FF", color: "#fff" }}>Ask</button>
-      </div>
-      {aiAnswer && !openDept && (
-       <div className="p-4 rounded-2xl bg-secondary/30">
-        <span className={cn(monoLabel, "text-muted-foreground/50")} style={monoFont}>Workleap</span>
-        <p className="text-[13px] leading-relaxed text-card-foreground mt-2">{aiAnswer}</p>
-       </div>
-      )}
-     </div>
-    )}
-   </div>
-
-   {/* ─── NEEDS ATTENTION ─── (dark tile) */}
-   <div className="mb-8">
-    <div onClick={() => toggle("attention")} onKeyDown={e => e.key === "Enter" && toggle("attention")} role="button" tabIndex={0} aria-expanded={openSection === "attention"} className={cn("bg-ai-tile p-6 text-left cursor-pointer transition-all", openSection === "attention" ? "rounded-t-2xl" : "rounded-2xl hover:shadow-md")}>
-     <div className="flex items-center justify-between mb-4">
-      <span className={cn(monoLabel, "text-ai-tile-muted")} style={monoFont}>NEEDS ATTENTION</span>
-      <ChevronRight className={cn("w-4 h-4 text-ai-tile-muted transition-transform duration-200", openSection === "attention" && "rotate-90")} />
-     </div>
-     <div className="flex items-start gap-2.5 mb-4">
-      <SeverityDot level="risk" size="w-2.5 h-2.5 mt-[7px] shrink-0" onTile />
-      <p className="text-[17px] font-semibold leading-snug text-ai-tile-foreground">
-       {riskDepts.map(d => d.name).join(" and ")}: engagement is slipping and turnover is creeping up{riskDepts.length > 1 ? " in both" : ""}.
-      </p>
-     </div>
-     <div className="flex flex-wrap gap-1.5">
-      {attentionChips.map((sig, i) => (
-       <span key={i} className="text-[10px] px-2.5 py-1 rounded-full bg-ai-tile-foreground/10 text-ai-tile-foreground/80">{sig.label}</span>
-      ))}
-     </div>
-    </div>
-    {openSection === "attention" && (
-     <div className="bg-card border border-t-0 border-border rounded-b-2xl px-6 pb-6">
-      {riskDepts.length === 1 ? renderDeptDetail(riskDepts[0]) : renderDeptList(riskDepts)}
-     </div>
-    )}
-   </div>
-
-   {/* ─── Two-column: (Radar + Thriving) left │ Activity Log right ─── */}
-   <div className="flex gap-6 mb-8 items-start">
-    {/* LEFT COLUMN- Radar + Thriving stacked */}
-    <div className="flex-1 min-w-0 space-y-6">
-     {/* ON YOUR RADAR */}
-     <div>
-      <div onClick={() => toggle("radar")} onKeyDown={e => e.key === "Enter" && toggle("radar")} role="button" tabIndex={0} aria-expanded={openSection === "radar"} className={cn("bg-card border border-border p-6 text-left cursor-pointer transition-all", openSection === "radar" ? "rounded-t-2xl shadow-sm" : "rounded-2xl hover:shadow-sm")}>
-       <div className="flex items-center justify-between mb-4">
-        <span className={cn(monoLabel, "text-muted-foreground/50")} style={monoFont}>ON YOUR RADAR</span>
-        <ChevronRight className={cn("w-4 h-4 text-muted-foreground/60 transition-transform duration-200", openSection === "radar" && "rotate-90")} />
-       </div>
-       <ul className="space-y-1.5 mb-4">
-        {watchDepts.map(d => (
-         <li key={d.name} className="flex items-start gap-2 text-[14px] text-card-foreground leading-relaxed">
-          <span className="text-muted-foreground/60 mt-px shrink-0">•</span>
-          <span>{narratives[d.name].headline.split("- ")[0].replace(/\.$/, "")}</span>
-         </li>
-        ))}
-       </ul>
-       <div className="flex flex-wrap gap-1.5">
-        {radarChips.map((sig, i) => <SignalChip key={i} label={sig.label} level={sig.level} />)}
-       </div>
-      </div>
-      {openSection === "radar" && (
-       <div className="bg-card border border-t-0 border-border rounded-b-2xl px-6 pb-6">
-        {renderDeptList(watchDepts)}
-       </div>
-      )}
-     </div>
-
-     {/* THRIVING */}
-     <div>
-      <div onClick={() => toggle("thriving")} onKeyDown={e => e.key === "Enter" && toggle("thriving")} role="button" tabIndex={0} aria-expanded={openSection === "thriving"} className={cn("bg-card border border-border p-6 text-left cursor-pointer transition-all", openSection === "thriving" ? "rounded-t-2xl shadow-sm" : "rounded-2xl hover:shadow-sm")}>
-       <div className="flex items-center justify-between mb-4">
-        <span className={cn(monoLabel, "text-muted-foreground/50")} style={monoFont}>THRIVING</span>
-        <ChevronRight className={cn("w-4 h-4 text-muted-foreground/60 transition-transform duration-200", openSection === "thriving" && "rotate-90")} />
-       </div>
-       <ul className="space-y-1.5 mb-4">
-        {healthyDepts.map(d => (
-         <li key={d.name} className="flex items-start gap-2 text-[14px] text-card-foreground leading-relaxed">
-          <span className="text-muted-foreground/60 mt-px shrink-0">•</span>
-          <span>{narratives[d.name].headline.split("- ")[0].replace(/\.$/, "")}</span>
-         </li>
-        ))}
-       </ul>
-       <div className="flex flex-wrap gap-1.5">
-        {thrivingChips.map((sig, i) => <SignalChip key={i} label={sig.label} level={sig.level} />)}
-       </div>
-      </div>
-      {openSection === "thriving" && (
-       <div className="bg-card border border-t-0 border-border rounded-b-2xl px-6 pb-6">
-        {renderDeptList(healthyDepts)}
-       </div>
-      )}
-     </div>
-    </div>
-
-    {/* RIGHT COLUMN- Agent Activity Log */}
-    <div className="w-[300px] shrink-0">
-     <div onClick={() => toggle("activity")} onKeyDown={e => e.key === "Enter" && toggle("activity")} role="button" tabIndex={0} aria-expanded={openSection === "activity"} className={cn("bg-card border border-border p-5 text-left cursor-pointer transition-all", openSection === "activity" ? "rounded-t-2xl shadow-sm" : "rounded-2xl hover:shadow-sm")}>
-      <div className="flex items-center justify-between">
-       <div className="flex items-center gap-2">
-        <Sparkles className="w-3.5 h-3.5 text-muted-foreground/50" />
-        <span className={cn(monoLabel, "text-muted-foreground/50")} style={monoFont}>AGENT ACTIVITY LOG</span>
-       </div>
-       <ChevronDown className={cn("w-4 h-4 text-muted-foreground/60 transition-transform duration-200", openSection === "activity" && "rotate-180")} />
-      </div>
-     </div>
-     {openSection === "activity" && (
-      <div className="bg-card border border-t-0 border-border rounded-b-2xl px-5 pb-4">
-       <div className="space-y-0">
-        {agentActions.map((a, i) => (
-         <div key={i} className={cn("py-3 flex items-start gap-3", i > 0 && "border-t border-border/50")}>
-          <div className="w-1.5 h-1.5 rounded-full bg-primary/40 mt-[7px] shrink-0" />
-          <div className="flex-1 min-w-0">
-           <p className="text-[12px] leading-relaxed text-card-foreground">{a.action}</p>
-           <div className="flex items-center gap-2 mt-1">
-            <span className="text-[10px] text-muted-foreground/50">{a.dept}</span>
-            <span className="text-[10px] text-muted-foreground/50">{a.time}</span>
-           </div>
-          </div>
-         </div>
-        ))}
-       </div>
-      </div>
-     )}
-    </div>
-   </div>
-
-   {/* Scroll clearance for sticky Ask bar */}
-   <div className="pb-24" />
-  </div>
-
-  {/* ─── Fixed floating Ask Workleap bar- horizontally centered in content area ─── */}
-  <div className="fixed bottom-16 left-0 md:left-[220px] right-0 z-40 pointer-events-none flex justify-center">
-   <div className="pointer-events-auto" style={{ width: "min(480px, 50%)" }}>
-    <AskWorkleapBar />
-   </div>
-  </div>
-  </>
- );
-};
-
-// ═════════════════════════════════════════════════════════════════════════════
 // Main export
 // ═════════════════════════════════════════════════════════════════════════════
 
 export default function OrgHealth({
- onNavigate: externalNavigate,
+ onNavigate: _externalNavigate,
+ onToggleLog,
 }: {
  onNavigate?: (target: string) => void;
+ onToggleLog?: () => void;
 } = {}) {
- // variant removed - using V3Editorial only
- const [selectedDept, setSelectedDept] = useState<string | null>(null);
- const [activityDrawerOpen, setActivityDrawerOpen] = useState(false);
- // Theme state: "light" | "system" | "dark"
- const getInitialTheme = (): ThemeMode => {
-  const saved = localStorage.getItem("theme-preference");
-  if (saved === "light" || saved === "system" || saved === "dark") return saved as ThemeMode;
-  return "system";
- };
- const [themeMode, setThemeMode] = useState<ThemeMode>(getInitialTheme);
-
- useEffect(() => {
-  localStorage.setItem("theme-preference", themeMode);
-  if (themeMode === "dark") {
-   document.documentElement.classList.add("dark");
-  } else if (themeMode === "light") {
-   document.documentElement.classList.remove("dark");
-  } else {
-   const mq = window.matchMedia("(prefers-color-scheme: dark)");
-   const apply = () => {
-    if (mq.matches) document.documentElement.classList.add("dark");
-    else document.documentElement.classList.remove("dark");
-   };
-   apply();
-   mq.addEventListener("change", apply);
-   return () => mq.removeEventListener("change", apply);
-  }
- }, [themeMode]);
-
- const selected = selectedDept ? departments.find(d => d.name === selectedDept) : null;
- const handleSelectDept = (name: string) => { setSelectedDept(name === selectedDept ? null : name); setActivityDrawerOpen(false); };
-
+ // Activity Log drawer is now managed by WLNextLayout in App.tsx.
+ // OrgHealth just renders the page content and calls onToggleLog when the Log button is clicked.
  return (
-  <ThemeContext.Provider value={{ themeMode, setThemeMode }}>
-   <div className="flex h-screen bg-background theme-transition">
-    <Sidebar onNavigate={(target) => {
-     if (externalNavigate) externalNavigate(target);
-    }} />
-
-    {/* Main content area- shrinks smoothly when drawer is open */}
-    <div
-     className="relative flex-1 overflow-auto pt-16 md:pt-8 pb-28 pl-4 md:pl-8 pr-4 md:pr-12 bg-atmosphere"
-     style={{
-      paddingRight: activityDrawerOpen ? 16 : undefined,
-      transition: "padding-right 0.35s cubic-bezier(0.4, 0, 0.2, 1)",
-     }}
-    >
-     <V3Editorial onSelectDept={handleSelectDept} onToggleActivity={() => { setActivityDrawerOpen(o => !o); setSelectedDept(null); }} selectedDept={selectedDept} drawerOpen={activityDrawerOpen} />
-    </div>
-
-    {/* Detail drawer- always rendered, slides in/out */}
-    <div
-     className="shrink-0 h-screen overflow-hidden"
-     style={{
-      width: selected && !activityDrawerOpen ? 420 : 0,
-      transition: "width 0.35s cubic-bezier(0.4, 0, 0.2, 1)",
-     }}
-    >
-     {selected && !activityDrawerOpen && (
-      <div className="w-[420px] h-full"><DetailDrawer dept={selected} onClose={() => setSelectedDept(null)} /></div>
-     )}
-    </div>
-
-    {/* Activity Log drawer- slides in/out */}
-    <div
-     className="shrink-0 h-screen overflow-hidden"
-     style={{
-      width: activityDrawerOpen ? 380 : 0,
-      transition: "width 0.35s cubic-bezier(0.4, 0, 0.2, 1)",
-     }}
-    >
-     {activityDrawerOpen && (
-      <div className="w-[380px] h-screen bg-card border-l border-border flex flex-col overflow-hidden">
-       <div className="flex items-center justify-between px-6 py-6 border-b border-border">
-        <div className="flex items-center gap-2.5">
-         <Sparkles className="w-4 h-4 text-muted-foreground/50" />
-         <h2 className="text-[17px] font-semibold tracking-tight text-card-foreground">Agent Activity Log</h2>
-        </div>
-        <button onClick={() => setActivityDrawerOpen(false)} aria-label="Close activity drawer" className="p-2.5 rounded-xl hover:bg-secondary transition-colors"><X className="w-4 h-4 text-muted-foreground/50" /></button>
-       </div>
-       <div className="flex-1 overflow-y-auto px-6 py-4">
-        <p className="text-[12px] text-muted-foreground/50 mb-4">Automated actions taken by Workleap AI on your behalf. These are routine tasks that don't require human decisions.</p>
-        <div className="space-y-0">
-         {agentActions.map((a, i) => (
-          <div key={i} className={cn("py-4 flex items-start gap-3", i > 0 && "border-t border-border/50")}>
-           <div className="w-1.5 h-1.5 rounded-full bg-primary/40 mt-[7px] shrink-0" />
-           <div className="flex-1 min-w-0">
-            <p className="text-[13px] leading-relaxed text-card-foreground">{a.action}</p>
-            <div className="flex items-center gap-2 mt-1.5">
-             <span className="text-[10px] text-muted-foreground/50 bg-secondary px-2 py-0.5 rounded-full">{a.dept}</span>
-             <span className="text-[10px] text-muted-foreground/50">{a.time}</span>
-            </div>
-           </div>
-          </div>
-         ))}
-        </div>
-       </div>
-      </div>
-     )}
-    </div>
-
-    {/* Footer removed - persona switcher handled by App-level StickyFooter */}
-   </div>
-  </ThemeContext.Provider>
+  <NadiaHomeContent onToggleActivity={onToggleLog || (() => {})} />
  );
 }

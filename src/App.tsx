@@ -1,5 +1,6 @@
-import { useState, useEffect } from "react";
-import { Leaf, Sparkles } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { Leaf, Sparkles, Home, Users, Building2, Network, User, ArrowUp, ChevronDown } from "lucide-react";
+import { cn } from "@/lib/utils";
 import OrgHealth from "@/components/OrgHealth";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -14,7 +15,6 @@ import OrgHealth from "@/components/OrgHealth";
 // ─────────────────────────────────────────────────────────────────────────────
 
 const mono = "'SF Mono', 'Fira Code', Menlo, monospace";
-const serif = "Georgia, 'Times New Roman', serif";
 const sans = "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
 
 // Reactive tokens- read from CSS custom properties so they respond to .dark class
@@ -57,30 +57,6 @@ let token = getToken();
 // ─────────────────────────────────────────────────────────────────────────────
 
 // Source-attribution micro-icons (Jira, Calendar, Slack, Officevibe)
-const JiraIcon = ({ size = 12 }: { size?: number }) => (
- <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-  <path d="M12.005 2C6.48 2 2 6.48 2 12.005C2 17.52 6.48 22 12.005 22C17.52 22 22 17.52 22 12.005C22 6.48 17.52 2 12.005 2Z" fill="#2684FF"/>
-  <path d="M15.37 8.63H11.08C11.08 10 12.19 11.11 13.56 11.11H14.26V11.78C14.26 13.15 15.37 14.26 16.74 14.26V9.97C16.74 9.24 16.13 8.63 15.37 8.63Z" fill="#fff"/>
-  <path d="M13.21 10.82H8.92C8.92 12.19 10.03 13.3 11.4 13.3H12.1V13.97C12.1 15.34 13.21 16.45 14.58 16.45V12.16C14.58 11.43 13.97 10.82 13.21 10.82Z" fill="#fff" opacity="0.85"/>
- </svg>
-);
-
-const CalendarIcon = ({ size = 12 }: { size?: number }) => (
- <svg width={size} height={size} viewBox="0 0 16 16" fill="none">
-  <rect x="1" y="3" width="14" height="12" rx="2" stroke="#4285F4" strokeWidth="1.5" fill="none"/>
-  <path d="M1 7h14" stroke="#4285F4" strokeWidth="1.5"/>
-  <path d="M5 1v4M11 1v4" stroke="#4285F4" strokeWidth="1.5" strokeLinecap="round"/>
- </svg>
-);
-
-const SlackMiniIcon = ({ size = 12 }: { size?: number }) => (
- <svg width={size} height={size} viewBox="0 0 54 54" fill="none">
-  <path d="M19.712.133a5.381 5.381 0 0 0-5.376 5.387 5.381 5.381 0 0 0 5.376 5.386h5.376V5.52A5.381 5.381 0 0 0 19.712.133m0 14.365H5.376A5.381 5.381 0 0 0 0 19.884a5.381 5.381 0 0 0 5.376 5.387h14.336a5.381 5.381 0 0 0 5.376-5.387 5.381 5.381 0 0 0-5.376-5.386" fill="#E01E5A"/>
-  <path d="M53.76 19.884a5.381 5.381 0 0 0-5.376-5.386 5.381 5.381 0 0 0-5.376 5.386v5.387h5.376a5.381 5.381 0 0 0 5.376-5.387m-14.336 0V5.52A5.381 5.381 0 0 0 34.048.133a5.381 5.381 0 0 0-5.376 5.387v14.364a5.381 5.381 0 0 0 5.376 5.387 5.381 5.381 0 0 0 5.376-5.387" fill="#36C5F0"/>
-  <path d="M34.048 54a5.381 5.381 0 0 0 5.376-5.387 5.381 5.381 0 0 0-5.376-5.386h-5.376v5.386A5.381 5.381 0 0 0 34.048 54m0-14.365h14.336a5.381 5.381 0 0 0 5.376-5.386 5.381 5.381 0 0 0-5.376-5.387H34.048a5.381 5.381 0 0 0-5.376 5.387 5.381 5.381 0 0 0 5.376 5.386" fill="#2EB67D"/>
-  <path d="M0 34.249a5.381 5.381 0 0 0 5.376 5.386 5.381 5.381 0 0 0 5.376-5.386v-5.387H5.376A5.381 5.381 0 0 0 0 34.249m14.336 0v14.364A5.381 5.381 0 0 0 19.712 54a5.381 5.381 0 0 0 5.376-5.387V34.249a5.381 5.381 0 0 0-5.376-5.386 5.381 5.381 0 0 0-5.376 5.386" fill="#ECB22E"/>
- </svg>
-);
 
 const OfficevibeIcon = ({ size = 12 }: { size?: number }) => (
  <svg width={size} height={size} viewBox="0 0 16 16" fill="none">
@@ -395,22 +371,22 @@ const personaUsers: Record<Persona, { initials: string; name: string; role: stri
 };
 
 // Per-persona nav items
-type NavItem = { key: string; label: string };
+type NavItem = { key: string; label: string; icon: React.ComponentType<{ className?: string }> };
 const personaNav: Record<Persona, NavItem[]> = {
  nadia: [
-  { key: "home", label: "Home" },
-  { key: "people", label: "People" },
-  { key: "planning", label: "Org & Planning" },
+  { key: "home", label: "Home", icon: Home },
+  { key: "people", label: "People", icon: Users },
+  { key: "planning", label: "Org & Planning", icon: Building2 },
  ],
  connie: [
-  { key: "home", label: "Home" },
-  { key: "my-teams", label: "My Teams" },
-  { key: "people", label: "People" },
+  { key: "home", label: "Home", icon: Home },
+  { key: "my-teams", label: "My Teams", icon: Network },
+  { key: "people", label: "People", icon: Users },
  ],
  doug: [
-  { key: "home", label: "Home" },
-  { key: "my-profile", label: "My Profile" },
-  { key: "people", label: "People" },
+  { key: "home", label: "Home", icon: Home },
+  { key: "my-profile", label: "My Profile", icon: User },
+  { key: "people", label: "People", icon: Users },
  ],
 };
 
@@ -423,7 +399,7 @@ const MenuIcon = () => (
  </svg>
 );
 
-const MeetingSidebar = ({ persona, activeNav = "home", onNavigate }: { persona: Persona; activeNav?: string; onNavigate?: (target: string) => void }) => {
+const MeetingSidebar = ({ persona, activeNav = "home", onNavigate, onPersonaChange }: { persona: Persona; activeNav?: string; onNavigate?: (target: string) => void; onPersonaChange?: (p: Persona) => void }) => {
  const user = personaUsers[persona];
  const navItems = personaNav[persona];
  const showSettings = persona === "nadia";
@@ -436,6 +412,20 @@ const MeetingSidebar = ({ persona, activeNav = "home", onNavigate }: { persona: 
  };
  const [themeMode, setThemeMode] = useState<"light" | "system" | "dark">(getInitialTheme);
  const [mobileOpen, setMobileOpen] = useState(false);
+ const [personaMenuOpen, setPersonaMenuOpen] = useState(false);
+ const personaMenuRef = useRef<HTMLDivElement>(null);
+
+ // Close persona menu on outside click
+ useEffect(() => {
+  if (!personaMenuOpen) return;
+  const handler = (e: MouseEvent) => {
+   if (personaMenuRef.current && !personaMenuRef.current.contains(e.target as Node)) {
+    setPersonaMenuOpen(false);
+   }
+  };
+  document.addEventListener("mousedown", handler);
+  return () => document.removeEventListener("mousedown", handler);
+ }, [personaMenuOpen]);
 
  // Apply theme to <html> based on themeMode
  useEffect(() => {
@@ -473,21 +463,29 @@ const MeetingSidebar = ({ persona, activeNav = "home", onNavigate }: { persona: 
     <div className="text-[9px] font-semibold tracking-[0.2em] uppercase text-muted-foreground mt-1.5">NEXT</div>
    </div>
 
-   {/* Nav items - bespoke per persona */}
-   <div className="px-3 py-1">
-    {navItems.map(item => (
-     <div
-      key={item.key}
-      onClick={() => handleNav(item.key)}
-      className={`text-[13px] px-2.5 py-2 rounded-lg mb-0.5 cursor-pointer transition-colors ${activeNav === item.key ? "bg-primary/[0.06] text-sidebar-foreground font-medium" : "text-muted-foreground hover:bg-foreground/[0.03]"}`}
-     >
-      {item.label}
-     </div>
-    ))}
-   </div>
+   {/* Nav items — Kevin's sidebar styling: icons, text-sm, accent bg on active */}
+   <nav className="mt-6 flex flex-1 flex-col gap-0.5 px-3">
+    {navItems.map(item => {
+     const isActive = activeNav === item.key;
+     return (
+      <div
+       key={item.key}
+       onClick={() => handleNav(item.key)}
+       className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm cursor-pointer transition-colors ${
+        isActive
+         ? "bg-sidebar-accent text-sidebar-foreground font-medium"
+         : "text-muted-foreground hover:bg-sidebar-accent/50 hover:text-sidebar-foreground"
+       }`}
+      >
+       <item.icon className="h-4 w-4" />
+       {item.label}
+      </div>
+     );
+    })}
+   </nav>
 
-   {/* Bottom: settings (nadia only), dark mode, user */}
-   <div className="mt-auto pb-14">
+   {/* Bottom: settings (nadia only), dark mode, persona switcher */}
+   <div className="mt-auto">
     {showSettings && (
      <div className="px-5 py-3">
       <div
@@ -519,13 +517,43 @@ const MeetingSidebar = ({ persona, activeNav = "home", onNavigate }: { persona: 
       </button>
      ))}
     </div>
-    {/* User */}
-    <div className="px-5 py-4 flex items-center gap-3 border-t border-sidebar-border">
-     <div className="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-semibold shrink-0" style={{ background: user.avatarBg, color: user.avatarColor }}>{user.initials}</div>
-     <div>
-      <div className="text-[13px] font-medium text-sidebar-foreground leading-tight">{user.name}</div>
-      <div className="text-[11px] text-muted-foreground">{user.role}</div>
+    {/* Persona switcher */}
+    <div className="relative border-t border-sidebar-border" ref={personaMenuRef}>
+     <div
+      onClick={() => setPersonaMenuOpen(!personaMenuOpen)}
+      className="px-5 py-4 flex items-center gap-3 cursor-pointer hover:bg-sidebar-accent/30 transition-colors"
+     >
+      <div className="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-semibold shrink-0" style={{ background: user.avatarBg, color: user.avatarColor }}>{user.initials}</div>
+      <div className="flex-1 min-w-0">
+       <div className="text-[13px] font-medium text-sidebar-foreground leading-tight">{user.name}</div>
+       <div className="text-[11px] text-muted-foreground">{user.role}</div>
+      </div>
+      <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${personaMenuOpen ? "rotate-180" : ""}`} />
      </div>
+     {personaMenuOpen && (
+      <div className="absolute bottom-full left-3 right-3 mb-2 rounded-lg border border-border bg-card shadow-lg z-50" style={{ animation: "fadeIn 0.15s ease" }}>
+       <div className="py-1.5">
+        <div className="px-3 py-1.5 text-[11px] font-medium text-muted-foreground/60 uppercase tracking-wider">Switch persona</div>
+        {(["nadia", "connie", "doug"] as Persona[]).map(p => {
+         const u = personaUsers[p];
+         return (
+          <button
+           key={p}
+           onClick={() => { onPersonaChange?.(p); setPersonaMenuOpen(false); }}
+           className="flex w-full items-center gap-3 px-3 py-2 text-sm hover:bg-secondary/50 transition-colors cursor-pointer"
+          >
+           <div className="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-semibold shrink-0" style={{ background: u.avatarBg, color: u.avatarColor }}>{u.initials}</div>
+           <div className="flex-1 min-w-0 text-left">
+            <div className="text-sm text-foreground">{u.name}</div>
+            <div className="text-[11px] text-muted-foreground">({u.role})</div>
+           </div>
+           {p === persona && <span className="text-primary text-sm">✓</span>}
+          </button>
+         );
+        })}
+       </div>
+      </div>
+     )}
     </div>
    </div>
   </>
@@ -543,7 +571,7 @@ const MeetingSidebar = ({ persona, activeNav = "home", onNavigate }: { persona: 
    </button>
 
    {/* Desktop sidebar - hidden below md */}
-   <div className="hidden md:flex w-[220px] bg-sidebar border-r border-sidebar-border flex-col shrink-0 h-screen overflow-y-auto">
+   <div className="hidden md:flex w-[240px] bg-sidebar border-r border-sidebar-border flex-col shrink-0 h-screen overflow-y-auto">
     {sidebarContent}
    </div>
 
@@ -551,7 +579,7 @@ const MeetingSidebar = ({ persona, activeNav = "home", onNavigate }: { persona: 
    {mobileOpen && (
     <>
      <div className="md:hidden fixed inset-0 bg-black/30 z-50" onClick={() => setMobileOpen(false)} role="presentation" />
-     <div className="md:hidden fixed inset-y-0 left-0 z-50 w-[220px] bg-sidebar border-r border-sidebar-border flex flex-col overflow-y-auto shadow-xl animate-in slide-in-from-left duration-200">
+     <div className="md:hidden fixed inset-y-0 left-0 z-50 w-[240px] bg-sidebar border-r border-sidebar-border flex flex-col overflow-y-auto shadow-xl animate-in slide-in-from-left duration-200">
       {/* Close button */}
       <button onClick={() => setMobileOpen(false)} aria-label="Close menu" className="absolute top-4 right-4 p-2.5 rounded-md text-muted-foreground hover:text-sidebar-foreground transition-colors">
        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -804,7 +832,7 @@ const TeamMemberCard = ({ member, isExpanded, isFaded, onToggle, onSchedule, isR
      />
      <svg
       width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-      className="text-muted-foreground/40 transition-transform duration-200"
+      className="text-muted-foreground/65 transition-transform duration-200"
       style={{ transform: isExpanded ? "rotate(180deg)" : "rotate(0deg)" }}
      >
       <polyline points="6 9 12 15 18 9" />
@@ -834,7 +862,7 @@ const TeamMemberCard = ({ member, isExpanded, isFaded, onToggle, onSchedule, isR
          Slack messages dropped ~40% starting Jan 14. Two 1:1s missed without rebooking. A career conversation from December has no documented follow-up. These signals converge - but the pattern suggests disengagement, not a performance gap. This looks more like a <em>will</em> issue (motivation, connection) than a <em>skill</em> issue.
         </div>
         <div className="p-4 rounded-xl bg-[#e67e2210] border-l-[3px] border-[#e67e22]">
-         <p className="text-[10px] font-medium tracking-[0.15em] uppercase text-muted-foreground/50 mb-1" style={{ fontFamily: mono }}>Recommended next step</p>
+         <p className="text-[10px] font-medium tracking-[0.15em] uppercase text-muted-foreground/70 mb-1" style={{ fontFamily: mono }}>Recommended next step</p>
          <p className="text-[12px] leading-relaxed text-foreground/80 mb-3">Reconnect before it becomes a performance conversation. Lead with curiosity, not concern.</p>
          <button
           onClick={(e) => { e.stopPropagation(); onSchedule?.(); }}
@@ -883,7 +911,7 @@ const TeamMemberCard = ({ member, isExpanded, isFaded, onToggle, onSchedule, isR
       {/* Contextual detail blocks */}
       {(isDoug ? member.details.filter(d => d.label !== "Suggested opener") : member.details).map((d, i) => (
        <div key={i} className="flex gap-3">
-        <div className="mt-0.5 text-muted-foreground/50 shrink-0">
+        <div className="mt-0.5 text-muted-foreground/70 shrink-0">
          {d.icon && detailIconMap[d.icon] ? detailIconMap[d.icon] : detailIconMap.note}
         </div>
         <div className="min-w-0">
@@ -1021,7 +1049,7 @@ const AgendaModal = ({ onClose, onConfirm, scheduledSlot }: { onClose: () => voi
      {/* Header */}
      <div className="flex items-start justify-between mb-8">
       <div>
-       <p className="text-[10px] font-medium tracking-[0.2em] uppercase text-muted-foreground/50 mb-2" style={monoFont}>
+       <p className="text-[10px] font-medium tracking-[0.2em] uppercase text-muted-foreground/70 mb-2" style={monoFont}>
         Workleap suggested agenda
        </p>
        <h1 className="text-[28px] font-semibold tracking-tight text-foreground" style={{ fontFamily: "var(--font-editorial-wide)" }}>
@@ -1039,17 +1067,17 @@ const AgendaModal = ({ onClose, onConfirm, scheduledSlot }: { onClose: () => voi
 
      {/* Sync indicator */}
      <div className="flex items-center gap-2 mb-6 px-1">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground/40">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground/65">
        <path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
       </svg>
-      <span className="text-[11px] text-muted-foreground/50">Synced from <span className="font-medium text-muted-foreground/70">Notion · 1:1 with Doug</span></span>
-      <span className="text-[9px] text-muted-foreground/30 ml-auto" style={monoFont}>Export to Notion / Google Docs</span>
+      <span className="text-[11px] text-muted-foreground/70">Synced from <span className="font-medium text-muted-foreground/70">Notion · 1:1 with Doug</span></span>
+      <span className="text-[9px] text-muted-foreground/60 ml-auto" style={monoFont}>Export to Notion / Google Docs</span>
      </div>
 
      {/* The Situation — combined context + timeline */}
      <div className="mb-8 border border-border rounded-xl bg-card overflow-hidden">
       <div className="p-5">
-       <span className="text-[9px] font-semibold tracking-[0.2em] uppercase text-muted-foreground/50" style={monoFont}>THE SITUATION</span>
+       <span className="text-[9px] font-semibold tracking-[0.2em] uppercase text-muted-foreground/70" style={monoFont}>THE SITUATION</span>
        <p className="text-[13px] leading-relaxed text-foreground/80 mt-2">
         This looks more like a <em>will</em> issue than a <em>skill</em> issue. The signals suggest disengagement, not a performance gap. The agenda below is sequenced to reconnect first, then address open threads.
        </p>
@@ -1063,7 +1091,7 @@ const AgendaModal = ({ onClose, onConfirm, scheduledSlot }: { onClose: () => voi
         <span className="text-[12px] font-medium text-muted-foreground/70 flex-1">How we got here</span>
         <svg
          width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-         className="shrink-0 text-muted-foreground/40 transition-transform duration-200"
+         className="shrink-0 text-muted-foreground/65 transition-transform duration-200"
          style={{ transform: timelineOpen ? "rotate(180deg)" : "rotate(0deg)" }}
         >
          <polyline points="6 9 12 15 18 9" />
@@ -1138,7 +1166,7 @@ const AgendaModal = ({ onClose, onConfirm, scheduledSlot }: { onClose: () => voi
           </div>
           <svg
            width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-           className="shrink-0 text-muted-foreground/40 mt-1 transition-transform duration-200"
+           className="shrink-0 text-muted-foreground/65 mt-1 transition-transform duration-200"
            style={{ transform: isOpen ? "rotate(180deg)" : "rotate(0deg)" }}
           >
            <polyline points="6 9 12 15 18 9" />
@@ -1152,7 +1180,7 @@ const AgendaModal = ({ onClose, onConfirm, scheduledSlot }: { onClose: () => voi
 
            {/* Openers - progressive disclosure */}
            <div className="space-y-2">
-            <p className="text-[10px] font-medium tracking-[0.12em] uppercase text-muted-foreground/50" style={monoFont}>How might I open this?</p>
+            <p className="text-[10px] font-medium tracking-[0.12em] uppercase text-muted-foreground/70" style={monoFont}>How might I open this?</p>
             {item.openers.map((opener, idx) => (
              <div key={idx} className="bg-secondary/40 border-l-2 border-foreground/15 px-3 py-2.5 rounded-r-lg flex items-start gap-2">
               <p className="text-[12px] italic text-foreground/60 leading-relaxed flex-1">"{opener}"</p>
@@ -1170,7 +1198,7 @@ const AgendaModal = ({ onClose, onConfirm, scheduledSlot }: { onClose: () => voi
            {item.sources.length > 0 && (
             <div className="flex items-center gap-2 mt-3">
              {item.sources.map(s => (
-              <span key={s} className="text-[9px] text-muted-foreground/50 bg-secondary px-2 py-0.5 rounded-full">{s}</span>
+              <span key={s} className="text-[9px] text-muted-foreground/70 bg-secondary px-2 py-0.5 rounded-full">{s}</span>
              ))}
             </div>
            )}
@@ -1266,7 +1294,7 @@ const TeamHealthDashboard = ({ onMemberClick, drawerOpen = false, autoExpandDoug
         style={{ fontFamily: "var(--font-sans)" }}
        >
         {team.label}
-        <span className={`ml-2 text-[11px] ${activeTeamKey === team.key ? "text-primary/60" : "text-muted-foreground/50"}`}>
+        <span className={`ml-2 text-[11px] ${activeTeamKey === team.key ? "text-primary/60" : "text-muted-foreground/70"}`}>
          {team.headcount}
         </span>
        </button>
@@ -1363,14 +1391,14 @@ const TeamHealthDashboard = ({ onMemberClick, drawerOpen = false, autoExpandDoug
       <div className="px-6 pt-6 pb-4 border-b border-border">
        <div className="flex items-center justify-between mb-1">
         <h3 className="text-[15px] font-semibold text-card-foreground">Schedule 1:1 with Doug Lim</h3>
-        <button onClick={() => setScheduleModalOpen(false)} className="p-1.5 rounded-lg hover:bg-secondary transition-colors">
-         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground/50"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        <button onClick={() => setScheduleModalOpen(false)} className="p-2.5 rounded-lg hover:bg-secondary transition-colors">
+         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground/70"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
        </div>
        <p className="text-[12px] text-muted-foreground">Based on both your calendars, these times work.</p>
       </div>
       <div className="px-6 py-4 space-y-2">
-       <p className="text-[10px] font-medium tracking-[0.2em] uppercase text-muted-foreground/50 mb-3" style={{ fontFamily: mono }}>Suggested times</p>
+       <p className="text-[10px] font-medium tracking-[0.2em] uppercase text-muted-foreground/70 mb-3" style={{ fontFamily: mono }}>Suggested times</p>
        {[
         { day: "Tomorrow", time: "10:00 - 10:30 AM", note: "Both calendars open" },
         { day: "Thursday", time: "2:00 - 2:30 PM", note: "After standup" },
@@ -1393,7 +1421,7 @@ const TeamHealthDashboard = ({ onMemberClick, drawerOpen = false, autoExpandDoug
           <span className="text-[13px] font-medium text-card-foreground">{slot.day}</span>
           <span className="text-[13px] text-muted-foreground ml-2">{slot.time}</span>
          </div>
-         <span className="text-[11px] text-muted-foreground/50 group-hover:text-muted-foreground transition-colors">{slot.note}</span>
+         <span className="text-[11px] text-muted-foreground/70 group-hover:text-muted-foreground transition-colors">{slot.note}</span>
         </button>
        ))}
       </div>
@@ -1448,188 +1476,6 @@ const TeamHealthDashboard = ({ onMemberClick, drawerOpen = false, autoExpandDoug
 // Restyled to use Tailwind/design system tokens
 // ─────────────────────────────────────────────────────────────────────────────
 
-// @ts-ignore - kept for reference, replaced by AgendaModal
-const _PrepBriefDrawer = ({ open, onClose, onAdvance }: { open: boolean; onClose: () => void; onAdvance: () => void }) => {
- const [refineOpen, setRefineOpen] = useState(false);
- const [refineText, setRefineText] = useState("");
- const [refineReply, setRefineReply] = useState<string | null>(null);
-
- const defaultOpener = "\u201cI wanted to check in  -  it\u2019s been a few weeks since we\u2019ve had a real conversation, and I\u2019d like to hear how things are going for you.\u201d";
-
- const handleRefine = () => {
-  if (!refineText.trim()) return;
-  setRefineReply("\u201cDoug, I want to be straightforward  -  we haven\u2019t connected properly in a few weeks, and I\u2019d like to change that starting today.\u201d");
-  setRefineText("");
- };
-
- if (!open) return null;
-
- return (
-  <div className="w-[420px] h-screen border-l border-border bg-card overflow-y-auto shrink-0 flex flex-col">
-   {/* Drawer header */}
-   <div className="px-6 pt-6 pb-4 border-b border-border flex items-center justify-between shrink-0">
-    <div>
-     <div className="text-[10px] font-medium tracking-widest uppercase text-muted-foreground/60 mb-1" style={{ fontFamily: mono }}>
-      1:1 Prep Brief
-     </div>
-     <div className="text-[18px] font-semibold tracking-tight text-card-foreground">
-      Doug Lim
-     </div>
-    </div>
-    <button
-     onClick={onClose}
-     className="w-8 h-8 rounded-lg border border-border flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
-    >
-     ✕
-    </button>
-   </div>
-
-   {/* Drawer body */}
-   <div className="flex-1 overflow-y-auto px-6 py-5">
-    <div className="flex items-center gap-3 text-[11px] text-muted-foreground mb-5" style={{ fontFamily: mono }}>
-     <span>Generated 6:05am</span>
-     <span>·</span>
-     <span>Tue · 10:00 AM</span>
-     <span>·</span>
-     <span>90-day window</span>
-    </div>
-
-    {/* Signal Cards- restyled */}
-    <SignalCard
-     headline="Participation has been lower for 3 weeks"
-     tag="DECLINING 3 WKS"
-     tagColor={token.amber}
-     sources={[
-      { icon: <SlackMiniIcon size={11} />, label: "Slack activity" },
-      { icon: <CalendarIcon size={11} />, label: "Calendar" },
-     ]}
-     rationale="Slack message frequency dropped ~40% starting Jan 14. Two 1:1s were missed- Jan 17 and Feb 3- with no rebooking. These data points come from separate systems and align on timing."
-     approaches={[
-      { label: "Name the pattern", text: "I noticed we\u2019ve missed a couple of check-ins and I wanted to understand what\u2019s going on." },
-      { label: "Open with curiosity", text: "How have the last few weeks been for you? I\u2019d like to hear what\u2019s on your mind." },
-     ]}
-     history={[
-      { date: "Jan 14", text: "Last meaningful Slack exchange with team channel", sourceIcon: <SlackMiniIcon size={10} />, status: "active" },
-      { date: "Jan 17", text: "1:1 on calendar, marked as no-show; no rebook from either side", sourceIcon: <CalendarIcon size={10} />, status: "active" },
-      { date: "Jan 22", text: "Slack message volume dropped below Doug\u2019s 90-day average", sourceIcon: <SlackMiniIcon size={10} /> },
-      { date: "Feb 3", text: "Second 1:1 missed; calendar shows declined, no reschedule", sourceIcon: <CalendarIcon size={10} />, status: "active" },
-      { date: "Feb 10", text: "Pattern holds  -  3 consecutive weeks below baseline", sourceIcon: <SlackMiniIcon size={10} /> },
-     ]}
-    />
-    <SignalCard
-     headline="No recognition given in the past 6 weeks"
-     tag="NO RECOGNITION 6 WKS"
-     tagColor={token.amber}
-     sources={[
-      { icon: <OfficevibeIcon size={11} />, label: "Officevibe" },
-     ]}
-     rationale="The last recognition sent to Doug was Dec 28. Recognition is a concrete, low-effort action available before or during the conversation."
-     approaches={[
-      { label: "Lead with specific recognition", text: "I want to call out [specific work]  -  it made a real difference." },
-      { label: "Invite Doug\u2019s self-reflection", text: "What\u2019s a recent piece of work you feel good about? I want to make sure I\u2019m seeing what matters to you." },
-     ]}
-     history={[
-      { date: "Dec 28", text: "Last recognition sent to Doug", sourceIcon: <OfficevibeIcon size={10} />, status: "resolved" },
-      { date: "Jan", text: "Officevibe pulse  -  no new recognition logged", sourceIcon: <OfficevibeIcon size={10} /> },
-      { date: "Feb 10", text: "Still no new recognition  -  6-week gap", sourceIcon: <OfficevibeIcon size={10} />, status: "active" },
-     ]}
-    />
-    <SignalCard
-     headline="The December career conversation is still open"
-     tag="OPEN THREAD"
-     tagColor={token.ink}
-     sources={[
-      { icon: <CalendarIcon size={11} />, label: "1:1 notes, Dec 3" },
-      { icon: <JiraIcon size={11} />, label: "No follow-up ticket" },
-     ]}
-     rationale="Doug raised his career path in the Dec 3 1:1. No follow-up was documented afterward. Returning to this shows the thread wasn\u2019t dropped."
-     approaches={[
-      { label: "Reference it directly", text: "You raised your career direction in December. I want to come back to that today." },
-      { label: "Open the floor", text: "Last time you brought up your career path. I\u2019m curious where your thinking is now." },
-     ]}
-     history={[
-      { date: "Dec 3", text: "Career path raised in 1:1 notes", sourceIcon: <CalendarIcon size={10} />, status: "open" },
-      { date: "Dec 28", text: "Last quarter end  -  no follow-up logged", sourceIcon: <JiraIcon size={10} /> },
-      { date: "Feb 10", text: "No documented follow-up from Jira or calendar", sourceIcon: <JiraIcon size={10} />, status: "open" },
-     ]}
-     last
-    />
-
-    {/* Divider */}
-    <div className="border-t border-border my-4" />
-
-    {/* Suggested Opening */}
-    <div className="text-[10px] font-medium tracking-widest uppercase text-muted-foreground/60 mb-2" style={{ fontFamily: mono }}>
-     Suggested Opening
-    </div>
-    <div className="bg-muted/30 border-l-[3px] border-foreground/20 px-3.5 py-3 text-[13px] italic leading-relaxed text-foreground/70">
-     {refineReply ?? defaultOpener}
-    </div>
-    <div className="flex gap-2 mt-2.5 flex-wrap">
-     <button className="text-[9px] tracking-wider text-muted-foreground border border-border px-2.5 py-1.5 rounded cursor-pointer hover:border-foreground/30 transition-colors" style={{ fontFamily: mono }}>EDIT</button>
-     <button className="text-[9px] tracking-wider text-muted-foreground border border-border px-2.5 py-1.5 rounded cursor-pointer hover:border-foreground/30 transition-colors" style={{ fontFamily: mono }}>REGENERATE</button>
-     <button
-      onClick={() => setRefineOpen(o => !o)}
-      className={`text-[9px] tracking-wider border px-2.5 py-1.5 rounded cursor-pointer transition-colors ${refineOpen ? "text-foreground border-foreground/30" : "text-muted-foreground border-border hover:border-foreground/30"}`}
-      style={{ fontFamily: mono }}
-     >
-      Refine with Workleap AI →
-     </button>
-    </div>
-    {refineOpen && (
-     <div className="mt-2.5 p-3 bg-muted/20 rounded-lg border-l-2 border-primary/30">
-      <div className="text-[12px] text-muted-foreground mb-2">How would you like to adjust this opener?</div>
-      <div className="flex gap-2">
-       <input
-        type="text"
-        value={refineText}
-        onChange={(e) => setRefineText(e.target.value)}
-        onKeyDown={(e) => e.key === "Enter" && handleRefine()}
-        placeholder="e.g., Make this more direct / Lead with recognition gap"
-        className="flex-1 text-[12px] px-3 py-2 rounded-lg border border-border bg-background text-foreground outline-none placeholder:text-muted-foreground/50"
-       />
-       <button
-        onClick={handleRefine}
-        className="text-[9px] tracking-wider text-muted-foreground border border-border px-3 py-2 rounded-lg cursor-pointer hover:bg-muted/30 transition-colors"
-        style={{ fontFamily: mono }}
-       >
-        SEND
-       </button>
-      </div>
-     </div>
-    )}
-
-    <div className="border-t border-border my-4" />
-
-    {/* Quick stats */}
-    <div className="space-y-2.5 mb-4">
-     {[
-      { label: "1:1s held", value: "5 of 8 scheduled" },
-      { label: "Feedback given", value: "2 instances · last on Jan 8" },
-      { label: "Recognition sent", value: "1 this quarter · team avg: 2.4" },
-      { label: "Last deep check-in", value: "Dec 3 (career path)" },
-     ].map((stat, i) => (
-      <div key={i} className="flex items-center justify-between text-[12px]">
-       <span className="text-muted-foreground">{stat.label}</span>
-       <span className="text-card-foreground font-medium">{stat.value}</span>
-      </div>
-     ))}
-    </div>
-   </div>
-
-   {/* Drawer footer CTA */}
-   <div className="px-6 py-4 border-t border-border shrink-0">
-    <button
-     onClick={onAdvance}
-     className="w-full py-3 rounded-xl text-[13px] font-semibold text-center transition-opacity hover:opacity-90"
-     style={{ background: "#111827", color: "#fff" }}
-    >
-     Build agenda for this 1:1 →
-    </button>
-   </div>
-  </div>
- );
-};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Slack Toast- notification overlay that appears over the My Teams dashboard
@@ -1866,28 +1712,130 @@ const SlackFeedbackToast = ({ onComplete }: { onComplete: () => void }) => {
  );
 };
 
-const WLNextLayout = ({ persona, activeNav = "home", children, drawer, drawerOpen = false, onNavigate }: { persona: Persona; activeNav?: string; children: React.ReactNode; drawer?: React.ReactNode; drawerOpen?: boolean; onNavigate?: (target: string) => void }) => (
- <div className="flex h-screen bg-background theme-transition">
-  <MeetingSidebar persona={persona} activeNav={activeNav} onNavigate={onNavigate} />
-  {/* Main content - responsive padding, shrinks when drawer opens */}
-  <div
-   className="relative flex-1 overflow-auto pt-16 md:pt-8 pb-28 pl-4 md:pl-8 pr-4 md:pr-12 bg-atmosphere"
-   style={{
-    paddingRight: drawerOpen ? 16 : undefined,
-    transition: "padding-right 0.35s cubic-bezier(0.4, 0, 0.2, 1)",
-   }}
-  >
-   {children}
+const FloatingCommandBar = () => {
+ const [isOpen, setIsOpen] = useState(false);
+ const [input, setInput] = useState("");
+ const [messages, setMessages] = useState<{ id: string; role: "user" | "assistant"; content: string }[]>([]);
+ const [isTyping, setIsTyping] = useState(false);
+ const inputRef = useRef<HTMLInputElement>(null);
+ const barRef = useRef<HTMLDivElement>(null);
+ const messagesEndRef = useRef<HTMLDivElement>(null);
+ const ease = "cubic-bezier(0.16, 1, 0.3, 1)";
+
+ useEffect(() => {
+  if (isOpen) {
+   const timer = setTimeout(() => inputRef.current?.focus(), 350);
+   return () => clearTimeout(timer);
+  }
+ }, [isOpen]);
+
+ useEffect(() => {
+  messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+ }, [messages, isTyping]);
+
+ useEffect(() => {
+  const handler = (e: KeyboardEvent) => {
+   if ((e.metaKey || e.ctrlKey) && e.key === "k") { e.preventDefault(); setIsOpen(prev => !prev); }
+   if (e.key === "Escape" && isOpen) { e.preventDefault(); setIsOpen(false); }
+  };
+  window.addEventListener("keydown", handler);
+  return () => window.removeEventListener("keydown", handler);
+ }, [isOpen]);
+
+ useEffect(() => {
+  if (!isOpen) return;
+  const handler = (e: MouseEvent) => {
+   if (barRef.current && !barRef.current.contains(e.target as Node)) setIsOpen(false);
+  };
+  document.addEventListener("mousedown", handler);
+  return () => document.removeEventListener("mousedown", handler);
+ }, [isOpen]);
+
+ const handleSubmit = (text: string) => {
+  if (!text.trim() || isTyping) return;
+  setMessages(prev => [...prev, { id: `user-${Date.now()}`, role: "user", content: text.trim() }]);
+  setInput("");
+  setIsTyping(true);
+  setTimeout(() => {
+   setMessages(prev => [...prev, { id: `ai-${Date.now()}`, role: "assistant", content: `I found some insights about "${text.trim()}". This is a prototype response.` }]);
+   setIsTyping(false);
+  }, 800 + Math.random() * 400);
+ };
+
+ return (
+  <div className="pointer-events-none fixed inset-x-0 bottom-6 z-[60] flex justify-center px-8">
+   <div ref={barRef} className={`pointer-events-auto flex flex-col items-stretch w-full max-w-3xl ${isOpen ? "gap-2" : ""}`}>
+    {isOpen && messages.length > 0 && (
+     <div className="overflow-hidden rounded-2xl border border-foreground/[0.06] bg-card/80 dark:bg-card/60 backdrop-blur-2xl shadow-2xl">
+      <div className="max-h-[420px] overflow-y-auto px-5 py-5">
+       <div className="space-y-5">
+        {messages.map(msg => (
+         <div key={msg.id} className={`flex gap-3 ${msg.role === "user" ? "justify-end" : ""}`}>
+          {msg.role === "assistant" && (
+           <div className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#4D6BFF]/10">
+            <Sparkles className="h-4 w-4 text-[#4D6BFF]" />
+           </div>
+          )}
+          <div className={`max-w-[80%] text-[15px] leading-[1.65] rounded-2xl px-4 py-3 ${
+           msg.role === "assistant" ? "rounded-tl-md bg-secondary/70 dark:bg-white/[0.06] text-foreground/85" : "rounded-tr-md bg-[#4D6BFF] text-white"
+          }`}>{msg.content}</div>
+         </div>
+        ))}
+        {isTyping && (
+         <div className="flex items-start gap-3">
+          <div className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#4D6BFF]/10">
+           <Sparkles className="h-4 w-4 animate-pulse text-[#4D6BFF]" />
+          </div>
+          <div className="flex items-center gap-1.5 rounded-2xl rounded-tl-md bg-secondary/70 dark:bg-white/[0.06] px-4 py-4">
+           <span className="h-2 w-2 animate-bounce rounded-full bg-foreground/25" style={{ animationDelay: "0ms" }} />
+           <span className="h-2 w-2 animate-bounce rounded-full bg-foreground/25" style={{ animationDelay: "150ms" }} />
+           <span className="h-2 w-2 animate-bounce rounded-full bg-foreground/25" style={{ animationDelay: "300ms" }} />
+          </div>
+         </div>
+        )}
+        <div ref={messagesEndRef} />
+       </div>
+      </div>
+     </div>
+    )}
+    <div style={{ transition: `max-width 300ms ${ease}` }} className={`mx-auto w-full ${isOpen ? "max-w-full" : "max-w-[340px]"}`}>
+     <form
+      onSubmit={e => { e.preventDefault(); handleSubmit(input); }}
+      onClick={() => { if (!isOpen) setIsOpen(true); }}
+      style={{ borderRadius: isOpen ? "1rem" : "9999px", transition: `border-radius 300ms ${ease}, padding 300ms ${ease}, background-color 150ms ${ease}, border-color 150ms ${ease}, box-shadow 150ms ${ease}, transform 75ms ${ease}` }}
+      className={`relative flex items-center w-full h-14 border border-foreground/[0.15] bg-foreground/[0.06] dark:bg-black/[0.4] backdrop-blur-md shadow-xl shadow-black/[0.08] dark:shadow-black/30 gap-3 ${
+       isOpen ? "px-3" : "px-5 cursor-pointer hover:shadow-2xl hover:bg-foreground/[0.10] dark:hover:bg-black/[0.5] hover:border-[#4D6BFF]/30 hover:scale-[1.02]"
+      }`}
+     >
+      <div className="flex flex-1 items-center gap-3 min-w-0 px-1">
+       <Sparkles style={{ transition: `color 300ms ${ease}` }} className={`h-5 w-5 shrink-0 ${isOpen ? "text-[#4D6BFF]/50" : "text-[#4D6BFF]"}`} />
+       <input ref={inputRef} type="text" value={input} onChange={e => setInput(e.target.value)} placeholder="Ask Workleap anything..." disabled={isTyping || !isOpen}
+        style={{ transition: `color 300ms ${ease}` }}
+        className={`flex-1 min-w-0 bg-transparent text-base focus:outline-none disabled:opacity-100 ${
+         isOpen ? "text-foreground placeholder:text-foreground/30 cursor-text" : "text-foreground/70 placeholder:text-foreground/70 cursor-pointer pointer-events-none"
+        }`}
+       />
+      </div>
+      <div style={{ transition: `max-width 250ms ${ease}, opacity 200ms ${ease}` }} className={`flex items-center overflow-clip shrink-0 ${isOpen ? "max-w-0 opacity-0" : "max-w-[60px] opacity-100"}`}>
+       <kbd className="whitespace-nowrap rounded-md border border-foreground/[0.1] bg-foreground/[0.04] dark:bg-black/[0.2] px-2 py-1 text-[11px] font-medium text-muted-foreground">⌘K</kbd>
+      </div>
+      <div style={{ transition: `max-width 250ms ${ease}, opacity 200ms ${ease}` }} className={`overflow-hidden shrink-0 ${isOpen ? "max-w-[40px] opacity-100" : "max-w-0 opacity-0"}`}>
+       <button type="submit" disabled={!input.trim() || isTyping} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#4D6BFF] text-white transition-colors hover:bg-[#4D6BFF]/90 disabled:opacity-30 disabled:hover:bg-[#4D6BFF]">
+        <ArrowUp className="h-4 w-4" strokeWidth={2.5} />
+       </button>
+      </div>
+     </form>
+    </div>
+   </div>
   </div>
-  {/* Animated drawer container */}
-  <div
-   className="shrink-0 h-screen overflow-hidden"
-   style={{
-    width: drawerOpen ? 420 : 0,
-    transition: "width 0.35s cubic-bezier(0.4, 0, 0.2, 1)",
-   }}
-  >
-   {drawer}
+ );
+};
+
+const WLNextLayout = ({ persona, activeNav = "home", children, onNavigate, onPersonaChange }: { persona: Persona; activeNav?: string; children: React.ReactNode; onNavigate?: (target: string) => void; onPersonaChange?: (p: Persona) => void }) => (
+ <div className="flex h-screen bg-background theme-transition">
+  <MeetingSidebar persona={persona} activeNav={activeNav} onNavigate={onNavigate} onPersonaChange={onPersonaChange} />
+  <div className="relative flex-1 overflow-auto pt-16 md:pt-8 pb-28 pl-4 md:pl-8 pr-4 md:pr-8 bg-atmosphere">
+   {children}
   </div>
  </div>
 );
@@ -1895,394 +1843,6 @@ const WLNextLayout = ({ persona, activeNav = "home", children, drawer, drawerOpe
 // ─────────────────────────────────────────────────────────────────────────────
 // Shared components
 // ─────────────────────────────────────────────────────────────────────────────
-
-const Divider = () => (
- <div style={{ borderTop: `1px solid ${token.rule}`, margin: "16px 0" }} />
-);
-
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Signal Card types- 3-layer progressive disclosure
-// ─────────────────────────────────────────────────────────────────────────────
-
-type HistoryItem = {
- date: string;
- text: string;
- sourceIcon: React.ReactNode;
- status?: "active" | "resolved" | "open";
-};
-
-type ApproachOption = {
- label: string;
- text: string;
-};
-
-type SignalCardProps = {
- headline: string;
- tag: string;
- tagColor: string;
- sources: { icon: React.ReactNode; label: string }[];
- rationale: string;
- approaches: ApproachOption[];
- history: HistoryItem[];
- last?: boolean;
-};
-
-// ─────────────────────────────────────────────────────────────────────────────
-// SignalCard- 3-layer progressive disclosure card
-// Layer 1: headline, animated source icons, hover-only calibration sparkle
-// Layer 2: rationale, unfoldable coaching with 2 approaches, add to agenda
-// Layer 3: full history with status tags
-// ─────────────────────────────────────────────────────────────────────────────
-
-const SignalCard = ({ headline, tag: _tag, tagColor: _tagColor, sources, rationale, approaches, history, last = false }: SignalCardProps) => {
- const [layer2Open, setLayer2Open] = useState(false);
- const [layer3Open, setLayer3Open] = useState(false);
- const [coachingOpen, setCoachingOpen] = useState(false);
- const [selectedApproach, setSelectedApproach] = useState<number | null>(null);
- const [toneAdjusted, setToneAdjusted] = useState<string | null>(null);
- const [copiedApproach, setCopiedApproach] = useState(false);
- const [addedToAgenda, setAddedToAgenda] = useState(false);
- const [dismissed, setDismissed] = useState(false);
- const [calibrationOpen, setCalibrationOpen] = useState(false);
- const [calibrationChoice, setCalibrationChoice] = useState<string | null>(null);
- const [calibrationText, setCalibrationText] = useState("");
- const [calibrationSubmitted, setCalibrationSubmitted] = useState(false);
- const [hovered, setHovered] = useState(false);
-
- const statusColor = (s: string) =>
-  s === "active" ? token.amber : s === "resolved" ? token.green : token.muted;
- const statusBg = (s: string) =>
-  s === "active" ? token.amberBg : s === "resolved" ? token.greenBg : token.faint;
-
- const handleCopy = (text: string) => {
-  navigator.clipboard.writeText(text);
-  setCopiedApproach(true);
-  setTimeout(() => setCopiedApproach(false), 1500);
- };
-
- const displayText = toneAdjusted ?? (selectedApproach !== null ? approaches[selectedApproach].text : null);
-
- return (
-  <div
-   onMouseEnter={() => setHovered(true)}
-   onMouseLeave={() => setHovered(false)}
-   style={{
-    border: `1px solid ${token.rule}`,
-    background: token.white,
-    borderRadius: 4,
-    padding: "16px 20px",
-    marginBottom: last ? 0 : 12,
-    opacity: dismissed ? 0.4 : 1,
-    transition: "opacity 0.2s ease",
-    position: "relative",
-   }}
-  >
-   {/* ── Calibration sparkle- top-right, hover-only, clear of chevron ── */}
-   {!dismissed && !calibrationOpen && !calibrationSubmitted && (
-    <button
-     onClick={(e) => { e.stopPropagation(); setCalibrationOpen(true); }}
-     style={{
-      all: "unset", cursor: "pointer",
-      position: "absolute", top: 10, right: 12,
-      opacity: hovered ? 0.6 : 0,
-      transition: "opacity 0.15s ease",
-      fontSize: 13, lineHeight: 1,
-      color: token.muted,
-     }}
-     title="Calibrate this signal"
-    >
-     ✨
-    </button>
-   )}
-
-   {/* ── Layer 1: Always visible ── */}
-   <button
-    onClick={() => !dismissed && setLayer2Open(o => !o)}
-    style={{ all: "unset", cursor: dismissed ? "default" : "pointer", width: "100%", display: "block" }}
-   >
-    <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
-     {/* Chevron- left side, inline with headline */}
-     <span style={{ fontFamily: mono, fontSize: 8, color: token.muted, flexShrink: 0, letterSpacing: "0.05em", marginTop: 4 }}>
-      {layer2Open ? "▼" : "▶"}
-     </span>
-     <div style={{ flex: 1 }}>
-      <div style={{ fontFamily: serif, fontSize: 15, fontWeight: 600, color: token.ink, lineHeight: 1.4, marginBottom: 6 }}>
-       {headline}
-      </div>
-      {/* Sources- icons animate to reveal labels when layer2 opens */}
-      <div style={{ display: "flex", alignItems: "center", gap: layer2Open ? 10 : 6, transition: "gap 0.2s ease" }}>
-       {sources.map((s, i) => (
-        <span key={i} style={{
-         display: "inline-flex", alignItems: "center", gap: 3,
-         opacity: layer2Open ? 0.8 : 0.55,
-         transition: "opacity 0.2s ease",
-        }}>
-         {s.icon}
-         <span style={{
-          fontFamily: mono, fontSize: 9, color: token.muted, letterSpacing: "0.02em",
-          display: "inline-block",
-          maxWidth: layer2Open ? 200 : 0,
-          opacity: layer2Open ? 1 : 0,
-          overflow: "hidden",
-          whiteSpace: "nowrap",
-          transition: "max-width 0.25s ease, opacity 0.2s ease",
-         }}>
-          {s.label}
-         </span>
-        </span>
-       ))}
-      </div>
-     </div>
-    </div>
-   </button>
-
-   {/* ── Calibration inline thread (Workleap AI) ── */}
-   {calibrationOpen && !calibrationSubmitted && (
-    <div style={{
-     marginTop: 10, padding: "12px 14px",
-     background: token.faint, borderRadius: 4,
-     borderLeft: `2px solid ${token.slackPurple}`,
-    }}>
-     <div style={{ fontFamily: sans, fontSize: 12, color: "#555", lineHeight: 1.55, marginBottom: 10 }}>
-      Does this signal feel accurate to you?
-     </div>
-     <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-      {[
-       { key: "keep", label: "Yes, keep tracking" },
-       { key: "dismiss", label: "Not relevant here" },
-       { key: "context", label: "Context is different" },
-      ].map(opt => (
-       <button
-        key={opt.key}
-        onClick={(e) => {
-         e.stopPropagation();
-         if (opt.key === "keep") {
-          setCalibrationSubmitted(true);
-          setCalibrationOpen(false);
-          setCalibrationChoice("keep");
-         } else if (opt.key === "dismiss") {
-          setCalibrationSubmitted(true);
-          setCalibrationOpen(false);
-          setCalibrationChoice("dismiss");
-          setDismissed(true);
-          setLayer2Open(false);
-          setLayer3Open(false);
-         } else {
-          setCalibrationChoice("context");
-         }
-        }}
-        style={{
-         all: "unset", cursor: "pointer",
-         fontFamily: sans, fontSize: 11,
-         color: calibrationChoice === opt.key ? token.white : token.ink,
-         background: calibrationChoice === opt.key ? token.ink : token.white,
-         border: `1px solid ${calibrationChoice === opt.key ? token.ink : token.rule}`,
-         padding: "5px 12px", borderRadius: 14,
-        }}
-       >
-        {opt.label}
-       </button>
-      ))}
-     </div>
-     {calibrationChoice === "context" && (
-      <div style={{ marginTop: 10 }}>
-       <div style={{ fontFamily: sans, fontSize: 11.5, color: token.muted, marginBottom: 6 }}>
-        What’s your read? <span style={{ fontSize: 10, color: token.muted }}>(optional- helps Workleap AI calibrate)</span>
-       </div>
-       <div style={{ display: "flex", gap: 8 }}>
-        <input
-         type="text"
-         value={calibrationText}
-         onChange={(e) => setCalibrationText(e.target.value)}
-         onKeyDown={(e) => { if (e.key === "Enter") { setCalibrationSubmitted(true); setCalibrationOpen(false); } }}
-         placeholder="e.g., He’s been heads-down on a deadline"
-         style={{
-          flex: 1, fontFamily: sans, fontSize: 12,
-          padding: "8px 12px", borderRadius: 4,
-          border: `1px solid ${token.rule}`,
-          background: token.white, color: token.ink,
-          outline: "none", boxSizing: "border-box",
-         }}
-        />
-        <button
-         onClick={(e) => { e.stopPropagation(); setCalibrationSubmitted(true); setCalibrationOpen(false); }}
-         style={{
-          all: "unset", cursor: "pointer",
-          fontFamily: mono, fontSize: 9, letterSpacing: "0.1em",
-          color: token.muted, border: `1px solid ${token.rule}`,
-          padding: "8px 12px", borderRadius: 4, background: token.faint,
-         }}
-        >
-         SEND
-        </button>
-       </div>
-      </div>
-     )}
-    </div>
-   )}
-   {calibrationSubmitted && (
-    <div style={{
-     marginTop: 8, fontFamily: sans, fontSize: 12, color: "#555",
-     lineHeight: 1.55, paddingLeft: 10,
-     borderLeft: `2px solid ${token.slackPurple}`,
-    }}>
-     {calibrationChoice === "keep" && "Noted- Workleap AI will keep tracking this signal."}
-     {calibrationChoice === "dismiss" && "Got it- this signal won’t appear in future briefs for this 1:1."}
-     {calibrationChoice === "context" && "Thanks- your context helps Workleap AI read this more accurately next time."}
-    </div>
-   )}
-
-   {/* ── Layer 2: Rationale + Coaching + Actions ── */}
-   {layer2Open && !dismissed && (
-    <div style={{ marginTop: 14, paddingTop: 12, paddingLeft: 18, borderTop: `1px solid ${token.rule}` }}>
-     {/* Rationale */}
-     <div style={{ fontFamily: sans, fontSize: 12.5, color: "#555", lineHeight: 1.65, marginBottom: 14 }}>
-      {rationale}
-     </div>
-
-     {/* Coaching- unfoldable with 2 approach options */}
-     <button
-      onClick={(e) => { e.stopPropagation(); setCoachingOpen(o => !o); }}
-      style={{ all: "unset", cursor: "pointer", display: "flex", alignItems: "center", gap: 6, fontFamily: mono, fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase", color: token.muted, marginBottom: coachingOpen ? 10 : 0 }}
-     >
-      <span style={{ fontSize: 8 }}>{coachingOpen ? "▼" : "▶"}</span> How you might approach this
-     </button>
-     {coachingOpen && (
-      <div style={{ paddingLeft: 14, borderLeft: `2px solid ${token.rule}` }}>
-       {approaches.map((a, idx) => (
-        <div key={idx} style={{ marginBottom: idx === approaches.length - 1 ? 0 : 10 }}>
-         <button
-          onClick={(e) => {
-           e.stopPropagation();
-           setSelectedApproach(idx);
-           setToneAdjusted(null);
-          }}
-          style={{
-           all: "unset", cursor: "pointer", width: "100%",
-           display: "block", padding: "8px 12px",
-           background: selectedApproach === idx ? token.faint : "transparent",
-           border: `1px solid ${selectedApproach === idx ? token.ink : token.rule}`,
-           borderRadius: 4,
-          }}
-         >
-          <div style={{ fontFamily: sans, fontSize: 12, fontWeight: 600, color: token.ink, marginBottom: 3 }}>
-           {a.label}
-          </div>
-          <div style={{ fontFamily: sans, fontSize: 12, fontStyle: "italic", color: "#555", lineHeight: 1.5 }}>
-           “{a.text}”
-          </div>
-         </button>
-
-         {/* Tone adjustment- only shows after selecting this approach */}
-         {selectedApproach === idx && (
-          <div style={{ marginTop: 8, paddingLeft: 12 }}>
-           <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-            <span style={{ fontFamily: mono, fontSize: 8, color: token.muted, letterSpacing: "0.06em" }}>Adjust:</span>
-            {["More direct", "Warmer", "More curious"].map(tone => (
-             <button
-              key={tone}
-              onClick={(e) => {
-               e.stopPropagation();
-               // Simulated tone adjustment for prototype
-               if (tone === "More direct") setToneAdjusted(a.text.replace(/I’d like|I wanted|I’m curious/g, "I need to"));
-               else if (tone === "Warmer") setToneAdjusted(a.text.replace(/^/, "I’ve been thinking about this- "));
-               else setToneAdjusted(a.text.replace(/^/, "I’m curious- "));
-              }}
-              style={{
-               all: "unset", cursor: "pointer",
-               fontFamily: sans, fontSize: 10,
-               color: token.muted, border: `1px solid ${token.rule}`,
-               padding: "3px 8px", borderRadius: 10,
-              }}
-             >
-              {tone}
-             </button>
-            ))}
-            <button
-             onClick={(e) => { e.stopPropagation(); handleCopy(displayText ?? a.text); }}
-             style={{
-              all: "unset", cursor: "pointer",
-              fontFamily: mono, fontSize: 8, letterSpacing: "0.1em",
-              color: copiedApproach ? token.green : token.muted,
-              padding: "3px 6px",
-             }}
-            >
-             {copiedApproach ? "COPIED" : "COPY"}
-            </button>
-           </div>
-           {toneAdjusted && (
-            <div style={{
-             marginTop: 6, fontFamily: sans, fontSize: 12,
-             fontStyle: "italic", color: "#444", lineHeight: 1.5,
-             padding: "6px 10px", background: token.faint, borderRadius: 4,
-            }}>
-             “{toneAdjusted}”
-            </div>
-           )}
-          </div>
-         )}
-        </div>
-       ))}
-      </div>
-     )}
-
-     {/* Actions row */}
-     <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 12 }}>
-      <button
-       onClick={(e) => { e.stopPropagation(); setAddedToAgenda(true); }}
-       style={{
-        all: "unset", cursor: addedToAgenda ? "default" : "pointer",
-        fontFamily: mono, fontSize: 9, letterSpacing: "0.08em",
-        color: addedToAgenda ? token.green : token.muted,
-       }}
-      >
-       {addedToAgenda ? "Added \u2713" : "Add to agenda"}
-      </button>
-      <button
-       onClick={(e) => { e.stopPropagation(); setLayer3Open(o => !o); }}
-       style={{
-        all: "unset", cursor: "pointer",
-        fontFamily: mono, fontSize: 9, letterSpacing: "0.08em", color: token.muted,
-       }}
-      >
-       {layer3Open ? "Hide history" : "View full history \u2192"}
-      </button>
-     </div>
-
-     {/* ── Layer 3: Full History ── */}
-     {layer3Open && (
-      <div style={{ marginTop: 12, paddingLeft: 14, borderLeft: `2px solid ${token.rule}` }}>
-       <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase", color: token.muted, marginBottom: 8 }}>
-        Signal Timeline
-       </div>
-       {history.map((h, idx) => (
-        <div key={idx} style={{
-         display: "flex", alignItems: "flex-start", gap: 8,
-         marginBottom: idx === history.length - 1 ? 0 : 8,
-         fontFamily: sans, fontSize: 11.5, color: token.muted, lineHeight: 1.5,
-        }}>
-         <span style={{ flexShrink: 0, marginTop: 1 }}>{h.sourceIcon}</span>
-         <span style={{ fontFamily: mono, fontSize: 10, color: token.ink, flexShrink: 0, minWidth: 48 }}>{h.date}</span>
-         <span style={{ flex: 1 }}>{h.text}</span>
-         {h.status && (
-          <span style={{
-           fontFamily: mono, fontSize: 7, letterSpacing: "0.12em", textTransform: "uppercase",
-           color: statusColor(h.status), background: statusBg(h.status),
-           padding: "1px 5px", borderRadius: 2, flexShrink: 0,
-          }}>
-           {h.status}
-          </span>
-         )}
-        </div>
-       ))}
-      </div>
-     )}
-    </div>
-   )}
-  </div>
- );
-};
 // SignalPoint- expandable signal with optional response buttons (available for future use)
 export const SignalPoint = ({ label, detail, sources, last = false, responses }: {
  label: string; detail: string;
@@ -2389,595 +1949,9 @@ const SlackBotRow = ({ time, children }: { time: string; children: React.ReactNo
  </div>
 );
 
-const AgendaItem = ({
- title, note, tag, tagColor, context, checked, onCheck, openers,
-}: {
- title: string; note: string;
- tag?: string; tagColor?: string;
- context?: string;
- checked: boolean; onCheck: () => void;
- openers?: string[];
-}) => {
- const [showOpeners, setShowOpeners] = useState(false);
- const [copied, setCopied] = useState<number | null>(null);
- return (
- <div style={{ display: "flex", gap: 14, padding: "14px 0", borderBottom: `1px solid ${token.rule}`, alignItems: "flex-start" }}>
-  <button
-   onClick={onCheck}
-   style={{ all: "unset", cursor: "pointer", width: 18, height: 18, border: `2px solid ${checked ? token.ink : token.rule}`, borderRadius: 3, flexShrink: 0, marginTop: 2, display: "flex", alignItems: "center", justifyContent: "center", background: checked ? token.ink : "transparent" }}
-  >
-   {checked && <span style={{ color: token.white, fontSize: 11, lineHeight: 1 }}>✓</span>}
-  </button>
-  <div style={{ flex: 1 }}>
-   <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 4, flexWrap: "wrap" }}>
-    <span style={{ fontFamily: sans, fontSize: 13.5, fontWeight: 600, color: checked ? token.muted : token.ink, textDecoration: checked ? "line-through" : "none" }}>
-     {title}
-    </span>
-    {tag && (
-     <span style={{ fontFamily: mono, fontSize: 8, letterSpacing: "0.12em", textTransform: "uppercase", color: tagColor ?? token.muted, background: `${tagColor}18`, padding: "2px 6px", borderRadius: 2 }}>
-      {tag}
-     </span>
-    )}
-   </div>
-   <div style={{ fontFamily: sans, fontSize: 12, color: token.muted, lineHeight: 1.55, marginTop: 3 }}>
-    {note}
-   </div>
-   {context && (
-    <div style={{ fontFamily: sans, fontSize: 11, fontStyle: "italic", color: "#b0a89e", lineHeight: 1.5, marginTop: 6 }}>
-     {context}
-    </div>
-   )}
-   {openers && openers.length > 0 && !checked && (
-    <div style={{ marginTop: 8 }}>
-     <button
-      onClick={() => setShowOpeners(o => !o)}
-      style={{ all: "unset", cursor: "pointer", fontFamily: mono, fontSize: 9, letterSpacing: "0.05em", color: token.muted, opacity: 0.75 }}
-     >
-      {showOpeners ? "Hide openers" : "How might I open this?"}
-     </button>
-     {showOpeners && (
-      <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 6 }}>
-       {openers.map((opener, idx) => (
-        <div key={idx} style={{
-         background: token.faint, padding: "8px 12px",
-         borderRadius: 4, fontFamily: sans, fontSize: 12,
-         fontStyle: "italic", color: "#555", lineHeight: 1.5,
-         display: "flex", alignItems: "flex-start", gap: 8,
-        }}>
-         <span style={{ flex: 1 }}>{"\u201c"}{opener}{"\u201d"}</span>
-         <button
-          onClick={() => { navigator.clipboard.writeText(opener); setCopied(idx); setTimeout(() => setCopied(null), 1500); }}
-          style={{ all: "unset", cursor: "pointer", fontFamily: mono, fontSize: 8, letterSpacing: "0.1em", color: copied === idx ? token.green : token.muted, flexShrink: 0, padding: "2px 4px" }}
-         >
-          {copied === idx ? "COPIED" : "COPY"}
-         </button>
-        </div>
-       ))}
-      </div>
-     )}
-    </div>
-   )}
-  </div>
- </div>
- );
-};
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STEP 1: Slack- The Card notification (Manager / Connie)
-// ─────────────────────────────────────────────────────────────────────────────
-
-// @ts-ignore - kept for reference, replaced by SlackToast overlay on My Teams
-const _Step1Slack = ({ onAdvance }: { onAdvance: () => void }) => (
- <SlackFullLayout person="connie">
-  <SlackBotRow time="8:07 AM">
-   <p style={{ fontFamily: sans, fontSize: 14, lineHeight: 1.65, color: "#1d1c1d", margin: 0 }}>
-    Hey Connie- your 1:1 with Doug is <strong>tomorrow at 10am</strong>.
-   </p>
-   <p style={{ fontFamily: sans, fontSize: 14, lineHeight: 1.65, color: "#1d1c1d", margin: "8px 0 14px" }}>
-    Based on recent calendar and activity data, here are a few things worth having in mind.
-   </p>
-
-   {/* The Card- the clickable attachment */}
-   <div
-    onClick={onAdvance}
-    role="button"
-    style={{
-     border: `1px solid ${token.ink}`,
-     borderLeft: `4px solid ${token.slackPurple}`,
-     background: token.faint,
-     borderRadius: 4,
-     padding: "14px 16px",
-     cursor: "pointer",
-     maxWidth: 380,
-    }}
-   >
-    <div style={{ fontFamily: mono, fontSize: 8, letterSpacing: "0.15em", textTransform: "uppercase", color: token.muted, marginBottom: 6 }}>
-     1:1 Prep Brief
-    </div>
-    <div style={{ fontFamily: serif, fontSize: 16, marginBottom: 6, color: token.ink }}>
-     1:1 with Doug
-    </div>
-    <p style={{ fontFamily: sans, fontSize: 12.5, lineHeight: 1.65, color: "#444", margin: "0 0 10px" }}>
-     Doug has been quieter over the last 3 weeks. No recognition sent in 6 weeks. A career conversation from December has no documented follow-up.
-    </p>
-    <div style={{ fontFamily: sans, fontSize: 12.5, color: token.slackPurple, fontWeight: 600 }}>
-     Open prep brief →
-    </div>
-   </div>
-
-   <div style={{ fontFamily: mono, fontSize: 9, color: token.muted, marginTop: 10, letterSpacing: "0.08em" }}>
-    tap the card to continue
-   </div>
-  </SlackBotRow>
- </SlackFullLayout>
-);
-
-// ─────────────────────────────────────────────────────────────────────────────
-// STEP 3: WL Next- Generated 1:1 Agenda
-// ─────────────────────────────────────────────────────────────────────────────
-
-// @ts-ignore - kept for reference, replaced by AgendaModal in TeamHealthDashboard
-const _Step3Agenda = ({ onAdvance }: { onAdvance: () => void }) => {
- const [checked, setChecked] = useState([false, false, false, false]);
- const toggle = (i: number) => setChecked(c => c.map((v, j) => j === i ? !v : v));
- const [workleapAiQuestion, setWlaiQuestion] = useState("");
- const [workleapAiAnswer, setWlaiAnswer] = useState<string | null>(null);
-
- const handleAskWorkleapAi = () => {
-  if (!workleapAiQuestion.trim()) return;
-  setWlaiAnswer("Based on the signals in this brief, leading with the career conversation follow-up is likely to have the most impact  -  it shows Doug you were listening.");
-  setWlaiQuestion("");
- };
-
- const items: { title: string; note: string; tag?: string; tagColor?: string; context?: string; openers?: string[] }[] = [
-  {
-   title: "Follow up on the December career conversation",
-   note: "Doug raised his career path on Dec 3. No follow-up was documented. Leading with this signals you were listening.",
-   tag: "overdue", tagColor: "#a33d18",
-   openers: [
-    "Last time we spoke, you brought up your career direction  -  I wanted to come back to that today.",
-    "I know we talked about your career path in December. I want to make sure that conversation didn\u2019t end there.",
-   ],
-  },
-  {
-   title: "Check in  -  how are things going?",
-   note: "Participation patterns have shifted over the past few weeks. Open with curiosity, not concern. Avoid framing it as a performance issue.",
-   openers: [
-    "How have the last few weeks been for you? I\u2019d like to hear what\u2019s on your mind.",
-    "We haven\u2019t caught up properly in a bit  -  what\u2019s been taking up most of your energy lately?",
-   ],
-  },
-  {
-   title: "Give specific recognition for recent work",
-   note: "No recognition has been sent in 6 weeks. A specific, genuine acknowledgment now carries more weight than a general compliment.",
-   tag: "concrete action", tagColor: token.green,
-   context: "Recognition has been lighter across the team this month  -  a good moment to be specific with Doug.",
-   openers: [
-    "Before we get into anything else  -  I wanted to call out something specific I appreciated in your recent work.",
-    "I realized I haven\u2019t said this directly, but your work on [specific area] made a real difference.",
-   ],
-  },
-  {
-   title: "Leave space for what he wants to raise",
-   note: "Don\u2019t fill the full 30 minutes with your agenda. What\u2019s on his mind matters as much as what\u2019s on yours.",
-   openers: [
-    "I\u2019ve covered what was on my mind  -  what about you? Anything you want to talk through?",
-    "I want to make sure we leave room for whatever\u2019s on your side. What would be most useful to spend time on?",
-   ],
-  },
- ];
-
- return (
-   <div className="max-w-full lg:max-w-[85%] xl:max-w-[70%] mx-auto">
-    <div style={{ border: `1px solid ${token.ink}`, background: token.white, padding: "28px 32px", borderRadius: 4 }}>
-     <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: "0.18em", textTransform: "uppercase", color: token.muted, marginBottom: 16 }}>
-      Built from prep brief · Prioritized
-     </div>
-     <div style={{ fontFamily: serif, fontSize: 22, fontWeight: 400, letterSpacing: "-0.02em", marginBottom: 4 }}>
-      1:1 with Doug
-     </div>
-     <div style={{ fontFamily: mono, fontSize: 9, color: token.muted, letterSpacing: "0.1em", marginBottom: 20 }}>
-      TUESDAY · 10:00AM · 30 MIN
-     </div>
-     <Divider />
-
-     {items.map((item, i) => (
-      <AgendaItem
-       key={i}
-       title={item.title}
-       note={item.note}
-       tag={item.tag}
-       tagColor={item.tagColor}
-       context={item.context}
-       checked={checked[i]}
-       onCheck={() => toggle(i)}
-       openers={item.openers}
-      />
-     ))}
-
-     <div style={{ marginTop: 20, paddingTop: 16, borderTop: `1px solid ${token.rule}` }}>
-      <div style={{ fontFamily: sans, fontSize: 12, color: token.muted, marginBottom: 8 }}>
-       Something still on your mind? <span style={{ color: token.ink, fontWeight: 500 }}>Ask Workleap AI</span>
-      </div>
-      <div style={{ display: "flex", gap: 8 }}>
-       <input
-        type="text"
-        value={workleapAiQuestion}
-        onChange={(e) => setWlaiQuestion(e.target.value)}
-        onKeyDown={(e) => e.key === "Enter" && handleAskWorkleapAi()}
-        placeholder="e.g., How do I bring up the missed 1:1s?"
-        style={{
-         flex: 1, fontFamily: sans, fontSize: 12,
-         padding: "8px 12px", borderRadius: 4,
-         border: `1px solid ${token.rule}`,
-         background: token.white, color: token.ink,
-         outline: "none", boxSizing: "border-box",
-        }}
-       />
-       <button
-        onClick={handleAskWorkleapAi}
-        style={{
-         all: "unset", cursor: workleapAiQuestion.trim() ? "pointer" : "default",
-         fontFamily: mono, fontSize: 9, letterSpacing: "0.1em",
-         color: token.muted, border: `1px solid ${token.rule}`,
-         padding: "8px 12px", borderRadius: 4,
-         background: workleapAiQuestion.trim() ? token.faint : "transparent",
-        }}
-       >
-        ASK
-       </button>
-      </div>
-      {workleapAiAnswer && (
-       <div style={{
-        marginTop: 10, padding: "10px 14px",
-        borderLeft: `2px solid ${token.slackPurple}`,
-        fontFamily: sans, fontSize: 12, color: "#555",
-        lineHeight: 1.55, background: token.faint,
-        borderRadius: "0 4px 4px 0",
-       }}>
-        {workleapAiAnswer}
-       </div>
-      )}
-     </div>
-
-     <button
-      onClick={onAdvance}
-      style={{ all: "unset", cursor: "pointer", width: "100%", background: token.ink, color: token.white, fontFamily: sans, fontSize: 13, fontWeight: 600, padding: "13px 20px", textAlign: "center", borderRadius: 4, boxSizing: "border-box", marginTop: 16 }}
-     >
-      I'm ready for this 1:1 →
-     </button>
-    </div>
-   </div>
- );
-};
-
-// ─────────────────────────────────────────────────────────────────────────────
-// STEP 4: Slack- Follow-up after the meeting (Manager / Connie)
-// ─────────────────────────────────────────────────────────────────────────────
-
-// @ts-ignore - kept for reference, replaced by SlackFeedbackToast
-const _Step4FollowUp = () => {
- const [view, setView] = useState<"connie" | "doug">("connie");
-
- return (
-  <div>
-   {/* Persona sub-toggle for this screen */}
-   <div style={{ display: "flex", justifyContent: "center", gap: 4, padding: "10px 0 0", background: token.bg }}>
-    {(["connie", "doug"] as const).map(p => (
-     <button
-      key={p}
-      onClick={() => setView(p)}
-      style={{
-       all: "unset", cursor: "pointer",
-       fontFamily: sans, fontSize: 11, fontWeight: 500,
-       padding: "5px 14px", borderRadius: 20,
-       border: `1px solid ${view === p ? token.ink : token.rule}`,
-       background: view === p ? token.ink : "transparent",
-       color: view === p ? token.white : token.muted,
-      }}
-     >
-      {p === "connie" ? "Connie's view" : "Doug's view"}
-     </button>
-    ))}
-   </div>
-
-   {view === "connie" ? <ConniePostMeeting /> : <DougPostMeeting />}
-  </div>
- );
-};
-
-// Connie's post-meeting card
-const ConniePostMeeting = () => {
- const [carryForward, setCarryForward] = useState([false, false]);
- const [noteText, setNoteText] = useState("");
- const [submitted, setSubmitted] = useState(false);
-
- const carryItems = [
-  "Follow up on career path next steps- raised but not resolved",
-  "Recognition- identify a specific recent contribution to acknowledge",
- ];
-
- return (
-  <SlackFullLayout person="connie">
-   <SlackBotRow time="3:42 PM">
-    <p style={{ fontFamily: sans, fontSize: 14, lineHeight: 1.65, color: "#1d1c1d", margin: "0 0 14px" }}>
-     Hey Connie- your 1:1 with Doug just ended.
-    </p>
-
-    {!submitted ? (
-     <div style={{
-      border: `1px solid ${token.rule}`,
-      borderLeft: `3px solid ${token.slackPurple}`,
-      background: "#fafaf8",
-      borderRadius: 4,
-      padding: "16px 18px",
-      maxWidth: 400,
-     }}>
-      {/* Carry-forward section */}
-      <div style={{ fontFamily: mono, fontSize: 8, letterSpacing: "0.15em", textTransform: "uppercase", color: token.muted, marginBottom: 10 }}>
-       Carry to next agenda?
-      </div>
-      <div style={{ fontFamily: sans, fontSize: 12, color: "#666", lineHeight: 1.55, marginBottom: 12 }}>
-       These items were on today's agenda but weren't fully addressed.
-      </div>
-      {carryItems.map((item, i) => (
-       <div key={i} style={{ display: "flex", gap: 10, alignItems: "flex-start", marginBottom: 8 }}>
-        <button
-         onClick={() => setCarryForward(c => c.map((v, j) => j === i ? !v : v))}
-         style={{
-          all: "unset", cursor: "pointer",
-          width: 16, height: 16, border: `1.5px solid ${carryForward[i] ? token.ink : token.rule}`,
-          borderRadius: 3, flexShrink: 0, marginTop: 1,
-          display: "flex", alignItems: "center", justifyContent: "center",
-          background: carryForward[i] ? token.ink : "transparent",
-         }}
-        >
-         {carryForward[i] && <span style={{ color: token.white, fontSize: 10, lineHeight: 1 }}>✓</span>}
-        </button>
-        <span style={{ fontFamily: sans, fontSize: 12.5, color: token.ink, lineHeight: 1.45 }}>{item}</span>
-       </div>
-      ))}
-
-      <div style={{ borderTop: `1px solid ${token.rule}`, margin: "14px 0" }} />
-
-      {/* Open reflection prompt */}
-      <div style={{ fontFamily: sans, fontSize: 12.5, color: "#555", marginBottom: 8 }}>
-       Anything to remember about how this went?
-      </div>
-      <textarea
-       value={noteText}
-       onChange={e => setNoteText(e.target.value)}
-       placeholder="Optional- a short note for next time"
-       style={{
-        width: "100%", minHeight: 48, maxHeight: 120,
-        fontFamily: sans, fontSize: 12.5, lineHeight: 1.5,
-        border: `1px solid ${token.rule}`, borderRadius: 4,
-        padding: "8px 10px", resize: "vertical",
-        color: token.ink, background: token.white,
-        boxSizing: "border-box",
-       }}
-      />
-
-      <button
-       onClick={() => setSubmitted(true)}
-       style={{
-        all: "unset", cursor: "pointer",
-        fontFamily: sans, fontSize: 12, fontWeight: 600,
-        color: token.white, background: token.ink,
-        padding: "9px 18px", borderRadius: 4,
-        marginTop: 12, display: "block", textAlign: "center",
-        width: "100%", boxSizing: "border-box",
-       }}
-      >
-       Save
-      </button>
-     </div>
-    ) : (
-     <>
-      {/* Confirmation */}
-      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 14, marginTop: 4 }}>
-       <div style={{ background: "#e8f5ff", border: "1px solid #c8e4fa", borderRadius: "14px 14px 2px 14px", padding: "9px 15px", maxWidth: "80%" }}>
-        <p style={{ fontFamily: sans, fontSize: 13, lineHeight: 1.55, color: "#222", margin: 0 }}>
-         {carryForward.some(Boolean) && "Carry forward checked items. "}
-         {noteText ? `Note: "${noteText}"` : "No additional notes."}
-        </p>
-       </div>
-      </div>
-      <SlackBotRow time="3:43 PM">
-       <p style={{ fontFamily: sans, fontSize: 14, lineHeight: 1.65, color: "#1d1c1d", margin: 0 }}>
-        {carryForward.some(Boolean)
-         ? "Got it. I'll carry those items to the top of your next 1:1 prep with Doug."
-         : "Got it- nothing to carry forward."}
-        {noteText && " Your note will be included in the next prep brief."}
-       </p>
-      </SlackBotRow>
-
-      <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 28 }}>
-       <div style={{ flex: 1, borderTop: `1px solid ${token.rule}` }} />
-       <span style={{ fontFamily: mono, fontSize: 9, color: token.muted, letterSpacing: "0.12em", textTransform: "uppercase" }}>loop closed</span>
-       <div style={{ flex: 1, borderTop: `1px solid ${token.rule}` }} />
-      </div>
-     </>
-    )}
-   </SlackBotRow>
-  </SlackFullLayout>
- );
-};
-
-// Doug's post-meeting card
-const DougPostMeeting = () => {
- const [selected, setSelected] = useState<string | null>(null);
- const [mindText, setMindText] = useState("");
- const [submitted, setSubmitted] = useState(false);
- const [followUpChoice, setFollowUpChoice] = useState<string | null>(null);
-
- const options = [
-  "I got what I needed from this one",
-  "There's more I want to come back to",
-  "I'm still thinking about it",
- ];
-
- return (
-  <SlackFullLayout person="doug">
-   <SlackBotRow time="4:10 PM">
-    <p style={{ fontFamily: sans, fontSize: 14, lineHeight: 1.65, color: "#1d1c1d", margin: "0 0 14px" }}>
-     Hey Doug- your 1:1 with Connie just wrapped up. How are you feeling about it?
-    </p>
-
-    {!submitted ? (
-     <div style={{
-      border: `1px solid ${token.rule}`,
-      borderLeft: `3px solid ${token.slackPurple}`,
-      background: "#fafaf8",
-      borderRadius: 4,
-      padding: "16px 18px",
-      maxWidth: 400,
-     }}>
-      <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 14 }}>
-       {options.map((opt, i) => (
-        <button
-         key={i}
-         onClick={() => setSelected(opt)}
-         style={{
-          all: "unset", cursor: "pointer",
-          fontFamily: sans, fontSize: 13,
-          border: `1px solid ${selected === opt ? token.ink : token.rule}`,
-          background: selected === opt ? token.faint : "transparent",
-          padding: "9px 16px", borderRadius: 20,
-          color: selected === opt ? token.ink : "#444",
-          textAlign: "left",
-          fontWeight: selected === opt ? 500 : 400,
-         }}
-        >
-         {opt}
-        </button>
-       ))}
-      </div>
-
-      <div style={{ borderTop: `1px solid ${token.rule}`, margin: "14px 0" }} />
-
-      <div style={{ fontFamily: sans, fontSize: 12.5, color: "#555", marginBottom: 8 }}>
-       Anything still on your mind?
-      </div>
-      <textarea
-       value={mindText}
-       onChange={e => setMindText(e.target.value)}
-       placeholder="Optional- this will be visible to you in your next 1:1 prep"
-       style={{
-        width: "100%", minHeight: 48, maxHeight: 120,
-        fontFamily: sans, fontSize: 12.5, lineHeight: 1.5,
-        border: `1px solid ${token.rule}`, borderRadius: 4,
-        padding: "8px 10px", resize: "vertical",
-        color: token.ink, background: token.white,
-        boxSizing: "border-box",
-       }}
-      />
-      <div style={{ fontFamily: mono, fontSize: 9, color: token.muted, letterSpacing: "0.02em", marginTop: 4 }}>
-       Only you can see this- it won't be shared with Connie.
-      </div>
-
-      <button
-       onClick={() => setSubmitted(true)}
-       disabled={!selected}
-       style={{
-        all: "unset",
-        cursor: selected ? "pointer" : "default",
-        fontFamily: sans, fontSize: 12, fontWeight: 600,
-        color: token.white,
-        background: selected ? token.ink : token.rule,
-        padding: "9px 18px", borderRadius: 4,
-        marginTop: 12, display: "block", textAlign: "center",
-        width: "100%", boxSizing: "border-box",
-       }}
-      >
-       Save
-      </button>
-     </div>
-    ) : (
-     <>
-      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 14, marginTop: 4 }}>
-       <div style={{ background: "#e8f5ff", border: "1px solid #c8e4fa", borderRadius: "14px 14px 2px 14px", padding: "9px 15px", maxWidth: "80%" }}>
-        <p style={{ fontFamily: sans, fontSize: 13, lineHeight: 1.55, color: "#222", margin: 0 }}>
-         {selected}{mindText ? `- "${mindText}"` : ""}
-        </p>
-       </div>
-      </div>
-      <SlackBotRow time="4:11 PM">
-       {selected === "There's more I want to come back to" ? (
-        <>
-         <p style={{ fontFamily: sans, fontSize: 14, lineHeight: 1.65, color: "#1d1c1d", margin: "0 0 6px" }}>
-          Got it- sounds like there's still ground to cover.{mindText && " Your note will be waiting for you in your next prep."}
-         </p>
-         <p style={{ fontFamily: sans, fontSize: 14, lineHeight: 1.65, color: "#1d1c1d", margin: "0 0 14px" }}>
-          A couple of things I can do from here:
-         </p>
-         {!followUpChoice ? (
-          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-           <button
-            onClick={() => setFollowUpChoice("add-topic")}
-            style={{ all: "unset", cursor: "pointer", fontFamily: sans, fontSize: 13, border: `1px solid ${token.rule}`, padding: "9px 16px", borderRadius: 20, color: "#444", textAlign: "left" }}
-           >
-            Add this to my next 1:1 with Connie
-           </button>
-           <button
-            onClick={() => setFollowUpChoice("draft-dm")}
-            style={{ all: "unset", cursor: "pointer", fontFamily: sans, fontSize: 13, border: `1px solid ${token.rule}`, padding: "9px 16px", borderRadius: 20, color: "#444", textAlign: "left" }}
-           >
-            Help me draft a message to Connie now
-           </button>
-           <button
-            onClick={() => setFollowUpChoice("just-note")}
-            style={{ all: "unset", cursor: "pointer", fontFamily: sans, fontSize: 13, border: `1px solid ${token.rule}`, padding: "9px 16px", borderRadius: 20, color: "#444", textAlign: "left" }}
-           >
-            Just keep it noted for now
-           </button>
-          </div>
-         ) : (
-          <>
-           <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 14 }}>
-            <div style={{ background: "#e8f5ff", border: "1px solid #c8e4fa", borderRadius: "14px 14px 2px 14px", padding: "9px 15px", maxWidth: "80%" }}>
-             <p style={{ fontFamily: sans, fontSize: 13, lineHeight: 1.55, color: "#222", margin: 0 }}>
-              {followUpChoice === "add-topic" ? "Add this to my next 1:1 with Connie"
-               : followUpChoice === "draft-dm" ? "Help me draft a message to Connie now"
-               : "Just keep it noted for now"}
-             </p>
-            </div>
-           </div>
-           <SlackBotRow time="4:12 PM">
-            <p style={{ fontFamily: sans, fontSize: 14, lineHeight: 1.65, color: "#1d1c1d", margin: 0 }}>
-             {followUpChoice === "add-topic"
-              ? "Done- I've added it to your next 1:1 prep with Connie. It'll be the first item you see."
-              : followUpChoice === "draft-dm"
-              ? "I've started a draft for you based on what came up today. You can review and send it whenever you're ready- nothing goes out without you."
-              : "Noted. I'll keep this in your file and surface it before your next 1:1 so it doesn't slip."}
-            </p>
-           </SlackBotRow>
-          </>
-         )}
-        </>
-       ) : (
-        <p style={{ fontFamily: sans, fontSize: 14, lineHeight: 1.65, color: "#1d1c1d", margin: 0 }}>
-         {selected === "I got what I needed from this one"
-          ? "Good to hear. I'll have your next prep ready when the time comes."
-          : "That's okay- no rush. I'll keep this open and check back before your next 1:1."}
-         {mindText && " Your note will be waiting for you in your next prep."}
-        </p>
-       )}
-      </SlackBotRow>
-
-      {(selected !== "There's more I want to come back to" || followUpChoice) && (
-       <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 28 }}>
-        <div style={{ flex: 1, borderTop: `1px solid ${token.rule}` }} />
-        <span style={{ fontFamily: mono, fontSize: 9, color: token.muted, letterSpacing: "0.12em", textTransform: "uppercase" }}>loop closed</span>
-        <div style={{ flex: 1, borderTop: `1px solid ${token.rule}` }} />
-       </div>
-      )}
-     </>
-    )}
-   </SlackBotRow>
-  </SlackFullLayout>
- );
-};
+// Dead step components removed (_Step1Slack, _Step3Agenda, _Step4FollowUp)
+// These were replaced by SlackToast overlay, SharedAgenda, and SlackFeedbackToast
 
 // ─────────────────────────────────────────────────────────────────────────────
 // IC FLOW- DOUG'S PERSPECTIVE
@@ -3017,7 +1991,7 @@ const DStep2Surface = ({ onAdvance }: { onAdvance: () => void }) => {
      {/* Header */}
      <div className="flex items-start justify-between mb-8">
       <div>
-       <p className="text-[10px] font-medium tracking-[0.2em] uppercase text-muted-foreground/50 mb-2" style={monoFont}>
+       <p className="text-[10px] font-medium tracking-[0.2em] uppercase text-muted-foreground/70 mb-2" style={monoFont}>
         Your 1:1 prep
        </p>
        <h1 className="text-[28px] font-semibold tracking-tight text-foreground" style={{ fontFamily: "var(--font-editorial-wide)" }}>
@@ -3029,10 +2003,10 @@ const DStep2Surface = ({ onAdvance }: { onAdvance: () => void }) => {
 
      {/* Sync indicator */}
      <div className="flex items-center gap-2 mb-6 px-1">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground/40">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground/65">
        <path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
       </svg>
-      <span className="text-[11px] text-muted-foreground/50">Synced from <span className="font-medium text-muted-foreground/70">Notion · 1:1 with Connie</span></span>
+      <span className="text-[11px] text-muted-foreground/70">Synced from <span className="font-medium text-muted-foreground/70">Notion · 1:1 with Connie</span></span>
      </div>
 
      {/* Context strip - Workleap remembers */}
@@ -3051,7 +2025,7 @@ const DStep2Surface = ({ onAdvance }: { onAdvance: () => void }) => {
      </div>
 
      {/* Suggestion cards */}
-     <p className="text-[10px] font-medium tracking-[0.12em] uppercase text-muted-foreground/50 mb-3" style={monoFont}>
+     <p className="text-[10px] font-medium tracking-[0.12em] uppercase text-muted-foreground/70 mb-3" style={monoFont}>
       Things that might be on your mind
      </p>
      <div className="space-y-3 mb-8">
@@ -3085,7 +2059,7 @@ const DStep2Surface = ({ onAdvance }: { onAdvance: () => void }) => {
 
      {/* Your agenda - assembled items */}
      <div className="mb-8">
-      <p className="text-[10px] font-medium tracking-[0.12em] uppercase text-muted-foreground/50 mb-3" style={monoFont}>
+      <p className="text-[10px] font-medium tracking-[0.12em] uppercase text-muted-foreground/70 mb-3" style={monoFont}>
        Your agenda
       </p>
 
@@ -3102,7 +2076,7 @@ const DStep2Surface = ({ onAdvance }: { onAdvance: () => void }) => {
           </div>
           <button
            onClick={() => toggleShare(i)}
-           className={`mt-2 text-[9px] font-medium tracking-[0.1em] uppercase transition-colors ${shared[i] ? "text-[#27ae60]" : "text-muted-foreground/50 hover:text-muted-foreground"}`}
+           className={`mt-2 text-[9px] font-medium tracking-[0.1em] uppercase transition-colors ${shared[i] ? "text-[#27ae60]" : "text-muted-foreground/70 hover:text-muted-foreground"}`}
            style={monoFont}
           >
            {shared[i] ? "Sharing with Connie" : "Private - tap to share"}
@@ -3124,14 +2098,14 @@ const DStep2Surface = ({ onAdvance }: { onAdvance: () => void }) => {
           <div className="flex items-center gap-3 mt-2">
            <button
             onClick={() => toggleCustomShare(i)}
-            className={`text-[9px] font-medium tracking-[0.1em] uppercase transition-colors ${t.shared ? "text-[#27ae60]" : "text-muted-foreground/50 hover:text-muted-foreground"}`}
+            className={`text-[9px] font-medium tracking-[0.1em] uppercase transition-colors ${t.shared ? "text-[#27ae60]" : "text-muted-foreground/70 hover:text-muted-foreground"}`}
             style={monoFont}
            >
             {t.shared ? "Sharing with Connie" : "Private - tap to share"}
            </button>
            <button
             onClick={() => removeCustom(i)}
-            className="text-[9px] font-medium tracking-[0.1em] uppercase text-muted-foreground/30 hover:text-risk transition-colors"
+            className="text-[9px] font-medium tracking-[0.1em] uppercase text-muted-foreground/60 hover:text-risk transition-colors"
             style={monoFont}
            >
             Remove
@@ -3149,13 +2123,13 @@ const DStep2Surface = ({ onAdvance }: { onAdvance: () => void }) => {
           onChange={e => setDraftTopic(e.target.value)}
           onKeyDown={e => e.key === "Enter" && addCustom()}
           placeholder="Add your own topic..."
-          className="flex-1 text-[13px] bg-transparent text-card-foreground placeholder:text-muted-foreground/40 outline-none"
+          className="flex-1 text-[13px] bg-transparent text-card-foreground placeholder:text-muted-foreground/65 outline-none"
          />
          <button
           onClick={addCustom}
           disabled={!draftTopic.trim()}
           className={`text-[9px] font-medium tracking-[0.1em] uppercase px-3 py-1.5 rounded-lg border transition-all ${
-           draftTopic.trim() ? "border-foreground/20 text-foreground hover:bg-secondary cursor-pointer" : "border-transparent text-muted-foreground/30"
+           draftTopic.trim() ? "border-foreground/20 text-foreground hover:bg-secondary cursor-pointer" : "border-transparent text-muted-foreground/60"
           }`}
           style={monoFont}
          >
@@ -3166,7 +2140,7 @@ const DStep2Surface = ({ onAdvance }: { onAdvance: () => void }) => {
       </div>
 
       {hasItems && (
-       <p className="text-[10px] text-muted-foreground/40 mt-3 leading-relaxed" style={monoFont}>
+       <p className="text-[10px] text-muted-foreground/65 mt-3 leading-relaxed" style={monoFont}>
         Shared items appear in Connie's agenda. Private items are just for you.
        </p>
       )}
@@ -3185,6 +2159,549 @@ const DStep2Surface = ({ onAdvance }: { onAdvance: () => void }) => {
      </div>
     </div>
    </div>
+  </div>
+ );
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────
+// PersonProfile — clean, minimal employee profile with tabs
+// Inspired by Pingboard / GoProfiles: header with identity → tabbed content
+// Tabs: Overview (placeholder) | 1:1s (agenda) | Activity (placeholder)
+// ─────────────────────────────────────────────────────────────────────────────
+
+type WorkHistoryEntry = { role: string; company: string; period: string; current?: boolean };
+
+type ProfileData = {
+ name: string;
+ initials: string;
+ pronouns: string;
+ role: string;
+ department: string;
+ location: string;
+ timezone: string;
+ localTime: string;
+ avatarBg: string;
+ avatarColor: string;
+ reportsTo?: string;
+ startDate?: string;
+ employmentType: string; // "Full-time", "Part-time", "Contractor"
+ // Contact & availability
+ email: string;
+ slackHandle: string;
+ officeNumber?: string;
+ workHours: string;
+ preferredContact: string;
+ // Skills & work
+ skills: string[];
+ // Work history — enriched from LinkedIn during onboarding
+ workHistory: WorkHistoryEntry[];
+ education?: string;
+ // Team — direct reports (managers) or teammates (ICs)
+ directReports?: { name: string; initials: string; role: string; avatarBg: string; avatarColor: string }[];
+ teammates?: { name: string; initials: string; role: string; avatarBg: string; avatarColor: string }[];
+ // Previous role at this company (career growth)
+ previousRole?: { title: string; period: string };
+ // Working with me — user-written communication guide
+ workingWithMe?: string;
+ // Social
+ bio: string;
+ interests: string[];
+ linkedin?: string;
+ github?: string;
+ // Private notes the viewer keeps about this person
+ privateMemos: string[];
+ // AI-surfaced signals
+ aiSignals: string[];
+ // Recognition / accolades
+ accolades: { text: string; from: string; date: string }[];
+ // Connections / things in common
+ connections: string[];
+};
+
+const profileDirectory: Record<string, ProfileData> = {
+ "connie": {
+  name: "Connie Torres", initials: "CT", pronouns: "she/her", role: "Engineering Manager", department: "Engineering",
+  location: "Toronto, ON", timezone: "EST", localTime: "4:45 PM",
+  avatarBg: "#B4ABFF20", avatarColor: "#6C5CE7", reportsTo: "Sarah Chen", startDate: "Mar 2021",
+  employmentType: "Full-time",
+  email: "connie.torres@urbanwonders.co", slackHandle: "@connie.torres", officeNumber: "T-412",
+  workHours: "9 AM – 5:30 PM EST", preferredContact: "Slack",
+  skills: ["People Management", "Sprint Planning", "React", "System Design", "Mentorship"],
+  workHistory: [
+   { role: "Engineering Manager", company: "Urban Wonders", period: "Mar 2021 – Present", current: true },
+   { role: "Senior Software Engineer", company: "Shopify", period: "Jun 2018 – Feb 2021" },
+   { role: "Software Engineer", company: "Shopify", period: "Jan 2016 – May 2018" },
+  ],
+  education: "B.Sc. Computer Science, University of Toronto",
+  previousRole: { title: "Senior Software Engineer", period: "Mar 2021 – Nov 2022" },
+  directReports: [
+   { name: "Doug Lim", initials: "DL", role: "Software Engineer", avatarBg: "#e67e2218", avatarColor: "#e67e22" },
+   { name: "Alex Kim", initials: "AK", role: "Software Engineer", avatarBg: "#27ae6018", avatarColor: "#27ae60" },
+   { name: "Sam Okafor", initials: "SO", role: "Software Engineer", avatarBg: "#3498db18", avatarColor: "#3498db" },
+   { name: "Maya Patel", initials: "MP", role: "QA Engineer", avatarBg: "#e74c3c18", avatarColor: "#e74c3c" },
+   { name: "Jordan Lee", initials: "JL", role: "Jr. Developer", avatarBg: "#f39c1218", avatarColor: "#f39c12" },
+   { name: "Chris Wu", initials: "CW", role: "DevOps", avatarBg: "#9b59b618", avatarColor: "#9b59b6" },
+  ],
+  workingWithMe: "I'm a morning person — my best thinking happens before noon. I prefer Slack for quick things and docs for anything that needs a paper trail. If I'm slow to respond, it's not personal — I batch my messages. I value directness and appreciate when people flag blockers early rather than waiting for standup.",
+  bio: "Engineering manager who believes the best code comes from teams that actually talk to each other. Previously at Shopify. Trail runner, amateur ceramicist, and the person who always brings banana bread to offsites.",
+  interests: ["Trail running", "Ceramics", "Board games", "Sci-fi novels"],
+  linkedin: "https://linkedin.com/in/connietorres", github: "https://github.com/connietorres",
+  privateMemos: [
+   "Connie prefers async check-ins over video calls on Mondays",
+   "She's been exploring a senior director path — raised it in our last skip-level",
+   "Her daughter started kindergarten in September, mornings can be hectic"
+  ],
+  aiSignals: [
+   "Manager effectiveness score trending up (+4pts in 6 months)",
+   "Team engagement under Connie is 2nd highest in the org",
+   "Has had consistent 1:1 cadence with all 6 direct reports"
+  ],
+  accolades: [
+   { text: "Exceptional mentorship during the Q3 onboarding sprint", from: "Sarah Chen", date: "Feb 2026" },
+   { text: "Good Vibe: Always makes time for skip-levels even when swamped", from: "Doug Lim", date: "Jan 2026" },
+   { text: "Team MVP for shipping the Platform migration on schedule", from: "Engineering", date: "Dec 2025" },
+  ],
+  connections: ["Both joined in 2021", "Both on the Engineering org", "Both based in Eastern timezone"],
+ },
+ "doug": {
+  name: "Doug Lim", initials: "DL", pronouns: "he/him", role: "Software Engineer", department: "Engineering",
+  location: "Montreal, QC", timezone: "EST", localTime: "4:45 PM",
+  avatarBg: "#e67e2218", avatarColor: "#e67e22", reportsTo: "Connie Torres", startDate: "Sep 2022",
+  employmentType: "Full-time",
+  email: "doug.lim@urbanwonders.co", slackHandle: "@doug.lim", officeNumber: "M-208",
+  workHours: "10 AM – 6 PM EST", preferredContact: "Slack DM",
+  skills: ["TypeScript", "React", "Node.js", "GraphQL", "Testing"],
+  workHistory: [
+   { role: "Software Engineer", company: "Urban Wonders", period: "Sep 2022 – Present", current: true },
+   { role: "Junior Developer", company: "Lightspeed Commerce", period: "May 2020 – Aug 2022" },
+  ],
+  education: "B.Eng. Software Engineering, McGill University",
+  teammates: [
+   { name: "Alex Kim", initials: "AK", role: "Software Engineer", avatarBg: "#27ae6018", avatarColor: "#27ae60" },
+   { name: "Sam Okafor", initials: "SO", role: "Software Engineer", avatarBg: "#3498db18", avatarColor: "#3498db" },
+   { name: "Maya Patel", initials: "MP", role: "QA Engineer", avatarBg: "#e74c3c18", avatarColor: "#e74c3c" },
+   { name: "Jordan Lee", initials: "JL", role: "Jr. Developer", avatarBg: "#f39c1218", avatarColor: "#f39c12" },
+   { name: "Chris Wu", initials: "CW", role: "DevOps", avatarBg: "#9b59b618", avatarColor: "#9b59b6" },
+  ],
+  workingWithMe: "I work best with headphones on — if I'm in flow, a Slack DM is better than a tap on the shoulder. I like written feedback because I process things better on my own time. I'm always happy to pair-program though, just give me a heads-up so I can context-switch.",
+  bio: "Full-stack engineer who gets excited about performance optimization and clean APIs. I play bass in a terrible cover band and my dog Pippin is the real star of my Slack profile.",
+  interests: ["Bass guitar", "Rock climbing", "Dog parks", "Mechanical keyboards"],
+  linkedin: "https://linkedin.com/in/douglim",
+  privateMemos: [
+   "Doug has a new dog named Pippin — he's very excited about it",
+   "He raised interest in a senior role during the Dec 12 conversation — no follow-up documented yet",
+   "Prefers written feedback over verbal; takes time to process before responding",
+   "His anniversary is coming up in September — 3 years"
+  ],
+  aiSignals: [
+   "Career conversation from Dec 12 has no documented follow-up",
+   "Recognition received has dropped — none in 6 weeks",
+   "Slack activity declining for 3 consecutive weeks",
+   "Jira velocity down 15% from baseline"
+  ],
+  accolades: [
+   { text: "Good Vibe: Stayed late to help QA with the release blocker", from: "Priya Patel", date: "Jan 2026" },
+   { text: "Solid code review on the authentication refactor", from: "Connie Torres", date: "Dec 2025" },
+  ],
+  connections: ["Both on the Engineering org", "Both based in Eastern timezone", "Both enjoy board games"],
+ },
+};
+
+// ── Kebab menu with overflow actions ──
+const KebabMenu = ({ personKey }: { personKey: string }) => {
+ const [open, setOpen] = useState(false);
+ const [memoOpen, setMemoOpen] = useState(false);
+ const [memoText, setMemoText] = useState("");
+ const ref = useRef<HTMLDivElement>(null);
+
+ useEffect(() => {
+  if (!open) return;
+  const handler = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
+  document.addEventListener("mousedown", handler);
+  return () => document.removeEventListener("mousedown", handler);
+ }, [open]);
+
+ return (
+  <div className="relative" ref={ref}>
+   <button
+    onClick={() => setOpen(!open)}
+    className="flex items-center justify-center min-h-[36px] min-w-[36px] rounded-lg border border-border hover:bg-secondary transition-colors"
+    aria-label="More actions"
+   >
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+   </button>
+   {open && (
+    <div className="absolute right-0 top-full mt-1 w-56 bg-card border border-border rounded-xl shadow-lg z-30 overflow-hidden">
+     <button
+      onClick={() => { setOpen(false); /* Good Vibe action placeholder */ }}
+      className="w-full flex items-center gap-3 px-4 py-3 text-[13px] text-foreground hover:bg-secondary transition-colors text-left min-h-[44px]"
+     >
+      <span className="text-[16px]">✨</span> Send Good Vibe
+     </button>
+     <button
+      onClick={() => { setOpen(false); setMemoOpen(true); }}
+      className="w-full flex items-center gap-3 px-4 py-3 text-[13px] text-foreground hover:bg-secondary transition-colors text-left min-h-[44px] border-t border-border/50"
+     >
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      <div>
+       <span>Add private note</span>
+       <p className="text-[10px] text-muted-foreground mt-0.5">Only visible to you</p>
+      </div>
+     </button>
+    </div>
+   )}
+   {/* Private note modal */}
+   {memoOpen && (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm" onClick={() => setMemoOpen(false)}>
+     <div className="bg-card border border-border rounded-2xl shadow-2xl w-full max-w-md p-6" onClick={e => e.stopPropagation()} data-modal>
+      <div className="flex items-center gap-2 mb-1">
+       <h3 className="text-[15px] font-semibold text-foreground">Private note</h3>
+       <span className="text-[10px] font-medium text-muted-foreground bg-secondary px-2 py-0.5 rounded-full">Only you</span>
+      </div>
+      <p className="text-[12px] text-muted-foreground mb-4">This note is private to you and won't be shared with {profileDirectory[personKey]?.name?.split(" ")[0] || "them"}.</p>
+      <textarea
+       value={memoText}
+       onChange={e => setMemoText(e.target.value)}
+       placeholder="e.g., Doug mentioned wanting to learn GraphQL..."
+       className="w-full text-[13px] bg-secondary/50 border border-border rounded-xl px-4 py-3 min-h-[80px] outline-none focus:ring-1 focus:ring-ring text-foreground placeholder:text-muted-foreground resize-none"
+      />
+      <div className="flex justify-end gap-2 mt-4">
+       <button onClick={() => setMemoOpen(false)} className="text-[13px] text-muted-foreground hover:text-foreground transition-colors px-4 py-2 min-h-[36px]">Cancel</button>
+       <button onClick={() => { setMemoOpen(false); setMemoText(""); }} className="text-[13px] font-medium bg-primary text-primary-foreground px-4 py-2 rounded-lg min-h-[36px] hover:opacity-90 transition-opacity">Save memo</button>
+      </div>
+     </div>
+    </div>
+   )}
+  </div>
+ );
+};
+
+// ── Social link icon ──
+const SocialIcon = ({ type, url }: { type: "linkedin" | "github"; url: string }) => (
+ <a href={url} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center w-8 h-8 rounded-lg border border-border hover:bg-secondary transition-colors text-muted-foreground hover:text-foreground">
+  {type === "linkedin" ? (
+   <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+  ) : (
+   <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+  )}
+ </a>
+);
+
+const PersonProfile = ({ personKey, viewer: _viewer, onBack, children }: {
+ personKey: string;
+ viewer: "connie" | "doug"; // kept for potential "viewing as" feature
+ onBack?: () => void;
+ children?: React.ReactNode; // The 1:1 agenda content passed here
+}) => {
+ const person = profileDirectory[personKey];
+ const [activeTab, setActiveTab] = useState<"details" | "about" | "one-on-ones" | "recognition">("one-on-ones");
+
+ if (!person) return <div className="p-8 text-muted-foreground">Profile not found</div>;
+
+ // Tab order follows user interaction flow: reach them → know them → work together → track record
+ const tabs = [
+  { key: "details" as const, label: "Details" },
+  { key: "about" as const, label: "About" },
+  { key: "one-on-ones" as const, label: "1:1s" },
+  { key: "recognition" as const, label: "Recognition" },
+ ];
+
+ const monoFont: React.CSSProperties = { fontFamily: "'SF Mono', 'Fira Code', Menlo, Consolas, monospace" };
+
+ return (
+  <div className="max-w-full lg:max-w-[85%] xl:max-w-[70%] mx-auto pb-24">
+   {/* Back link */}
+   {onBack && (
+    <button onClick={onBack} className="flex items-center gap-1.5 text-[13px] text-muted-foreground hover:text-foreground transition-colors mb-6 min-h-[36px]">
+     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+     Back
+    </button>
+   )}
+
+   {/* ── Profile Header ── */}
+   <div className="flex items-start gap-6 mb-8">
+    <div
+     className="w-20 h-20 rounded-2xl flex items-center justify-center text-[24px] font-semibold shrink-0"
+     style={{ background: person.avatarBg, color: person.avatarColor }}
+    >
+     {person.initials}
+    </div>
+
+    <div className="flex-1 min-w-0">
+     {/* Name + pronouns */}
+     <div className="flex items-baseline gap-2">
+      <h1 className="text-[28px] font-semibold tracking-tight text-foreground leading-tight">{person.name}</h1>
+      <span className="text-[12px] text-muted-foreground">{person.pronouns}</span>
+     </div>
+     {/* Role · Department */}
+     <p className="text-[15px] text-muted-foreground mt-0.5">{person.role} · {person.department}</p>
+     {/* Reports to — own line */}
+     {person.reportsTo && (
+      <p className="text-[13px] text-muted-foreground mt-0.5">Reports to <span className="text-foreground font-medium">{person.reportsTo}</span></p>
+     )}
+     {/* Metadata row */}
+     <div className="flex items-center gap-4 mt-3 flex-wrap">
+      <span className="text-[12px] text-muted-foreground flex items-center gap-1.5">
+       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+       {person.location}
+      </span>
+      <span className="text-[12px] text-muted-foreground flex items-center gap-1.5">
+       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+       {person.localTime} local time ({person.timezone})
+      </span>
+      {person.startDate && (
+       <span className="text-[12px] text-muted-foreground flex items-center gap-1.5">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        Joined {person.startDate}
+       </span>
+      )}
+     </div>
+    </div>
+
+    {/* Kebab menu */}
+    <KebabMenu personKey={personKey} />
+   </div>
+
+   {/* ── Tabs ── */}
+   <div className="border-b border-border mb-6">
+    <div className="flex gap-0">
+     {tabs.map(tab => (
+      <button
+       key={tab.key}
+       onClick={() => setActiveTab(tab.key)}
+       className={`px-5 py-3 text-[13px] font-medium transition-colors relative min-h-[44px] ${
+        activeTab === tab.key ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+       }`}
+      >
+       {tab.label}
+       {activeTab === tab.key && <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-primary rounded-full" />}
+      </button>
+     ))}
+    </div>
+   </div>
+
+   {/* ══ DETAILS TAB ══ */}
+   {activeTab === "details" && (
+    <div className="space-y-6">
+     {/* Row 1: Contact & Availability + Work Style */}
+     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      {/* Contact & Availability */}
+      <div className="border border-border rounded-xl bg-card p-6">
+       <div className="flex items-center justify-between mb-4">
+        <h3 className="text-[14px] font-semibold text-foreground">Contact & Availability</h3>
+        <span className="text-[10px] font-medium text-primary bg-primary/8 px-2 py-0.5 rounded-full">{person.preferredContact} preferred</span>
+       </div>
+       <div className="space-y-3">
+        <div className="flex items-center gap-3">
+         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground shrink-0"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+         <span className="text-[13px] text-foreground">{person.email}</span>
+        </div>
+        <div className="flex items-center gap-3">
+         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground shrink-0"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+         <span className="text-[13px] text-foreground">{person.slackHandle}</span>
+        </div>
+        {person.officeNumber && (
+         <div className="flex items-center gap-3">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground shrink-0"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+          <span className="text-[13px] text-foreground">Office {person.officeNumber}</span>
+         </div>
+        )}
+        <div className="flex items-center gap-3">
+         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground shrink-0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+         <span className="text-[13px] text-foreground">{person.workHours}</span>
+        </div>
+        <div className="flex items-center gap-3">
+         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground shrink-0"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+         <span className="text-[13px] text-muted-foreground">{person.employmentType} · Joined {person.startDate}</span>
+        </div>
+       </div>
+      </div>
+
+      {/* Skills & Proficiencies */}
+      <div className="border border-border rounded-xl bg-card p-6">
+       <h3 className="text-[14px] font-semibold text-foreground mb-4">Skills & Proficiencies</h3>
+       <div className="flex flex-wrap gap-1.5 mb-4">
+        {person.skills.map(s => <span key={s} className="text-[11px] font-medium text-foreground/80 bg-secondary px-2.5 py-1 rounded-full">{s}</span>)}
+       </div>
+       {person.education && (
+        <div className="pt-3 border-t border-border/50">
+         <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider mb-1" style={monoFont}>Education</p>
+         <p className="text-[13px] text-foreground">{person.education}</p>
+        </div>
+       )}
+       {person.previousRole && (
+        <div className="pt-3 mt-3 border-t border-border/50">
+         <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider mb-1" style={monoFont}>Previous role here</p>
+         <p className="text-[13px] text-foreground">{person.previousRole.title}</p>
+         <p className="text-[11px] text-muted-foreground">{person.previousRole.period}</p>
+        </div>
+       )}
+      </div>
+     </div>
+
+     {/* Row 2: Work History (LinkedIn-synced) + Team */}
+     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      {/* Work History — LinkedIn enrichment showcase */}
+      <div className="border border-border rounded-xl bg-card p-6">
+       <div className="flex items-center justify-between mb-4">
+        <h3 className="text-[14px] font-semibold text-foreground">Work History</h3>
+        <span className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+         <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" className="text-[#0A66C2]"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+         Synced from LinkedIn
+        </span>
+       </div>
+       <div className="space-y-0">
+        {person.workHistory.map((w, i) => (
+         <div key={i} className="flex gap-3 pb-4 last:pb-0">
+          {/* Timeline dot + line */}
+          <div className="flex flex-col items-center pt-1.5">
+           <div className={`w-2 h-2 rounded-full shrink-0 ${w.current ? "bg-primary" : "bg-border"}`} />
+           {i < person.workHistory.length - 1 && <div className="w-px flex-1 bg-border mt-1" />}
+          </div>
+          <div className="flex-1 min-w-0 pb-1">
+           <p className="text-[13px] font-medium text-foreground">{w.role}</p>
+           <p className="text-[12px] text-muted-foreground">{w.company} · {w.period}</p>
+          </div>
+         </div>
+        ))}
+       </div>
+      </div>
+
+      {/* Team card — direct reports for managers, teammates for ICs */}
+      <div className="border border-border rounded-xl bg-card p-6">
+       <h3 className="text-[14px] font-semibold text-foreground mb-4">
+        {person.directReports ? "Direct Reports" : "Team"}
+       </h3>
+       <div className="space-y-2.5">
+        {(person.directReports || person.teammates || []).map((t, i) => (
+         <div key={i} className="flex items-center gap-3">
+          <div
+           className="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-semibold shrink-0"
+           style={{ background: t.avatarBg, color: t.avatarColor }}
+          >
+           {t.initials}
+          </div>
+          <div className="flex-1 min-w-0">
+           <p className="text-[13px] font-medium text-foreground leading-tight">{t.name}</p>
+           <p className="text-[11px] text-muted-foreground">{t.role}</p>
+          </div>
+         </div>
+        ))}
+       </div>
+      </div>
+     </div>
+
+     {/* Row 3: Working With Me — user-authored communication guide */}
+     {person.workingWithMe && (
+      <div className="border border-border rounded-xl bg-card p-6">
+       <div className="flex items-center gap-2 mb-3">
+        <h3 className="text-[14px] font-semibold text-foreground">Working with me</h3>
+        <span className="text-[10px] text-muted-foreground">Written by {person.name.split(" ")[0]}</span>
+       </div>
+       <p className="text-[13px] leading-relaxed text-muted-foreground">{person.workingWithMe}</p>
+      </div>
+     )}
+    </div>
+   )}
+
+   {/* ══ ABOUT TAB ══ */}
+   {activeTab === "about" && (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+     {/* Bio + interests + socials */}
+     <div className="space-y-6">
+      <div className="border border-border rounded-xl bg-card p-6">
+       <h3 className="text-[14px] font-semibold text-foreground mb-3">Bio</h3>
+       <p className="text-[13px] leading-relaxed text-muted-foreground">{person.bio}</p>
+       <div className="mt-4">
+        <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider mb-2" style={monoFont}>Interests</p>
+        <div className="flex flex-wrap gap-1.5">
+         {person.interests.map(i => <span key={i} className="text-[11px] font-medium text-foreground/80 bg-secondary px-2.5 py-1 rounded-full">{i}</span>)}
+        </div>
+       </div>
+       {/* Social links — icon-only */}
+       <div className="flex items-center gap-2 mt-4 pt-4 border-t border-border/50">
+        {person.linkedin && <SocialIcon type="linkedin" url={person.linkedin} />}
+        {person.github && <SocialIcon type="github" url={person.github} />}
+       </div>
+      </div>
+     </div>
+     {/* Connections — things in common (Pingboard-style) */}
+     <div className="border border-border rounded-xl bg-card p-6">
+      <h3 className="text-[14px] font-semibold text-foreground mb-3">What you have in common</h3>
+      <div className="space-y-3">
+       {person.connections.map((c, i) => (
+        <div key={i} className="flex items-center gap-3 text-[13px] text-foreground">
+         <div className="w-1.5 h-1.5 rounded-full bg-primary/40 shrink-0" />
+         {c}
+        </div>
+       ))}
+      </div>
+     </div>
+    </div>
+   )}
+
+   {/* ══ 1:1s TAB — full-width with right sidebar ══ */}
+   {activeTab === "one-on-ones" && (
+    <div className="flex gap-6 items-start">
+     {/* Main agenda area */}
+     <div className="flex-1 min-w-0">{children}</div>
+     {/* Right sidebar — private memos + AI signals */}
+     <div className="w-[280px] shrink-0 space-y-4 hidden lg:block">
+      {/* Private notes — industry-standard term (Fellow, Lattice, 15Five all use "Private notes") */}
+      <div className="border border-border rounded-xl bg-card p-5">
+       <div className="flex items-center justify-between mb-3">
+        <h3 className="text-[13px] font-semibold text-foreground">Private notes</h3>
+        <span className="flex items-center gap-1 text-[10px] font-medium text-muted-foreground bg-secondary px-2 py-0.5 rounded-full">
+         <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+         Only visible to you
+        </span>
+       </div>
+       <div className="space-y-2.5">
+        {person.privateMemos.map((memo, i) => (
+         <div key={i} className="text-[12px] leading-relaxed text-muted-foreground pl-3 border-l-2 border-border">
+          {memo}
+         </div>
+        ))}
+       </div>
+       <button className="mt-3 text-[11px] font-medium text-primary hover:text-primary/80 transition-colors min-h-[36px]">+ Add note</button>
+      </div>
+      {/* AI signals — visually distinct */}
+      <div className="rounded-xl bg-ai-tile p-5">
+       <div className="flex items-center gap-2 mb-3">
+        <Sparkles className="w-3.5 h-3.5 text-ai-tile-muted" />
+        <h3 className="text-[13px] font-semibold text-ai-tile-foreground">Signals</h3>
+       </div>
+       <div className="space-y-2.5">
+        {person.aiSignals.map((signal, i) => (
+         <div key={i} className="text-[12px] leading-relaxed text-ai-tile-foreground/80 pl-3 border-l-2 border-ai-tile-foreground/15">
+          {signal}
+         </div>
+        ))}
+       </div>
+      </div>
+     </div>
+    </div>
+   )}
+
+   {/* ══ RECOGNITION TAB ══ */}
+   {activeTab === "recognition" && (
+    <div className="max-w-2xl">
+     <div className="border border-border rounded-xl bg-card overflow-hidden">
+      {person.accolades.map((a, i) => (
+       <div key={i} className={`p-5 flex items-start gap-4 ${i > 0 ? "border-t border-border/50" : ""}`}>
+        <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center shrink-0 mt-0.5">
+         <span className="text-[14px]">✨</span>
+        </div>
+        <div className="flex-1 min-w-0">
+         <p className="text-[13px] text-foreground leading-relaxed">{a.text}</p>
+         <p className="text-[11px] text-muted-foreground mt-1">From <span className="font-medium text-foreground/80">{a.from}</span> · {a.date}</p>
+        </div>
+       </div>
+      ))}
+     </div>
+    </div>
+   )}
   </div>
  );
 };
@@ -3235,20 +2752,17 @@ const SharedAgenda = ({ viewer, onWrapUp }: { viewer: "connie" | "doug"; onWrapU
   a === "connie" ? "#6C5CE710" : a === "doug" ? "#e67e2210" : "hsl(var(--primary) / 0.08)";
 
  return (
-  <div className="h-full bg-background">
-   <div className="h-full overflow-y-auto">
-    <div className="max-w-[680px] mx-auto px-6 py-12 pb-32">
-     {/* Header */}
-     <div className="flex items-start justify-between mb-2">
+  <div>
+    <div className="max-w-[680px] mx-auto">
+     {/* Meeting info bar */}
+     <div className="flex items-center justify-between mb-6 pb-4 border-b border-border">
       <div>
-       <p className="text-[10px] font-medium tracking-[0.2em] uppercase text-muted-foreground/50 mb-2" style={monoFont}>
-        Shared agenda
-       </p>
-       <h1 className="text-[28px] font-semibold tracking-tight text-foreground" style={{ fontFamily: "var(--font-editorial-wide)" }}>
-        1:1 · Connie + Doug
-       </h1>
-       <p className="text-[13px] text-muted-foreground mt-1">Tomorrow · 10:00 AM · 30 min</p>
+       <h2 className="text-[18px] font-semibold tracking-tight text-foreground">Upcoming 1:1</h2>
+       <p className="text-[13px] text-muted-foreground mt-0.5">Tomorrow · 10:00 AM · 30 min</p>
       </div>
+      <button onClick={onWrapUp} className="text-[13px] font-medium bg-primary text-primary-foreground hover:opacity-90 transition-opacity min-h-[36px] px-4 py-2 rounded-lg">
+       Prepare agenda →
+      </button>
      </div>
 
      {/* Presence + sync bar */}
@@ -3262,17 +2776,17 @@ const SharedAgenda = ({ viewer, onWrapUp }: { viewer: "connie" | "doug"; onWrapU
        <div className="w-6 h-6 rounded-full flex items-center justify-center" style={{ background: "hsl(var(--primary) / 0.1)" }}>
         <Sparkles className="w-3 h-3 text-primary" />
        </div>
-       <span className="text-[11px] text-muted-foreground/50 ml-1">3 contributors · Viewing as {viewer === "connie" ? "Connie" : "Doug"}</span>
+       <span className="text-[11px] text-muted-foreground/70 ml-1">3 contributors · Viewing as {viewer === "connie" ? "Connie" : "Doug"}</span>
       </div>
       <div className="flex items-center gap-3">
        <button
         onClick={() => setShowHistory(!showHistory)}
-        className={`text-[10px] font-medium transition-colors ${showHistory ? "text-foreground" : "text-muted-foreground/50 hover:text-muted-foreground"}`}
+        className={`text-[10px] font-medium transition-colors ${showHistory ? "text-foreground" : "text-muted-foreground/70 hover:text-muted-foreground"}`}
         style={monoFont}
        >
         {showHistory ? "Hide history" : "View history"}
        </button>
-       <div className="flex items-center gap-1.5 text-muted-foreground/40">
+       <div className="flex items-center gap-1.5 text-muted-foreground/65">
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
          <path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
         </svg>
@@ -3284,11 +2798,11 @@ const SharedAgenda = ({ viewer, onWrapUp }: { viewer: "connie" | "doug"; onWrapU
      {/* History panel - slides in */}
      {showHistory && (
       <div className="mb-6 border border-border rounded-xl bg-card p-5" style={{ animation: "fadeIn 0.2s ease-out" }}>
-       <p className="text-[10px] font-medium tracking-[0.12em] uppercase text-muted-foreground/50 mb-3" style={monoFont}>History</p>
+       <p className="text-[10px] font-medium tracking-[0.12em] uppercase text-muted-foreground/70 mb-3" style={monoFont}>History</p>
        <div className="space-y-2.5">
         {historyLog.map((h, i) => (
          <div key={i} className="flex items-start gap-3">
-          <span className="text-[10px] text-muted-foreground/40 shrink-0 w-14 pt-px" style={monoFont}>{h.time}</span>
+          <span className="text-[10px] text-muted-foreground/65 shrink-0 w-14 pt-px" style={monoFont}>{h.time}</span>
           <span className="text-[11px] text-muted-foreground/70"><span className="font-medium text-card-foreground">{h.person}</span> {h.action}</span>
          </div>
         ))}
@@ -3326,13 +2840,13 @@ const SharedAgenda = ({ viewer, onWrapUp }: { viewer: "connie" | "doug"; onWrapU
 
      {/* Live notes section */}
      <div className="mt-8">
-      <p className="text-[10px] font-medium tracking-[0.12em] uppercase text-muted-foreground/50 mb-3" style={monoFont}>
+      <p className="text-[10px] font-medium tracking-[0.12em] uppercase text-muted-foreground/70 mb-3" style={monoFont}>
        Notes
       </p>
       <div className="space-y-2 mb-3">
        {liveNotes.map((n, i) => (
         <div key={i} className="flex items-start gap-2 px-1">
-         <span className="text-[11px] text-muted-foreground/40 mt-px">•</span>
+         <span className="text-[11px] text-muted-foreground/65 mt-px">•</span>
          <p className="text-[13px] text-card-foreground leading-relaxed">{n}</p>
         </div>
        ))}
@@ -3344,25 +2858,17 @@ const SharedAgenda = ({ viewer, onWrapUp }: { viewer: "connie" | "doug"; onWrapU
          onChange={e => setNoteText(e.target.value)}
          onKeyDown={e => e.key === "Enter" && addNote()}
          placeholder="Add a note during the meeting..."
-         className="flex-1 text-[13px] bg-transparent text-card-foreground placeholder:text-muted-foreground/40 outline-none"
+         className="flex-1 text-[13px] bg-transparent text-card-foreground placeholder:text-muted-foreground/65 outline-none"
         />
        </div>
       </div>
      </div>
 
-     {/* Footer CTA */}
-     <div className="mt-10 pt-6 border-t border-border flex items-center justify-between">
-      <p className="text-[11px] text-muted-foreground/50">Both Connie and Doug will be asked for a quick check-in after the meeting.</p>
-      <button
-       onClick={onWrapUp}
-       className="px-6 py-3 rounded-xl text-[13px] font-semibold text-center transition-opacity hover:opacity-90 shrink-0 ml-4"
-       style={{ background: "#111827", color: "#fff" }}
-      >
-       Wrap up this 1:1 →
-      </button>
+     {/* Footer note */}
+     <div className="mt-8 pt-4 border-t border-border">
+      <p className="text-[12px] text-muted-foreground">Both participants will be asked for a quick check-in after the meeting.</p>
      </div>
     </div>
-   </div>
   </div>
  );
 };
@@ -3496,6 +3002,92 @@ const DStep3FollowUp = () => {
 // Logo | Page name | Date | Log button (right)
 // ─────────────────────────────────────────────────────────────────────────────
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Agent Activity Log — persona-specific automated actions
+// ─────────────────────────────────────────────────────────────────────────────
+
+const activityLogsByPersona: Record<Persona, { action: string; dept: string; time: string }[]> = {
+ nadia: [
+  { action: "Sent 1:1 cadence reminder to Tom Williams via Slack", dept: "Finance", time: "2h ago" },
+  { action: "Pulled latest pulse engagement data for all departments", dept: "Org-wide", time: "6h ago" },
+  { action: "Generated skip-level meeting agenda from open feedback themes", dept: "Engineering", time: "1d ago" },
+  { action: "Sent comp cycle preparation reminder to Marcus Johnson", dept: "Sales", time: "1d ago" },
+  { action: "Dispatched 3-week post-offsite pulse survey to team", dept: "Marketing", time: "2d ago" },
+  { action: "Auto-archived 4 completed Q3 action items", dept: "People Ops", time: "3d ago" },
+  { action: "Refreshed engagement trend dashboard with latest data", dept: "Customer Success", time: "3d ago" },
+  { action: "Flagged 3 missed tenure milestones for recognition follow-up", dept: "Engineering", time: "4d ago" },
+ ],
+ connie: [
+  { action: "Prepared 1:1 agenda for Doug based on recent signals", dept: "Your team", time: "1h ago" },
+  { action: "Flagged Doug's declining Slack activity (3 weeks)", dept: "Your team", time: "4h ago" },
+  { action: "Sent sprint retro reminder to the team", dept: "Your team", time: "1d ago" },
+  { action: "Updated team health dashboard with latest pulse data", dept: "Your team", time: "1d ago" },
+  { action: "Detected no follow-up on Doug's career conversation from Dec 12", dept: "Your team", time: "2d ago" },
+  { action: "Auto-completed 2 resolved action items from last cycle", dept: "Your team", time: "3d ago" },
+ ],
+ doug: [
+  { action: "Added career conversation to your 1:1 agenda with Connie", dept: "You", time: "2h ago" },
+  { action: "Reminded you about quarterly pulse survey (due Friday)", dept: "You", time: "6h ago" },
+  { action: "Updated your skills profile from recent project contributions", dept: "You", time: "1d ago" },
+  { action: "Noted your 3-year anniversary is coming up in September", dept: "You", time: "2d ago" },
+  { action: "Flagged that you haven't received recognition in 6 weeks", dept: "You", time: "3d ago" },
+ ],
+};
+
+const ActivityLogDrawer = ({ persona, onClose }: { persona: Persona; onClose: () => void }) => {
+ const actions = activityLogsByPersona[persona] || [];
+ return (
+  <div className="h-full bg-card border-l border-border flex flex-col overflow-hidden rounded-l-xl">
+   <div className="flex items-center justify-between px-6 py-6 border-b border-border">
+    <div className="flex items-center gap-2.5">
+     <Sparkles className="w-4 h-4 text-muted-foreground/70" />
+     <h2 className="text-[17px] font-semibold tracking-tight text-card-foreground">Agent Activity Log</h2>
+    </div>
+    <button onClick={onClose} aria-label="Close activity drawer" className="p-2.5 rounded-xl hover:bg-secondary transition-colors min-h-[36px] min-w-[36px]">
+     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+   </div>
+   <div className="flex-1 overflow-y-auto px-6 py-4">
+    <p className="text-[12px] text-muted-foreground/70 mb-4">Automated actions taken by Workleap AI on your behalf.</p>
+    <div className="space-y-0">
+     {actions.map((a, i) => (
+      <div key={i} className={cn("py-4 flex items-start gap-3", i > 0 && "border-t border-border/50")}>
+       <div className="w-1.5 h-1.5 rounded-full bg-primary/40 mt-[7px] shrink-0" />
+       <div className="flex-1 min-w-0">
+        <p className="text-[13px] leading-relaxed text-card-foreground">{a.action}</p>
+        <div className="flex items-center gap-2 mt-1.5">
+         <span className="text-[10px] text-muted-foreground/70 bg-secondary px-2 py-0.5 rounded-full">{a.dept}</span>
+         <span className="text-[10px] text-muted-foreground/70">{a.time}</span>
+        </div>
+       </div>
+      </div>
+     ))}
+    </div>
+   </div>
+  </div>
+ );
+};
+
+// Simple event bus for the activity log drawer — single source of truth.
+// Both App and AppWithCommandBar subscribe to it. No duplicated local state.
+const drawerBus = {
+ _listeners: new Set<() => void>(),
+ persona: "nadia" as Persona,
+ open: false,
+ toggle() { this.open = !this.open; this._notify(); },
+ close() { this.open = false; this._notify(); },
+ setPersona(p: Persona) { this.persona = p; if (this.open) { this.open = false; } this._notify(); },
+ _notify() { this._listeners.forEach(fn => fn()); },
+ subscribe(fn: () => void) { this._listeners.add(fn); return () => { this._listeners.delete(fn); }; },
+};
+
+// Hook: re-renders the component whenever the drawer bus changes
+const useDrawerBus = () => {
+ const [, tick] = useState(0);
+ useEffect(() => drawerBus.subscribe(() => tick(n => n + 1)), []);
+ return drawerBus;
+};
+
 const PageHeader = ({ title, onToggleLog }: { title: string; onToggleLog?: () => void }) => (
  <div className="mb-14">
   {/* Top row: logo + date … log button */}
@@ -3505,14 +3097,14 @@ const PageHeader = ({ title, onToggleLog }: { title: string; onToggleLog?: () =>
      <Leaf className="w-5 h-5 text-foreground opacity-70" />
      <span className="text-[15px] font-semibold tracking-tight text-foreground">Urban Wonders</span>
     </div>
-    <span className="text-[10px] font-medium tracking-[0.2em] uppercase text-muted-foreground/50" style={{ fontFamily: mono }}>MAR 16, 2026</span>
+    <span className="text-[10px] font-medium tracking-[0.2em] uppercase text-muted-foreground/70" style={{ fontFamily: mono }}>MAR 16, 2026</span>
    </div>
    <button
-    onClick={onToggleLog}
-    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border/60 hover:border-border hover:bg-foreground/[0.03] transition-all text-muted-foreground/50 hover:text-muted-foreground/80"
+    onClick={onToggleLog || (() => drawerBus.toggle())}
+    className="flex items-center gap-2 min-h-[44px] min-w-[44px] px-4 py-2.5 rounded-lg border border-border hover:border-foreground/20 hover:bg-foreground/[0.05] transition-all text-foreground/70 hover:text-foreground"
    >
-    <Sparkles className="w-3.5 h-3.5" />
-    <span className="text-[12px] font-medium">Log</span>
+    <Sparkles className="w-4 h-4" />
+    <span className="text-[13px] font-medium">Log</span>
    </button>
   </div>
   {/* Title row */}
@@ -3628,7 +3220,7 @@ const DougHome = ({ onStartFlow }: { onStartFlow: () => void }) => {
     {!surveyDismissed && (
      <div className="flex-1 rounded-xl border border-border p-5">
       <div className="flex items-start justify-between mb-2">
-       <span className="text-[9px] font-medium tracking-[0.15em] uppercase text-muted-foreground/50" style={{ fontFamily: mono }}>Action needed</span>
+       <span className="text-[9px] font-medium tracking-[0.15em] uppercase text-muted-foreground/70" style={{ fontFamily: mono }}>Action needed</span>
        <OfficevibeIcon size={14} />
       </div>
       <div className="text-[13px] font-semibold text-foreground mb-1" style={{ fontFamily: sans }}>Quarterly pulse survey</div>
@@ -3648,7 +3240,7 @@ const DougHome = ({ onStartFlow }: { onStartFlow: () => void }) => {
     )}
     {/* Recognition gap */}
     <div className="flex-1 rounded-xl border border-border p-5">
-     <span className="text-[9px] font-medium tracking-[0.15em] uppercase text-muted-foreground/50 block mb-2" style={{ fontFamily: mono }}>Nudge</span>
+     <span className="text-[9px] font-medium tracking-[0.15em] uppercase text-muted-foreground/70 block mb-2" style={{ fontFamily: mono }}>Nudge</span>
      <div className="text-[13px] font-semibold text-foreground mb-1" style={{ fontFamily: sans }}>No recognition sent in 6 weeks</div>
      <div className="text-[11px] text-muted-foreground mb-3" style={{ fontFamily: sans }}>A quick shoutout goes a long way</div>
      <button style={{ all: "unset", cursor: "pointer", fontFamily: sans, fontSize: 11, fontWeight: 600, color: "#6366F1" }}>Send recognition →</button>
@@ -3664,13 +3256,13 @@ const DougHome = ({ onStartFlow }: { onStartFlow: () => void }) => {
      onClick={() => setCareerTrackerExpanded(e => !e)}
     >
      <div>
-      <span className="text-[9px] font-medium tracking-[0.15em] uppercase text-muted-foreground/40 block mb-1" style={{ fontFamily: mono }}>Commitments from your manager</span>
+      <span className="text-[9px] font-medium tracking-[0.15em] uppercase text-muted-foreground/65 block mb-1" style={{ fontFamily: mono }}>Commitments from your manager</span>
       <span className="text-[13px] font-medium text-foreground" style={{ fontFamily: sans }}>Career path discussion</span>
       <span className="text-[11px] text-muted-foreground/60 ml-2" style={{ fontFamily: sans }}>Dec 12 - no follow-up</span>
      </div>
      <svg
       width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-      className="text-muted-foreground/30"
+      className="text-muted-foreground/60"
       style={{ transform: careerTrackerExpanded ? "rotate(180deg)" : "rotate(0deg)", transition: "transform 0.2s ease" }}
      >
       <polyline points="6 9 12 15 18 9" />
@@ -3713,7 +3305,7 @@ const DougHome = ({ onStartFlow }: { onStartFlow: () => void }) => {
 
    {/* Recent feedback - invisible tile */}
    <div className="rounded-xl px-1 py-3">
-    <span className="text-[9px] font-medium tracking-[0.15em] uppercase text-muted-foreground/40 block mb-2" style={{ fontFamily: mono }}>Recent feedback</span>
+    <span className="text-[9px] font-medium tracking-[0.15em] uppercase text-muted-foreground/65 block mb-2" style={{ fontFamily: mono }}>Recent feedback</span>
     <div className="text-[12px] text-muted-foreground/60 leading-relaxed" style={{ fontFamily: sans }}>
      No feedback received in the last 2 weeks. Pulse results arrive Friday.
     </div>
@@ -3721,116 +3313,6 @@ const DougHome = ({ onStartFlow }: { onStartFlow: () => void }) => {
   </div>
  );
 };
-
-// Shared scenario toggle- used in both footers
-// ─── Shared prototype control bar styles ─────────────────────────────────
-// Unified dark bar: neutral dark bg, consistent text contrast, shared pill toggles
-const barBg = "#111113";
-const barBorder = "rgba(255,255,255,0.08)";
-const barTextActive = "rgba(255,255,255,0.95)";
-const barTextInactive = "rgba(255,255,255,0.5)";
-const barTextMuted = "rgba(255,255,255,0.35)";
-const barPillBg = "rgba(255,255,255,0.06)";
-const barPillActiveBg = "rgba(255,255,255,0.14)";
-const barBtnRadius = 7;
-
-const BarPillGroup = ({ items, activeKey, onSelect }: { items: { key: string; label: string }[]; activeKey: string; onSelect: (key: string) => void }) => (
- <div style={{ display: "flex", gap: 2, background: barPillBg, padding: "3px 3px", borderRadius: barBtnRadius }} role="tablist">
-  {items.map(({ key, label }) => (
-   <button
-    key={key}
-    role="tab"
-    aria-selected={activeKey === key}
-    onClick={() => onSelect(key)}
-    style={{
-     all: "unset", cursor: "pointer", fontFamily: sans, fontSize: 11, fontWeight: 500,
-     padding: "4px 12px", borderRadius: barBtnRadius - 2,
-     background: activeKey === key ? barPillActiveBg : "transparent",
-     color: activeKey === key ? barTextActive : barTextInactive,
-     transition: "all 0.15s ease",
-    }}
-   >
-    {label}
-   </button>
-  ))}
- </div>
-);
-
-// @ts-ignore - kept for potential future use
-const _BarSeparator = () => <div style={{ width: 1, height: 20, background: "rgba(255,255,255,0.1)", margin: "0 4px" }} />;
-
-const StickyFooter = ({
- persona, onPersonaChange,
- step, maxStep,
- onBack, onNext,
-}: {
- persona: Persona;
- onPersonaChange: (p: Persona) => void;
- step: number; maxStep: number;
- onBack: () => void; onNext: () => void;
-}) => (
- <div style={{
-  position: "fixed", bottom: 0, left: 0, right: 0,
-  background: barBg, borderTop: `1px solid ${barBorder}`,
-  padding: "8px 24px",
-  display: "flex", alignItems: "center", justifyContent: "space-between",
-  zIndex: 200, gap: 12,
- }}>
-  {/* Left: persona label + switcher */}
-  <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-   <span style={{ fontFamily: mono, fontSize: 9, fontWeight: 500, color: barTextMuted, letterSpacing: "0.12em", textTransform: "uppercase" }}>Persona</span>
-   <BarPillGroup
-    items={[
-     { key: "nadia", label: "HR Admin (Nadia)" },
-     { key: "connie", label: "Manager (Connie)" },
-     { key: "doug", label: "Employee (Doug)" },
-    ]}
-    activeKey={persona}
-    onSelect={(k) => onPersonaChange(k as Persona)}
-   />
-  </div>
-
-  {/* Center: step label */}
-  <div style={{ fontFamily: mono, fontSize: 10, fontWeight: 500, color: barTextMuted, letterSpacing: "0.12em" }}>
-   STEP {step} OF {maxStep}
-  </div>
-
-  {/* Right: nav arrows */}
-  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-   <button
-    onClick={onBack}
-    disabled={step <= 1}
-    aria-label="Previous step"
-    style={{
-     all: "unset", cursor: step <= 1 ? "default" : "pointer",
-     width: 32, height: 32, borderRadius: barBtnRadius,
-     border: `1px solid ${step <= 1 ? "rgba(255,255,255,0.06)" : "rgba(255,255,255,0.15)"}`,
-     display: "flex", alignItems: "center", justifyContent: "center",
-     color: step <= 1 ? "rgba(255,255,255,0.15)" : barTextInactive,
-     fontSize: 15, transition: "all 0.15s ease",
-    }}
-   >
-    ←
-   </button>
-   <button
-    onClick={onNext}
-    disabled={step >= maxStep}
-    aria-label="Next step"
-    style={{
-     all: "unset", cursor: step >= maxStep ? "default" : "pointer",
-     width: 32, height: 32, borderRadius: barBtnRadius,
-     border: `1px solid ${step >= maxStep ? "rgba(255,255,255,0.06)" : "rgba(255,255,255,0.2)"}`,
-     background: step >= maxStep ? "transparent" : barPillActiveBg,
-     display: "flex", alignItems: "center", justifyContent: "center",
-     color: step >= maxStep ? "rgba(255,255,255,0.15)" : barTextActive,
-     fontSize: 15, transition: "all 0.15s ease",
-    }}
-   >
-    →
-   </button>
-  </div>
- </div>
-);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Root App
@@ -3858,14 +3340,31 @@ function getUrl(persona: Persona, step: number): string {
  return "next.workleap.com";
 }
 
-// Max steps per persona
-const personaMaxSteps: Record<Persona, number> = {
- nadia: 1,   // Nadia: just her homepage (OrgHealth), navigation only
- connie: 3,  // Connie: My Teams + prep → Shared agenda → post-meeting feedback
- doug: 5,    // Doug: Home → Prep → Shared agenda → Follow-up → Home with tracker
-};
+function AppWithCommandBar() {
+ const bus = useDrawerBus();
+ return (
+  <>
+   <FloatingCommandBar />
+   <App />
+   {/* Activity Log drawer — stable DOM position outside App's conditional returns */}
+   <div
+    className="fixed top-0 right-0 h-screen z-30"
+    style={{
+     width: 380,
+     transform: bus.open ? "translateX(0)" : "translateX(380px)",
+     transition: "transform 0.3s cubic-bezier(0.32, 0.72, 0, 1)",
+     boxShadow: bus.open ? "-8px 0 30px rgba(0,0,0,0.08)" : "none",
+    }}
+   >
+    <ActivityLogDrawer persona={bus.persona} onClose={() => bus.close()} />
+   </div>
+  </>
+ );
+}
 
-export default function App() {
+export default AppWithCommandBar;
+
+function App() {
  const params = new URLSearchParams(window.location.search);
  const initialStep = Math.min(Math.max(parseInt(params.get("step") ?? "1"), 1), 5);
  const initialPersona: Persona = params.get("persona") === "doug" ? "doug" : params.get("persona") === "connie" ? "connie" : "nadia";
@@ -3881,7 +3380,6 @@ export default function App() {
  // eslint-disable-next-line react-hooks/exhaustive-deps
  token = getToken();
 
- const maxStep = personaMaxSteps[persona];
 
  const switchPersona = (p: Persona) => {
   setPersona(p);
@@ -3890,10 +3388,9 @@ export default function App() {
   setToastDismissed(false);
   setAutoExpandDoug(false);
   setFeedbackPhase("none");
+  drawerBus.setPersona(p); // close drawer and update persona
  };
 
- const advance = () => setStep(s => Math.min(s + 1, maxStep));
- const back = () => setStep(s => Math.max(s - 1, 1));
 
  // Connie flow state
  const [toastDismissed, setToastDismissed] = useState(false);
@@ -3916,38 +3413,36 @@ export default function App() {
   }
  };
 
- // Shared footer props
- const footerProps = {
-  persona,
-  onPersonaChange: switchPersona,
-  step,
-  maxStep,
-  onBack: back,
-  onNext: advance,
- };
+ // Keep bus persona in sync with App's persona
+ drawerBus.persona = persona;
+
+ // Helper: wraps children in WLNextLayout
+ const Layout = ({ nav, children }: { nav?: string; children: React.ReactNode }) => (
+  <WLNextLayout persona={persona} activeNav={nav || activeNav} onNavigate={handleNavigate} onPersonaChange={switchPersona}>
+   {children}
+  </WLNextLayout>
+ );
 
  // ── NADIA (HR Admin) ─────────────────────────────────────────────────────
  if (persona === "nadia") {
   // Nadia's homepage IS the OrgHealth view. Other nav items go to skeleton.
   if (activeNav === "home") {
    return (
-    <div>
-     <OrgHealth onNavigate={(target: string) => setActiveNav(target)} />
-     <StickyFooter {...footerProps} />
-    </div>
+    <Layout>
+     <OrgHealth onNavigate={(target: string) => setActiveNav(target)} onToggleLog={() => drawerBus.toggle()} />
+    </Layout>
    );
   }
 
   // Any other nav destination for Nadia
   return (
    <div style={{ fontFamily: sans }}>
-    <WLNextLayout persona={persona} activeNav={activeNav} onNavigate={handleNavigate}>
+    <Layout>
      <SkeletonPage
       title={activeNav === "people" ? "People" : activeNav === "planning" ? "Org & Planning" : "Settings"}
       subtitle={activeNav === "people" ? "Directory, profiles, and Pingboard content" : activeNav === "planning" ? "Org charts, headcount planning, and role mapping" : undefined}
      />
-    </WLNextLayout>
-    <StickyFooter {...footerProps} />
+    </Layout>
    </div>
   );
  }
@@ -3958,10 +3453,9 @@ export default function App() {
   if (activeNav === "home") {
    return (
     <div style={{ fontFamily: sans }}>
-     <WLNextLayout persona={persona} activeNav="home" onNavigate={handleNavigate}>
+     <Layout nav="home">
       <ConnieHome />
-     </WLNextLayout>
-     <StickyFooter {...footerProps} />
+     </Layout>
     </div>
    );
   }
@@ -3970,10 +3464,9 @@ export default function App() {
   if (activeNav === "people") {
    return (
     <div style={{ fontFamily: sans }}>
-     <WLNextLayout persona={persona} activeNav="people" onNavigate={handleNavigate}>
+     <Layout nav="people">
       <SkeletonPage title="People" subtitle="Directory, profiles, and org chart" />
-     </WLNextLayout>
-     <StickyFooter {...footerProps} />
+     </Layout>
     </div>
    );
   }
@@ -3983,13 +3476,9 @@ export default function App() {
   if (step === 1) {
    return (
     <div style={{ fontFamily: sans }}>
-     <WLNextLayout
-      persona={persona}
-      activeNav="my-teams"
-      onNavigate={handleNavigate}
-     >
+     <Layout nav="my-teams">
       <TeamHealthDashboard drawerOpen={false} onMemberClick={() => {}} autoExpandDoug={autoExpandDoug} onReady={() => setStep(2)} />
-     </WLNextLayout>
+     </Layout>
 
      {!toastDismissed && (
       <SlackToast
@@ -4001,19 +3490,19 @@ export default function App() {
       />
      )}
 
-     <StickyFooter {...footerProps} />
     </div>
    );
   }
 
-  // Step 2: Shared collaborative agenda
+  // Step 2: Doug's profile with 1:1 agenda tab
   if (step === 2) {
    return (
     <div style={{ fontFamily: sans }}>
-     <WLNextLayout persona={persona} activeNav="my-teams" onNavigate={handleNavigate}>
-      <SharedAgenda viewer="connie" onWrapUp={() => setStep(3)} />
-     </WLNextLayout>
-     <StickyFooter {...footerProps} />
+     <Layout nav="my-teams">
+      <PersonProfile personKey="doug" viewer="connie" onBack={() => setStep(1)}>
+       <SharedAgenda viewer="connie" onWrapUp={() => setStep(3)} />
+      </PersonProfile>
+     </Layout>
     </div>
    );
   }
@@ -4022,7 +3511,7 @@ export default function App() {
   if (step === 3) {
    return (
     <div style={{ fontFamily: sans }}>
-     <WLNextLayout persona={persona} activeNav="my-teams" onNavigate={handleNavigate}>
+     <Layout nav="my-teams">
       <TeamHealthDashboard
        drawerOpen={false}
        onMemberClick={() => {}}
@@ -4030,7 +3519,7 @@ export default function App() {
        postMeetingMode={true}
        feedbackPhase={feedbackPhase}
       />
-     </WLNextLayout>
+     </Layout>
 
      {feedbackPhase !== "both-feedback" && (
       <SlackFeedbackToast
@@ -4038,7 +3527,6 @@ export default function App() {
       />
      )}
 
-     <StickyFooter {...footerProps} />
     </div>
    );
   }
@@ -4050,20 +3538,18 @@ export default function App() {
   if (activeNav === "my-profile") {
    return (
     <div style={{ fontFamily: sans }}>
-     <WLNextLayout persona={persona} activeNav="my-profile" onNavigate={handleNavigate}>
+     <Layout nav="my-profile">
       <SkeletonPage title="My Profile" subtitle="Your info, skills, and career goals" />
-     </WLNextLayout>
-     <StickyFooter {...footerProps} />
+     </Layout>
     </div>
    );
   }
   if (activeNav === "people") {
    return (
     <div style={{ fontFamily: sans }}>
-     <WLNextLayout persona={persona} activeNav="people" onNavigate={handleNavigate}>
+     <Layout nav="people">
       <SkeletonPage title="People" subtitle="Directory, profiles, and org chart" />
-     </WLNextLayout>
-     <StickyFooter {...footerProps} />
+     </Layout>
     </div>
    );
   }
@@ -4072,10 +3558,9 @@ export default function App() {
   if (step === 1) {
    return (
     <div style={{ fontFamily: sans }}>
-     <WLNextLayout persona={persona} activeNav="home" onNavigate={handleNavigate}>
+     <Layout nav="home">
       <DougHome onStartFlow={() => setStep(2)} />
-     </WLNextLayout>
-     <StickyFooter {...footerProps} />
+     </Layout>
     </div>
    );
   }
@@ -4084,22 +3569,22 @@ export default function App() {
   if (step === 2) {
    return (
     <div style={{ fontFamily: sans }}>
-     <WLNextLayout persona={persona} activeNav="home" onNavigate={handleNavigate}>
+     <Layout nav="home">
       <DStep2Surface onAdvance={() => setStep(3)} />
-     </WLNextLayout>
-     <StickyFooter {...footerProps} />
+     </Layout>
     </div>
    );
   }
 
-  // Step 3: Shared collaborative agenda
+  // Step 3: Connie's profile with 1:1 agenda tab
   if (step === 3) {
    return (
     <div style={{ fontFamily: sans }}>
-     <WLNextLayout persona={persona} activeNav="home" onNavigate={handleNavigate}>
-      <SharedAgenda viewer="doug" onWrapUp={() => setStep(4)} />
-     </WLNextLayout>
-     <StickyFooter {...footerProps} />
+     <Layout nav="home">
+      <PersonProfile personKey="connie" viewer="doug" onBack={() => setStep(2)}>
+       <SharedAgenda viewer="doug" onWrapUp={() => setStep(4)} />
+      </PersonProfile>
+     </Layout>
     </div>
    );
   }
@@ -4118,7 +3603,6 @@ export default function App() {
      <BrowserChrome url={getUrl(persona, step)}>
       <DStep3FollowUp />
      </BrowserChrome>
-     <StickyFooter {...footerProps} />
     </div>
    );
   }
@@ -4127,10 +3611,9 @@ export default function App() {
   if (step === 5) {
    return (
     <div style={{ fontFamily: sans }}>
-     <WLNextLayout persona={persona} activeNav="home" onNavigate={handleNavigate}>
+     <Layout nav="home">
       <DougHome onStartFlow={() => {}} />
-     </WLNextLayout>
-     <StickyFooter {...footerProps} />
+     </Layout>
     </div>
    );
   }
@@ -4140,7 +3623,6 @@ export default function App() {
  return (
   <div style={{ fontFamily: sans, padding: 40, textAlign: "center" }}>
    <p>Select a persona to begin.</p>
-   <StickyFooter {...footerProps} />
   </div>
  );
 }
