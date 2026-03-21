@@ -52,7 +52,7 @@ const tomSignals: Signal[] = [
     title: "Lena Okafor",
     summary: "Lena had an unusually quiet week.",
     whyItMatters:
-      "Lena's Slack activity dropped 45% and she skipped the optional design critique for the first time. With only 6 months of baseline, it's hard to tell if this is meaningful — but it's worth a gentle check-in.",
+      "Lena's Slack activity dropped noticeably this week and she skipped the design critique for the first time since joining. She's only 6 months in, so her patterns are still forming — but it's enough of a shift to be worth a gentle check-in.",
     signalTags: ["Slack quiet", "Skipped optional meeting"],
     details: [
       "Slack messages down 45% from her 4-week average",
@@ -62,6 +62,7 @@ const tomSignals: Signal[] = [
     sources: ["Slack", "Calendar"],
     severity: "watch",
     scope: "individual",
+    insightType: "person",
     cardState: "active",
     workprintNote:
       "With only 6 months of baseline, Lena's patterns are still forming. But skipping a meeting she always attends is a notable shift.",
@@ -189,7 +190,7 @@ const dianaSignals: Signal[] = [
     title: "Carlos Gutierrez — Infrastructure",
     summary: "Infrastructure is showing a concerning attrition pattern.",
     whyItMatters:
-      "Three departures in 6 months from a 5-person team is a serious signal. Carlos's remaining team is stretched thin and morale is at risk. If this continues, you could lose institutional knowledge that takes years to rebuild.",
+      "Carlos's Infrastructure team has lost its third engineer in 6 months — they're down to 4 from 7. His 1:1 notes are increasingly mentioning burnout, and the on-call rotation is getting unsustainable. If this keeps up, you risk losing institutional knowledge that took years to build.",
     signalTags: ["Attrition risk", "Team health", "3 departures in 6mo"],
     details: [
       "Third engineer departing Infrastructure in 6 months — resignation submitted Friday",
@@ -200,6 +201,7 @@ const dianaSignals: Signal[] = [
     sources: ["1:1 Notes", "Pulse", "Calendar"],
     severity: "act",
     scope: "individual",
+    insightType: "person",
     cardState: "active",
     workprintNote:
       "Carlos is deeply trusted and 4 years tenured, but even strong managers hit a wall when attrition compounds. The risk isn't just the team — it's losing Carlos himself if this doesn't get addressed.",
@@ -215,7 +217,7 @@ const dianaSignals: Signal[] = [
     title: "James Whitfield — Platform",
     summary: "James may be avoiding a necessary performance conversation.",
     whyItMatters:
-      "One of James's engineers has missed deliverables for 3 consecutive sprints, but James hasn't initiated a formal performance discussion. His 1:1 notes mention the issue but his action items stay at 'will address next week.' As his manager, this is a coaching moment — helping him get comfortable with hard conversations.",
+      "One of James's engineers has missed deliverables three sprints in a row. James keeps noting it in his 1:1s but hasn't had the conversation yet — his action items stay at 'will address next week.' This is a coaching moment for him as a manager.",
     signalTags: ["Performance gap", "Manager coaching", "Delayed action"],
     details: [
       "Engineer on James's team has missed sprint commitments 3 consecutive sprints",
@@ -226,6 +228,7 @@ const dianaSignals: Signal[] = [
     sources: ["1:1 Notes", "Goals", "Linear"],
     severity: "watch",
     scope: "individual",
+    insightType: "person",
     cardState: "active",
     workprintNote:
       "James is technically strong but has historically avoided confrontation. This is a growth edge for him as a manager. Your role is to coach him through it, not do it for him.",
@@ -240,7 +243,7 @@ const dianaSignals: Signal[] = [
     title: "Platform & Data Teams",
     summary: "A cross-team dependency conflict is escalating between Platform and Data.",
     whyItMatters:
-      "Aisha and James have competing proposals for API ownership that affect both teams' roadmaps. What started as a technical disagreement is becoming interpersonal — Slack exchanges have gotten terse. As their shared manager, you're the natural escalation point before this blocks delivery.",
+      "Aisha and James both submitted competing API ownership proposals, and what started as a technical disagreement is getting personal — their Slack exchanges have gotten terse. Neither team can move on Q2 roadmap items until this is resolved, and as their shared manager, you're the natural escalation point.",
     signalTags: ["Cross-team conflict", "API ownership", "Escalation risk"],
     details: [
       "Platform and Data teams both submitted competing API design proposals last week",
@@ -251,6 +254,7 @@ const dianaSignals: Signal[] = [
     sources: ["Slack", "Linear", "Goals"],
     severity: "watch",
     scope: "team",
+    insightType: "person",
     cardState: "active",
     workprintNote:
       "This is a natural growing pain as the org scales. The important thing is resolving it quickly and cleanly — letting it fester will erode trust between the teams and set a bad precedent.",
@@ -265,7 +269,7 @@ const dianaSignals: Signal[] = [
     title: "Engineering Organization",
     summary: "Engagement scores dropped across all four engineering teams.",
     whyItMatters:
-      "A simultaneous drop across all teams suggests an org-level cause, not individual manager issues. This coincides with the recent reorg announcement and uncertainty about Q2 priorities. Your teams may be reacting to ambiguity from above.",
+      "All four of your engineering teams showed drops in 'confidence in direction' this cycle — the first time they've all declined together in 18 months. That pattern points to something org-level, likely tied to the recent reorg and Q2 uncertainty, rather than anything one manager is doing wrong.",
     signalTags: ["Pulse survey", "Org-wide decline", "Engagement drop"],
     details: [
       "All four teams showed 5-10 point drops in 'confidence in direction' this cycle",
@@ -276,6 +280,7 @@ const dianaSignals: Signal[] = [
     sources: ["Pulse"],
     severity: "watch",
     scope: "team",
+    insightType: "person",
     cardState: "active",
     workprintNote:
       "As a manager of managers, org-wide engagement drops are your signal — individual managers may not see the pattern across teams. This needs a unified response, not four separate ones.",
@@ -287,9 +292,9 @@ const dianaSignals: Signal[] = [
   {
     id: "mei-lin-release-update",
     title: "Mei-Lin Chang — Mobile",
-    summary: "Mobile release branch cut is on track — no action needed.",
+    summary: "I confirmed Mei-Lin's mobile release branch cut is on track.",
     whyItMatters:
-      "Mei-Lin's team is executing the release cut smoothly. All blockers resolved, QA sign-off received. This is a good signal about her team's operational maturity.",
+      "Everything went smoothly — blockers resolved, QA signed off, and Mei-Lin shared the update proactively. Nothing for you to do here, just a good signal about her team's operational maturity.",
     signalTags: ["Release on track", "No action needed"],
     details: [
       "Release branch cut completed Thursday as planned",
@@ -299,6 +304,7 @@ const dianaSignals: Signal[] = [
     sources: ["GitHub", "Slack"],
     severity: "watch",
     scope: "individual",
+    insightType: "agent-action",
     cardState: "done_by_ai",
     workprintNote:
       "Mei-Lin consistently runs smooth releases. Worth acknowledging in your next 1:1.",
@@ -309,9 +315,9 @@ const dianaSignals: Signal[] = [
   {
     id: "diana-skip-levels",
     title: "Engineering Organization",
-    summary: "Skip-level 1:1 reminders sent for this month.",
+    summary: "I sent your skip-level 1:1 reminders for this month.",
     whyItMatters:
-      "You have 4 skip-levels scheduled this week across the org. Agendas have been pre-populated based on each person's recent context.",
+      "You have 4 skip-levels this week across Platform, Mobile, Infra, and Data. I pre-populated the agendas with each person's recent context so you're ready to go.",
     signalTags: ["Skip-levels", "Reminders sent"],
     details: [
       "4 skip-level 1:1s scheduled across Platform, Mobile, Infra, and Data",
@@ -320,6 +326,7 @@ const dianaSignals: Signal[] = [
     sources: ["Calendar"],
     severity: "watch",
     scope: "team",
+    insightType: "agent-action",
     cardState: "done_by_ai",
     workprintNote:
       "Regular skip-levels are especially important during periods of org-wide engagement drops.",
@@ -595,7 +602,7 @@ const rajSignals: Signal[] = [
     title: "Marcus Johnson",
     summary: "Marcus may be disengaging — output has dropped significantly.",
     whyItMatters:
-      "Marcus was a high performer for his first year but his activity has declined steadily over 6 weeks. Response times to customers have doubled, and he's missed two internal deadlines. This pattern often precedes a resignation announcement.",
+      "Marcus was one of your strongest performers for his first year, but over the last 6 weeks things have shifted. His customer response times have doubled, he's missed internal deadlines for the first time, and he stopped attending the knowledge-sharing sessions he used to organize. That combination usually means something's going on.",
     signalTags: ["Performance decline", "Disengagement risk", "Response time up"],
     details: [
       "Customer response time averaged 4.2 hours last week vs. his baseline of 1.8 hours",
@@ -606,6 +613,7 @@ const rajSignals: Signal[] = [
     sources: ["Slack", "Goals", "Calendar"],
     severity: "act",
     scope: "individual",
+    insightType: "person",
     cardState: "active",
     workprintNote:
       "Marcus organized the team knowledge-sharing sessions himself — stopping attendance is a strong disengagement signal. Worth understanding what changed.",
@@ -621,7 +629,7 @@ const rajSignals: Signal[] = [
     title: "Kate Morrison",
     summary: "Two of Kate's key healthcare accounts are at churn risk.",
     whyItMatters:
-      "HealthFirst ($180K ARR) and MedCore ($120K ARR) both have renewals in 45 days. Both have logged support escalations this month and their usage metrics have declined. Losing both would be a $300K hit to Q2 retention targets.",
+      "Two of Kate's healthcare accounts — HealthFirst and MedCore — both renew in 45 days, and both are showing warning signs. Usage is down, support escalations are up, and together they represent $300K in ARR. Kate flagged them but hasn't put a save plan together yet.",
     signalTags: ["Churn risk", "$300K ARR at risk", "Renewal in 45 days"],
     details: [
       "HealthFirst usage dropped 30% month-over-month — their admin hasn't logged in for 2 weeks",
@@ -632,6 +640,7 @@ const rajSignals: Signal[] = [
     sources: ["Goals", "Slack", "1:1 Notes"],
     severity: "act",
     scope: "individual",
+    insightType: "person",
     cardState: "active",
     workprintNote:
       "Kate is your healthcare domain expert — if she's flagging concern, take it seriously. She rarely escalates unless the risk is real.",
@@ -647,7 +656,7 @@ const rajSignals: Signal[] = [
     title: "Emma Walsh",
     summary: "Emma's enterprise account Meridian Corp has escalated to executive review.",
     whyItMatters:
-      "Meridian Corp ($450K ARR) has requested an executive business review due to implementation delays. Emma is handling it but this is high enough stakes that you should be in the loop and potentially join the call.",
+      "Meridian Corp is a $450K account, and their VP of Operations has asked for an executive business review after our implementation timeline slipped. Emma's managing it well, but at this level of account, your presence on the call signals that the org takes it seriously.",
     signalTags: ["Account escalation", "Enterprise risk", "$450K ARR"],
     details: [
       "Meridian Corp's VP of Operations requested an executive business review",
@@ -658,6 +667,7 @@ const rajSignals: Signal[] = [
     sources: ["Calendar", "Slack"],
     severity: "act",
     scope: "individual",
+    insightType: "person",
     cardState: "active",
     workprintNote:
       "Emma is your best enterprise CSM, but $450K accounts warrant your direct involvement when they escalate. Your presence on the call signals organizational commitment.",
@@ -672,7 +682,7 @@ const rajSignals: Signal[] = [
     title: "Derek Huang",
     summary: "Derek is overloaded after absorbing accounts from a departed colleague.",
     whyItMatters:
-      "Derek went from 12 to 15 accounts when Lisa left, and his response metrics are starting to slip. He hasn't complained, but his after-hours Slack activity has increased 40% — he's absorbing the load by working more, which isn't sustainable.",
+      "When Lisa left, Derek quietly absorbed her accounts — going from 12 to 15. His response times are starting to slip, and his after-hours Slack activity is up 40%. He's not complaining, but he's clearly compensating by working more hours, which isn't sustainable.",
     signalTags: ["Capacity risk", "After-hours work up 40%", "Account overload"],
     details: [
       "Account load increased from 12 to 15 after Lisa's departure",
@@ -683,6 +693,7 @@ const rajSignals: Signal[] = [
     sources: ["Slack", "Calendar", "Goals"],
     severity: "watch",
     scope: "individual",
+    insightType: "person",
     cardState: "active",
     workprintNote:
       "Derek is absorbing the overload silently. Managers who don't ask for help until they're burned out are harder to recover. Proactive rebalancing now prevents a bigger problem later.",
@@ -696,7 +707,7 @@ const rajSignals: Signal[] = [
     title: "Olivia Taylor",
     summary: "Olivia's promotion conversation is overdue.",
     whyItMatters:
-      "Olivia has been your most tenured and highest-performing CSM for 5 years. She's been hinting at wanting a Senior CSM Lead title for 3 months. At this point, delay feels like avoidance — and she's exactly the kind of person a competitor would poach.",
+      "Olivia's been your top CSM for 5 years and she's brought up career growth in three consecutive 1:1s. She's already doing lead-level work — mentoring 4 newer CSMs informally. A competitor reached out to her recently, and at this point, not having the conversation starts to feel like avoidance.",
     signalTags: ["Career conversation", "Retention risk", "5 years tenured"],
     details: [
       "Olivia mentioned career growth in her last 3 consecutive 1:1s",
@@ -707,6 +718,7 @@ const rajSignals: Signal[] = [
     sources: ["1:1 Notes", "Slack"],
     severity: "watch",
     scope: "individual",
+    insightType: "person",
     cardState: "active",
     workprintNote:
       "Olivia is a flight risk not because she's unhappy, but because she's outgrown her role. The cost of losing her — institutional knowledge, informal leadership, mentorship — far exceeds the cost of a promotion.",
@@ -721,7 +733,7 @@ const rajSignals: Signal[] = [
     title: "Tyler Brooks",
     summary: "Tyler's first solo QBR is next week — he may need support.",
     whyItMatters:
-      "Tyler is 3 months in and his first solo quarterly business review is with a mid-market account. First QBRs are high-stakes learning moments. A little preparation support now builds his confidence and protects the customer relationship.",
+      "Tyler's 3 months in and has his first solo QBR coming up next Tuesday with CloudTech Solutions. He's drafted a deck but hasn't shared it yet. The account is healthy, so the stakes are low — this is more of a coaching opportunity than a risk.",
     signalTags: ["First QBR", "Ramp support", "Coaching opportunity"],
     details: [
       "QBR with CloudTech Solutions scheduled for next Tuesday",
@@ -732,6 +744,7 @@ const rajSignals: Signal[] = [
     sources: ["Calendar", "Slack"],
     severity: "watch",
     scope: "individual",
+    insightType: "person",
     cardState: "active",
     workprintNote:
       "Tyler's first QBR is a coaching opportunity. The account is healthy, so the risk is low — focus on building his skills and confidence rather than perfecting the deck.",
@@ -746,7 +759,7 @@ const rajSignals: Signal[] = [
     title: "Customer Success Team",
     summary: "Team satisfaction is high overall, but 'manager availability' scored low.",
     whyItMatters:
-      "With 15 direct reports, your time is naturally constrained. The team scores you well on trust and clarity, but 'availability of my manager' dropped to 58 — the lowest dimension. This is a structural challenge worth addressing, not a personal failing.",
+      "Your team's overall satisfaction is solid at 76, and they rate you high on trust. But 'manager availability' came in at 58 — well below the benchmark. With 15 direct reports, that's more of a structural challenge than anything personal.",
     signalTags: ["Pulse survey", "Manager availability 58", "Team of 15"],
     details: [
       "Overall team satisfaction: 76 (healthy)",
@@ -758,6 +771,7 @@ const rajSignals: Signal[] = [
     sources: ["Pulse"],
     severity: "watch",
     scope: "team",
+    insightType: "person",
     cardState: "active",
     workprintNote:
       "The gap between trust (85) and availability (58) is notable — your team values your input but can't get enough of it. This is a span-of-control issue, not a quality issue.",
@@ -769,9 +783,9 @@ const rajSignals: Signal[] = [
   {
     id: "sophia-renewals",
     title: "Sophia Martinez",
-    summary: "Recognition drafted for Sophia's perfect renewal quarter.",
+    summary: "I drafted a recognition message for Sophia's perfect renewal quarter.",
     whyItMatters:
-      "Sophia renewed all 8 accounts in her portfolio this quarter with zero churn and a 12% average expansion. That's exceptional for a CSM at the 1-year mark. Recognizing this publicly reinforces the standard for the team.",
+      "Sophia had a perfect quarter — all 8 accounts renewed with 12% average expansion. For someone at the 1-year mark, that's exceptional. Public recognition here reinforces the standard for the whole team.",
     signalTags: ["100% renewal", "12% expansion", "Recognition ready"],
     details: [
       "8/8 accounts renewed — 100% retention rate",
@@ -781,6 +795,7 @@ const rajSignals: Signal[] = [
     sources: ["Goals", "Recognition"],
     severity: "watch",
     scope: "individual",
+    insightType: "agent-action",
     cardState: "needs_review",
     workprintNote:
       "Public recognition for Sophia sets a positive example and signals to the team what great looks like.",
@@ -793,9 +808,9 @@ const rajSignals: Signal[] = [
   {
     id: "raj-weekly-digest",
     title: "Customer Success Team",
-    summary: "Weekly team digest sent — 3 renewals pending, 2 escalations active.",
+    summary: "I sent the weekly team digest — 3 renewals pending, 2 escalations active.",
     whyItMatters:
-      "Automated summary of team-wide account health and upcoming milestones.",
+      "I posted the weekly summary to #cs-team covering this week's priorities. There are 3 renewals coming up and 2 active escalations you're already tracking.",
     signalTags: ["Weekly digest", "Auto-sent"],
     details: [
       "Team digest sent to #cs-team channel summarizing this week's priorities",
@@ -804,6 +819,7 @@ const rajSignals: Signal[] = [
     sources: ["Slack", "Goals"],
     severity: "watch",
     scope: "team",
+    insightType: "agent-action",
     cardState: "done_by_ai",
     workprintNote: "Automated digest helps the large team stay aligned without additional meetings.",
     suggestedAction: "Nothing to do — already handled",
@@ -813,9 +829,9 @@ const rajSignals: Signal[] = [
   {
     id: "raj-11-batch",
     title: "Customer Success Team",
-    summary: "1:1 agendas prepared for this week's 8 scheduled check-ins.",
+    summary: "I prepared talking points for your 8 check-ins this week.",
     whyItMatters:
-      "With 15 reports, you cycle through 1:1s on a bi-weekly cadence. This week's batch includes Marcus (disengagement check), Kate (churn risk), Tyler (QBR prep), and 5 others.",
+      "You've got 8 check-ins this week on your bi-weekly rotation. I flagged Marcus, Kate, and Tyler as the priority conversations based on what's going on with each of them right now.",
     signalTags: ["1:1 prep", "8 agendas ready"],
     details: [
       "8 1:1 agendas pre-populated based on each person's recent context and signals",
@@ -824,6 +840,7 @@ const rajSignals: Signal[] = [
     sources: ["Calendar"],
     severity: "watch",
     scope: "team",
+    insightType: "agent-action",
     cardState: "done_by_ai",
     workprintNote: "Bi-weekly 1:1 cadence with priority flagging helps manage a large team effectively.",
     suggestedAction: "Nothing to do — already handled",

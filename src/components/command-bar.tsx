@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useEffect, useCallback } from "react";
-import { Brain, ArrowUp, Sparkles, X, Paperclip } from "lucide-react";
+import { ArrowUp, Sparkles, X, Paperclip } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCommandBar } from "@/components/command-bar-context";
 import { useUser } from "@/components/user-context";
@@ -239,17 +239,12 @@ export function CommandBar() {
                       msg.role === "user" && "justify-end"
                     )}
                   >
-                    {msg.role === "assistant" && (
-                      <div className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-signal-purple/10 dark:bg-signal-purple/15">
-                        <Brain className="h-4 w-4 text-signal-purple" />
-                      </div>
-                    )}
                     <div
                       className={cn(
-                        "max-w-[80%] text-[15px] leading-[1.65]",
+                        "max-w-[80%] text-[16px] leading-[1.65]",
                         msg.role === "assistant"
-                          ? "rounded-2xl rounded-tl-md bg-secondary/70 dark:bg-white/[0.06] px-4 py-3 text-foreground/85 dark:text-foreground/90"
-                          : "rounded-2xl rounded-tr-md bg-signal-purple px-4 py-3 text-white"
+                          ? "pl-4 text-foreground/85 dark:text-foreground/90"
+                          : "rounded-2xl rounded-tr-md bg-secondary/70 dark:bg-white/[0.06] px-4 py-3 text-foreground/85 dark:text-foreground/90"
                       )}
                     >
                       {msg.content}
@@ -257,15 +252,10 @@ export function CommandBar() {
                   </div>
                 ))}
                 {isTyping && (
-                  <div className="flex items-start gap-3">
-                    <div className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-signal-purple/10 dark:bg-signal-purple/15">
-                      <Brain className="h-4 w-4 animate-pulse text-signal-purple" />
-                    </div>
-                    <div className="flex items-center gap-1.5 rounded-2xl rounded-tl-md bg-secondary/70 dark:bg-white/[0.06] px-4 py-4">
-                      <span className="h-2 w-2 animate-bounce rounded-full bg-foreground/25 [animation-delay:0ms]" />
-                      <span className="h-2 w-2 animate-bounce rounded-full bg-foreground/25 [animation-delay:150ms]" />
-                      <span className="h-2 w-2 animate-bounce rounded-full bg-foreground/25 [animation-delay:300ms]" />
-                    </div>
+                  <div className="flex items-center gap-1.5 py-1">
+                    <span className="h-2 w-2 animate-bounce rounded-full bg-foreground/25 [animation-delay:0ms]" />
+                    <span className="h-2 w-2 animate-bounce rounded-full bg-foreground/25 [animation-delay:150ms]" />
+                    <span className="h-2 w-2 animate-bounce rounded-full bg-foreground/25 [animation-delay:300ms]" />
                   </div>
                 )}
                 <div ref={messagesEndRef} />

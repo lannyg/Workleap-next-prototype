@@ -6,10 +6,9 @@ import { cn } from "@/lib/utils";
 import { useUser } from "@/components/user-context";
 import { getTldrForUser, MONTHS_12 } from "@/data/tldr";
 import type { TldrData, TldrSparkline, TldrChartLine } from "@/data/tldr";
-import { SparkLineChart } from "@tremor/react";
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer,
+  ResponsiveContainer, Area, AreaChart,
 } from "recharts";
 
 // ─── Share icon SVG ──────────────────────────────────────────────────────────
@@ -41,7 +40,7 @@ function SparklineWidget({ spark }: { spark: TldrSparkline }) {
   const fgBorder = "hsl(var(--ai-tile-foreground) / 0.10)";
 
   const chartData = trendData.map((v, i) => ({ month: MONTHS_12[i], value: v }));
-  const sparkColor = color === "risk" ? "rose" : "slate";
+  const sparkStroke = color === "risk" ? "hsl(var(--ai-tile-risk))" : "hsl(var(--ai-tile-foreground) / 0.35)";
 
   return (
     <div
@@ -58,15 +57,25 @@ function SparklineWidget({ spark }: { spark: TldrSparkline }) {
           <span className="text-[10px] ml-1" style={{ color: deltaColor }}>{deltaStr}</span>
         </span>
       </div>
-      <SparkLineChart
-        data={chartData}
-        categories={["value"]}
-        index="month"
-        colors={[sparkColor]}
-        className="h-8 w-full"
-        curveType="monotone"
-        autoMinValue
-      />
+      <ResponsiveContainer width="100%" height={32}>
+        <AreaChart data={chartData} margin={{ top: 2, right: 0, bottom: 0, left: 0 }}>
+          <defs>
+            <linearGradient id={`spark-grad-${label.replace(/\s/g, "")}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={sparkStroke} stopOpacity={0.15} />
+              <stop offset="100%" stopColor={sparkStroke} stopOpacity={0} />
+            </linearGradient>
+          </defs>
+          <Area
+            type="monotone"
+            dataKey="value"
+            stroke={sparkStroke}
+            strokeWidth={1.5}
+            fill={`url(#spark-grad-${label.replace(/\s/g, "")})`}
+            dot={false}
+            isAnimationActive={false}
+          />
+        </AreaChart>
+      </ResponsiveContainer>
     </div>
   );
 }

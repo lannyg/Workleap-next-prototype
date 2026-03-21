@@ -3,26 +3,63 @@
 import { useState, useCallback, useEffect } from "react";
 import { TeamTriageList } from "@/components/team-triage-list";
 import { DashboardWidgets } from "@/components/dashboard-widgets";
-import { TldrCard } from "@/components/tldr-card";
-import { CardStateProvider } from "@/components/card-state-context";
+import { CardStateProvider, useCardState } from "@/components/card-state-context";
 import { useUser } from "@/components/user-context";
 import type { Signal } from "@/data/signals";
 
 function MyTeamPageInner() {
-  const [selectedSignal, setSelectedSignal] = useState<Signal | null>(null);
   const { activeUser } = useUser();
+  const { getCardState } = useCardState();
+
+  // Find first actionable signal to auto-open
+  const firstActSignal = activeUser.signals.find(
+    (s) => s.severity === "act" || s.cardState === "needs_review"
+  ) ?? null;
+
+  const [selectedSignal, setSelectedSignal] = useState<Signal | null>(firstActSignal);
 
   const handleSelect = useCallback((signal: Signal) => {
     setSelectedSignal((prev) => (prev?.id === signal.id ? null : signal));
   }, []);
 
-  const handleClose = useCallback(() => {
-    setSelectedSignal(null);
-  }, []);
+  // Build display-ordered signal list (todo then radar, matching TeamTriageList)
+  const displayOrderedSignals = useCallback(() => {
+    const todo: Signal[] = [];
+    const radar: Signal[] = [];
+    for (const s of activeUser.signals) {
+      const state = getCardState(s.id);
+      if (state === "done_by_ai") continue;
+      if (s.severity === "act" || state === "needs_review") todo.push(s);
+      else radar.push(s);
+    }
+    todo.sort((a, b) => (a.severity === "act" ? 0 : 1) - (b.severity === "act" ? 0 : 1));
+    return [...todo, ...radar];
+  }, [activeUser.signals, getCardState]);
 
-  // Close on user switch
+  const handleClose = useCallback(() => {
+    // Advance to next unresolved signal in display order
+    setSelectedSignal((prev) => {
+      if (!prev) return null;
+      const ordered = displayOrderedSignals();
+      const currentIndex = ordered.findIndex((s) => s.id === prev.id);
+      // Find next signal that isn't the one we just acted on
+      for (let i = currentIndex + 1; i < ordered.length; i++) {
+        const next = ordered[i];
+        const state = getCardState(next.id);
+        if (state !== "dismissed" && state !== "done_by_ai") {
+          return next;
+        }
+      }
+      return null;
+    });
+  }, [displayOrderedSignals, getCardState]);
+
+  // Reset to first act signal on user switch
   useEffect(() => {
-    setSelectedSignal(null);
+    const first = activeUser.signals.find(
+      (s) => s.severity === "act" || s.cardState === "needs_review"
+    ) ?? null;
+    setSelectedSignal(first);
   }, [activeUser.id]);
 
   return (
@@ -43,15 +80,7 @@ function MyTeamPageInner() {
                   Monday, March 17
                 </span>
               </div>
-              <p className="mt-2 text-xl text-muted-foreground/70">
-                Here&apos;s what you need to know right now.
-              </p>
             </header>
-
-            {/* THE TL;DR */}
-            <div className="mb-14 animate-entrance" style={{ animationDelay: "0.1s" }}>
-              <TldrCard />
-            </div>
 
             {/* The brief */}
             <TeamTriageList

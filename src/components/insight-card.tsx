@@ -5,6 +5,7 @@ import {
   Users,
   CheckCircle2,
   ChevronRight,
+  Sparkles,
 } from "lucide-react";
 import type { Signal } from "@/data/signals";
 import { useUser } from "@/components/user-context";
@@ -22,6 +23,15 @@ function Avatar({ signal, size = "md" }: { signal: Signal; size?: "sm" | "md" })
   const { activeUser } = useUser();
   const dim = size === "sm" ? "h-7 w-7" : "h-7 w-7";
   const iconDim = size === "sm" ? "h-3.5 w-3.5" : "h-3.5 w-3.5";
+
+  // Agent-action signals get an agentic icon instead of a person avatar
+  if (signal.insightType === "agent-action") {
+    return (
+      <div className={cn("flex shrink-0 items-center justify-center rounded-full bg-violet-100 dark:bg-violet-500/15", dim)}>
+        <Sparkles className={cn(iconDim, "text-violet-500 dark:text-violet-400")} />
+      </div>
+    );
+  }
 
   const primaryMember =
     signal.scope === "individual" && signal.relatedMembers.length > 0
@@ -59,79 +69,54 @@ function Avatar({ signal, size = "md" }: { signal: Signal; size?: "sm" | "md" })
 export function InsightRow({ signal, isSelected, onSelect, subtle, cardState }: InsightRowProps) {
   const isDismissed = cardState === "dismissed";
 
-  if (subtle) {
-    return (
-      <button
-        onClick={onSelect}
-        className={cn(
-          "w-full flex items-center gap-3 px-3 py-3 rounded-lg transition-all cursor-pointer text-left group",
-          !isSelected && "hover:bg-foreground/[0.02]"
-        )}
-      >
-        <Avatar signal={signal} size="sm" />
-        <p className={cn(
-          "flex-1 min-w-0 text-[15px] leading-snug",
-          isDismissed ? "text-foreground/30" : "text-foreground/55"
-        )}>
+  // Shared row for both "act" and "watch" signals
+  return (
+    <button
+      onClick={onSelect}
+      className={cn(
+        "w-full flex items-start gap-3 rounded-lg transition-all duration-300 cursor-pointer text-left group",
+        isSelected ? "px-3 pt-7 pb-2" : "px-3 py-3.5",
+        !isSelected && "hover:bg-foreground/[0.02]"
+      )}
+    >
+      <Avatar signal={signal} size={subtle ? "sm" : "md"} />
+      <div className="flex-1 min-w-0">
+        <p
+          className={cn(
+            "leading-snug transition-all duration-300",
+            isSelected
+              ? "text-[22px] font-semibold leading-[1.3]"
+              : "text-[17px] font-medium",
+            isDismissed
+              ? "text-foreground/30"
+              : "text-foreground",
+          )}
+        >
           {signal.summary}
         </p>
-        {isDismissed ? (
+      </div>
+
+      {!isSelected && (
+        isDismissed ? (
           <span className="shrink-0 flex items-center gap-1.5 text-[12px] text-muted-foreground/35">
             <CheckCircle2 className="h-3 w-3" />
             Marked done
           </span>
         ) : (
-          <ChevronRight
-            className={cn(
-              "h-3.5 w-3.5 shrink-0 text-foreground/15 transition-all duration-200 opacity-0 group-hover:opacity-100",
-              isSelected && "opacity-100 rotate-90"
+          <>
+            {!subtle && signal.todoLabel && (
+              <span className="shrink-0 text-[14px] text-muted-foreground/40">
+                {signal.todoLabel}
+              </span>
             )}
-          />
-        )}
-      </button>
-    );
-  }
-
-  // "Things to do" row
-  return (
-    <button
-      onClick={onSelect}
-      className={cn(
-        "w-full flex items-center gap-3 px-3 py-3.5 rounded-lg transition-colors cursor-pointer text-left group",
-        !isSelected && "hover:bg-foreground/[0.02]"
-      )}
-    >
-      <Avatar signal={signal} />
-      <div className="flex-1 min-w-0">
-        <p className={cn(
-          "text-[17px] font-medium leading-snug",
-          isDismissed
-            ? "text-foreground/30"
-            : "text-foreground"
-        )}>
-          {signal.summary}
-        </p>
-      </div>
-
-      {isDismissed ? (
-        <span className="shrink-0 flex items-center gap-1.5 text-[12px] text-muted-foreground/35">
-          <CheckCircle2 className="h-3 w-3" />
-          Marked done
-        </span>
-      ) : (
-        <>
-          {signal.todoLabel && (
-            <span className="shrink-0 text-[14px] text-muted-foreground/40">
-              {signal.todoLabel}
-            </span>
-          )}
-          <ChevronRight
-            className={cn(
-              "h-3.5 w-3.5 shrink-0 text-foreground/15 transition-all duration-200",
-              isSelected && "rotate-90"
-            )}
-          />
-        </>
+            <ChevronRight
+              className={cn(
+                "h-3.5 w-3.5 shrink-0 text-foreground/15 transition-all duration-200",
+                subtle && "opacity-0 group-hover:opacity-100"
+              )}
+            />
+          </>
+        )
       )}
     </button>
   );

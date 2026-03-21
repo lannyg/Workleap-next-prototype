@@ -12,6 +12,8 @@ export type SignalSeverity = "act" | "watch";
 
 export type CardState = "active" | "needs_review" | "done_by_ai";
 
+export type InsightType = "person" | "agent-action";
+
 export interface Signal {
   id: string;
   title: string;
@@ -22,6 +24,7 @@ export interface Signal {
   sources: SignalSource[];
   severity: SignalSeverity;
   scope: "individual" | "team";
+  insightType: InsightType;
   cardState: CardState;
   workprintNote: string;
   suggestedAction: string;
@@ -40,7 +43,7 @@ export const actSignals: Signal[] = [
     summary:
       "Jordan may be stretched too thin right now.",
     whyItMatters:
-      "Jordan's been consistently steady for 8 months, so all three shifting at once is a real departure from their baseline. Individually these happen — together they suggest it's worth checking in before things compound.",
+      "Jordan's meetings nearly doubled this week, a key goal moved to at-risk, and your 1:1 was cancelled for the second week in a row. Any one of those happens — but Jordan's been steady for 8 months, so all of them shifting at once stands out.",
     signalTags: ["High meeting load", "Goal at risk", "Missed 1:1s", "Blocked tickets"],
     details: [
       "Meeting load jumped from a typical 16hrs to 28hrs this week — nearly double their baseline",
@@ -51,6 +54,7 @@ export const actSignals: Signal[] = [
     sources: ["Calendar", "Goals", "Linear"],
     severity: "act",
     scope: "individual",
+    insightType: "person",
     cardState: "active",
     workprintNote:
       "Jordan's baseline is 14–18hrs of meetings, weekly 1:1s never missed, goals consistently on track. All three are deviations from their established pattern.",
@@ -72,7 +76,7 @@ export const watchSignals: Signal[] = [
     summary:
       "Marcus and Priya may have a communication gap forming.",
     whyItMatters:
-      "Their design-eng sync has gone completely quiet, and Priya's dropped 60% in shared Slack channels. Could be a workflow change, but the pattern is unusual enough to keep an eye on.",
+      "Marcus and Priya haven't interacted in 9 days, and Priya's gone noticeably quiet in shared Slack channels. Could be nothing, but for two people who normally collaborate daily, it's worth keeping an eye on.",
     signalTags: ["Collaboration gap", "Slack quiet", "9-day silence"],
     details: [
       "Marcus and Priya normally interact daily on the design-eng sync — zero direct interaction in 9 days",
@@ -82,6 +86,7 @@ export const watchSignals: Signal[] = [
     sources: ["Calendar", "Slack"],
     severity: "watch",
     scope: "individual",
+    insightType: "person",
     cardState: "active",
     workprintNote:
       "Marcus and Priya collaborate daily. Priya is normally very active in Slack. Both deviations are meaningful for them.",
@@ -95,7 +100,7 @@ export const watchSignals: Signal[] = [
     summary:
       "Alex is getting pulled into work outside his core role.",
     whyItMatters:
-      "Alex is 4 months in and still building expertise in his area. Spreading thin this early can slow his ramp and blur ownership lines for the team.",
+      "Alex is only 4 months in, but he's been showing up in meetings and Slack threads for workstreams he's not assigned to. His output on his own project has dipped as a result. Spreading thin this early can slow his ramp and blur ownership for the team.",
     signalTags: ["Off-scope work", "Ramp risk", "Output drop"],
     details: [
       "Alex joined 3 meetings this week for the payments workstream — he's not assigned to it",
@@ -105,6 +110,7 @@ export const watchSignals: Signal[] = [
     sources: ["Calendar", "Slack", "GitHub"],
     severity: "watch",
     scope: "individual",
+    insightType: "person",
     cardState: "active",
     workprintNote:
       "Alex is 4 months in and still ramping. Getting pulled into adjacent workstreams this early can fragment his focus and slow down ownership of his core area.",
@@ -120,7 +126,7 @@ export const watchSignals: Signal[] = [
     summary:
       "Clarity of expectations is declining across your team.",
     whyItMatters:
-      "Your team held steady at 78–82 for 14 months. Hitting 66 is a real departure, and it may connect to other signals this week — Jordan's at-risk goal and Alex's blurred ownership lines both touch on expectations.",
+      "Your team's clarity-of-expectations score dropped to 66 after holding steady in the high 70s for over a year. That's a meaningful shift, and it lines up with some of the individual signals you're seeing this week around goals and ownership.",
     signalTags: ["Pulse survey", "2-cycle decline", "Clarity score 66"],
     details: [
       "\"Clarity of expectations\" dropped 12 points for the second consecutive cycle",
@@ -130,6 +136,7 @@ export const watchSignals: Signal[] = [
     sources: ["Pulse"],
     severity: "watch",
     scope: "team",
+    insightType: "person",
     cardState: "active",
     workprintNote:
       "Possible connection — Jordan's goal moved to at risk and Alex is spreading across workstreams. Both relate to clarity of role and expectations. Worth addressing in team context, not just 1:1s.",
@@ -147,9 +154,9 @@ export const handledSignals: Signal[] = [
     id: "marcus-agenda",
     title: "Marcus Rivera",
     summary:
-      "Your 1:1 agenda with Marcus is ready.",
+      "I added some talking points to your 1:1 with Marcus.",
     whyItMatters:
-      "Covers release blockers and the collaboration gap with Priya. Marcus prefers async prep, so getting this to him early gives him time to add his own topics.",
+      "I pulled in context around the upcoming release timeline and the communication gap with Priya. Marcus tends to prefer async prep, so having this early gives him time to add his own topics.",
     signalTags: ["1:1 prep", "Release timeline"],
     details: [
       "Agenda drafted based on the upcoming release timeline",
@@ -158,6 +165,7 @@ export const handledSignals: Signal[] = [
     sources: ["Calendar"],
     severity: "watch",
     scope: "individual",
+    insightType: "agent-action",
     cardState: "needs_review",
     workprintNote:
       "Marcus prefers async prep. Having the agenda ready early gives him time to add his own topics.",
@@ -171,9 +179,9 @@ export const handledSignals: Signal[] = [
     id: "nina-recognition",
     title: "Nina Torres",
     summary:
-      "Nina's recognition message is ready to send.",
+      "I drafted a recognition message for Nina.",
     whyItMatters:
-      "Nina's been consistent for 3 years — tenured people who reliably deliver can become invisible. Specific recognition for a milestone like this matters for retention.",
+      "Nina just shipped the test automation framework — a multi-month effort. She's been consistently delivering for 3 years, and people like that can become invisible. A specific callout for a milestone like this goes a long way.",
     signalTags: ["Milestone shipped", "Recognition queued"],
     details: [
       "Nina shipped the test automation framework — a multi-month effort",
@@ -182,6 +190,7 @@ export const handledSignals: Signal[] = [
     sources: ["Recognition"],
     severity: "watch",
     scope: "individual",
+    insightType: "agent-action",
     cardState: "needs_review",
     workprintNote:
       "Nina has been consistent for 3 years. Recognizing major milestones is important for retention of tenured team members.",
@@ -195,9 +204,9 @@ export const handledSignals: Signal[] = [
     id: "pulse-reminders",
     title: "Product Team",
     summary:
-      "Pulse survey reminders sent — 2 responses outstanding.",
+      "I sent pulse survey reminders — 2 responses still outstanding.",
     whyItMatters:
-      "You're watching the clarity-of-expectations trend, so full participation matters. Reminders typically bring it to 90%+ within 24 hours.",
+      "Two team members hadn't responded yet, so I nudged them. You're watching the clarity-of-expectations trend closely, so full participation matters. Reminders like this typically get response rates to 90%+ within a day.",
     signalTags: ["Pulse survey", "Reminders sent"],
     details: [
       "Reminders sent to 2 team members who had not yet completed the pulse survey",
@@ -206,6 +215,7 @@ export const handledSignals: Signal[] = [
     sources: ["Pulse"],
     severity: "watch",
     scope: "team",
+    insightType: "agent-action",
     cardState: "done_by_ai",
     workprintNote:
       "Pulse response rate is at 60% — reminders typically bring it to 90%+ within 24 hours.",

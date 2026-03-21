@@ -59,8 +59,8 @@ function SignalItem({
       className={cn(
         "rounded-2xl transition-all duration-300 ease-out",
         isSelected
-          ? "-mx-5 px-5 bg-foreground/[0.03] shadow-[0_1px_12px_-2px_rgba(0,0,0,0.06)] ring-1 ring-foreground/[0.04]"
-          : "mx-0 px-0"
+          ? "-mx-5 px-5 my-4 bg-foreground/[0.03] shadow-[0_1px_12px_-2px_rgba(0,0,0,0.06)] ring-1 ring-foreground/[0.04]"
+          : "-mx-3 my-0"
       )}
     >
       <InsightRow
@@ -79,7 +79,10 @@ function SignalItem({
             transition={{ type: "spring", stiffness: 400, damping: 32, mass: 0.6 }}
             className="overflow-hidden"
           >
-            <div className="pl-[52px] pr-3 pb-5 pt-1">
+            <div className={cn(
+              "pr-3 pb-9 pt-5",
+              subtle ? "pl-[52px]" : "pl-3"
+            )}>
               <SignalDetail signal={signal} onClose={onClose} />
             </div>
           </motion.div>
@@ -123,8 +126,8 @@ export function TeamTriageList({ selectedSignalId, onSelectSignal, onCloseSignal
             className="animate-entrance"
             style={{ animationDelay: `${delayIndex++ * 80}ms` }}
           >
-            <h2 className="text-lg font-semibold text-foreground/80 mb-3">
-              Where to take action
+            <h2 className="text-2xl text-muted-foreground/70 mb-8" style={{ fontFamily: "var(--font-editorial-wide)" }}>
+              Here&apos;s where to take action
             </h2>
             <div className="space-y-1">
               {signalsByGroup.todo.map((signal) => (
@@ -152,8 +155,8 @@ export function TeamTriageList({ selectedSignalId, onSelectSignal, onCloseSignal
             className="animate-entrance"
             style={{ animationDelay: `${delayIndex++ * 80}ms` }}
           >
-            <h2 className="text-lg font-semibold text-foreground/50 mb-3">
-              Things worth knowing
+            <h2 className="text-2xl text-muted-foreground/70 mb-8" style={{ fontFamily: "var(--font-editorial-wide)" }}>
+              A few things worth knowing
             </h2>
             <div className="space-y-1">
               {signalsByGroup.radar.map((signal) => (

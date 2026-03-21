@@ -5,7 +5,9 @@ import Link from "next/link";
 import { ArrowUpRight, FileEdit } from "lucide-react";
 import { useUser } from "@/components/user-context";
 import { cn } from "@/lib/utils";
-import { SparkAreaChart, SparkLineChart } from "@tremor/react";
+import {
+  AreaChart, Area, LineChart, Line, ResponsiveContainer,
+} from "recharts";
 import {
   engagementData,
   performanceReview,
@@ -71,6 +73,7 @@ function EngagementSparkline({
   const diff = score - previousScore;
   const chartData = trend.map((v, i) => ({ month: MONTHS_12[i], value: v }));
   const isNegative = diff < 0;
+  const strokeColor = isNegative ? "var(--color-signal-coral)" : "var(--color-signal-green)";
 
   return (
     <Link href="/engagement" className="flex-1 group/spark">
@@ -91,15 +94,25 @@ function EngagementSparkline({
             </span>
           </div>
         </div>
-        <SparkLineChart
-          data={chartData}
-          categories={["value"]}
-          index="month"
-          colors={[isNegative ? "rose" : "emerald"]}
-          className="h-8 w-full"
-          curveType="monotone"
-          autoMinValue
-        />
+        <ResponsiveContainer width="100%" height={32}>
+          <AreaChart data={chartData} margin={{ top: 2, right: 0, bottom: 0, left: 0 }}>
+            <defs>
+              <linearGradient id={`eng-grad-${label.replace(/\s/g, "")}`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={strokeColor} stopOpacity={0.15} />
+                <stop offset="100%" stopColor={strokeColor} stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <Area
+              type="monotone"
+              dataKey="value"
+              stroke={strokeColor}
+              strokeWidth={1.5}
+              fill={`url(#eng-grad-${label.replace(/\s/g, "")})`}
+              dot={false}
+              isAnimationActive={false}
+            />
+          </AreaChart>
+        </ResponsiveContainer>
       </div>
     </Link>
   );
@@ -247,15 +260,25 @@ export function GoalsWidget({ delay = 0 }: { delay?: number }) {
 
       {/* Progress sparkline */}
       <div className="rounded-lg border border-border/40 px-3.5 py-3 mb-2">
-        <SparkAreaChart
-          data={chartData}
-          categories={["progress"]}
-          index="week"
-          colors={["emerald"]}
-          className="h-10 w-full"
-          curveType="monotone"
-          showGradient={true}
-        />
+        <ResponsiveContainer width="100%" height={40}>
+          <AreaChart data={chartData} margin={{ top: 2, right: 0, bottom: 0, left: 0 }}>
+            <defs>
+              <linearGradient id="goals-grad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--color-signal-green)" stopOpacity={0.2} />
+                <stop offset="100%" stopColor="var(--color-signal-green)" stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <Area
+              type="monotone"
+              dataKey="progress"
+              stroke="var(--color-signal-green)"
+              strokeWidth={1.5}
+              fill="url(#goals-grad)"
+              dot={false}
+              isAnimationActive={false}
+            />
+          </AreaChart>
+        </ResponsiveContainer>
       </div>
 
       {/* Summary line */}
