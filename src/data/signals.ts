@@ -116,7 +116,7 @@ export const watchSignals: Signal[] = [
       "Alex is 4 months in and still ramping. Getting pulled into adjacent workstreams this early can fragment his focus and slow down ownership of his core area.",
     suggestedAction:
       "Worth a quick chat with Alex about how he's feeling about his workload and where his time is going",
-    actionLabel: "Talk to Alex",
+    actionLabel: "Add to Alex's 1:1",
     relatedMembers: ["alex-park"],
     generatedAt: "Today at 6:00am",
   },

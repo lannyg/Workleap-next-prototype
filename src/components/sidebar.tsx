@@ -7,30 +7,62 @@ import Image from "next/image";
 import { useTheme } from "next-themes";
 import {
   Activity,
-  Heart,
+  HeartPulse,
   Users,
-  ClipboardList,
-  Star,
-  DollarSign,
+  TrendingUp,
+  Settings,
+  Leaf,
   Sun,
   Moon,
   Monitor,
   ArrowLeftRight,
   Check,
+  ChevronRight,
 } from "lucide-react";
 import { useUser } from "@/components/user-context";
 import { cn } from "@/lib/utils";
 
-const insightsItems = [
-  { href: "/org-health", label: "Org Health", icon: Activity, adminOnly: true },
-  { href: "/my-team", label: "Team Health", icon: Heart },
-  { href: "/people", label: "People", icon: Users },
-];
+type SubNavItem = { href: string; label: string };
+type NavItem = {
+  href: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  adminOnly?: boolean;
+  children?: SubNavItem[];
+};
 
-const programsItems = [
-  { href: "/engagement", label: "Custom Survey", icon: ClipboardList },
-  { href: "/performance", label: "Performance Reviews", icon: Star },
-  { href: "/compensation", label: "Compensation Review", icon: DollarSign },
+const navItems: NavItem[] = [
+  { href: "/org-health", label: "Org Health", icon: Activity, adminOnly: true },
+  { href: "/my-team", label: "Team Health", icon: HeartPulse },
+  {
+    href: "/performance",
+    label: "Performance",
+    icon: TrendingUp,
+    children: [
+      { href: "/performance/reviews", label: "Reviews" },
+      { href: "/performance/goals", label: "Goals" },
+      { href: "/performance/compensation", label: "Compensation" },
+      { href: "/performance/development", label: "Development" },
+    ],
+  },
+  {
+    href: "/people",
+    label: "People",
+    icon: Users,
+  },
+  {
+    href: "/settings",
+    label: "Settings",
+    icon: Settings,
+    adminOnly: true,
+    children: [
+      { href: "/settings/integrations", label: "Integrations" },
+      { href: "/settings/permissions", label: "Permissions" },
+      { href: "/settings/agent", label: "Agent" },
+      { href: "/settings/data-privacy", label: "Data & Privacy" },
+      { href: "/settings/organization", label: "Organization" },
+    ],
+  },
 ];
 
 const themeOptions = [
@@ -44,12 +76,23 @@ export function Sidebar() {
   const { theme, resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({});
   const menuRef = useRef<HTMLDivElement>(null);
   const { activeUser, switchUser, allUsers } = useUser();
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // Auto-expand the section that contains the current page
+  useEffect(() => {
+    for (const item of navItems) {
+      if (item.children?.some((child) => pathname.startsWith(child.href))) {
+        setExpandedSections((prev) => ({ ...prev, [item.href]: true }));
+        break;
+      }
+    }
+  }, [pathname]);
 
   // Close menu on outside click
   useEffect(() => {
@@ -68,61 +111,114 @@ export function Sidebar() {
     setMenuOpen(false);
   };
 
+  const toggleSection = (href: string) => {
+    setExpandedSections((prev) => {
+      const isCurrentlyExpanded = prev[href];
+      // Collapse all, then toggle this one
+      const next: Record<string, boolean> = {};
+      if (!isCurrentlyExpanded) {
+        next[href] = true;
+      }
+      return next;
+    });
+  };
+
+  const visibleItems = navItems.filter(
+    (item) => !item.adminOnly || activeUser.isAdmin
+  );
+
   return (
     <aside className="flex h-screen w-[240px] flex-col border-r border-border bg-sidebar">
-      {/* Logo */}
-      <div className="flex items-center gap-2.5 px-5 pt-6 pb-2">
+      {/* Logo + org branding */}
+      <div className="flex items-center gap-2 px-5 pt-6 pb-2">
         <Image
           src={mounted && resolvedTheme === "dark" ? "/workleap-dark.svg" : "/workleap-light.svg"}
           alt="Workleap"
           width={28}
           height={28}
-          className="rounded-lg"
+          className="shrink-0 rounded-lg"
         />
-        <span className="text-[15px] font-semibold tracking-tight text-foreground">
-          Workleap
-        </span>
+        <button className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 transition-colors hover:bg-sidebar-accent/50 cursor-pointer">
+          <Leaf className="h-4 w-4 text-foreground/70" />
+          <span className="text-[13px] font-semibold tracking-tight text-foreground">
+            Urban Wonders
+          </span>
+        </button>
       </div>
 
       {/* Nav */}
-      <nav className="mt-6 flex flex-1 flex-col px-3">
-        {[
-          { label: "Insights", items: insightsItems },
-          { label: "Programs", items: programsItems },
-        ].map((section, sIdx) => {
-          const visibleItems = section.items.filter(
-            (item) => !("adminOnly" in item && item.adminOnly) || activeUser.isAdmin
-          );
+      <nav className="mt-6 flex flex-1 flex-col gap-0.5 px-3">
+        {visibleItems.map((item) => {
+          const hasChildren = item.children && item.children.length > 0;
+          const isExpanded = !!expandedSections[item.href];
+          const isActive =
+            pathname === item.href ||
+            (hasChildren && item.children!.some((c) => pathname.startsWith(c.href)));
+          const isExactActive = pathname === item.href && !hasChildren;
+
           return (
-            <div key={section.label} className={cn(sIdx > 0 && "mt-5")}>
-              <div className="mb-1 px-3 text-[11px] font-medium uppercase tracking-wider text-muted-foreground/60">
-                {section.label}
-              </div>
-              <div className="flex flex-col gap-0.5">
-                {visibleItems.map((item) => {
-                  const isActive = pathname.startsWith(item.href);
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      className={cn(
-                        "flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
-                        isActive
-                          ? "bg-sidebar-accent text-foreground font-medium"
-                          : "text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground"
-                      )}
-                    >
-                      <item.icon className="h-4 w-4" />
-                      {item.label}
-                    </Link>
-                  );
-                })}
-              </div>
+            <div key={item.href}>
+              {/* Parent nav item */}
+              {hasChildren ? (
+                <button
+                  onClick={() => toggleSection(item.href)}
+                  className={cn(
+                    "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors cursor-pointer",
+                    isActive
+                      ? "bg-sidebar-accent text-foreground font-medium"
+                      : "text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground"
+                  )}
+                >
+                  <item.icon className="h-4 w-4" />
+                  <span className="flex-1 text-left">{item.label}</span>
+                  <ChevronRight
+                    className={cn(
+                      "h-3 w-3 text-muted-foreground transition-transform duration-200",
+                      isExpanded && "rotate-90"
+                    )}
+                  />
+                </button>
+              ) : (
+                <Link
+                  href={item.href}
+                  className={cn(
+                    "flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
+                    isExactActive || pathname.startsWith(item.href)
+                      ? "bg-sidebar-accent text-foreground font-medium"
+                      : "text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground"
+                  )}
+                >
+                  <item.icon className="h-4 w-4" />
+                  {item.label}
+                </Link>
+              )}
+
+              {/* Sub-nav items */}
+              {hasChildren && isExpanded && (
+                <div className="ml-4 mt-0.5 flex flex-col gap-0.5 border-l border-border pl-3">
+                  {item.children!.map((child) => {
+                    const isChildActive = pathname.startsWith(child.href);
+                    return (
+                      <Link
+                        key={child.href}
+                        href={child.href}
+                        className={cn(
+                          "rounded-md px-2 py-1.5 text-[13px] transition-colors",
+                          isChildActive
+                            ? "text-foreground font-medium bg-sidebar-accent/60"
+                            : "text-muted-foreground hover:text-foreground hover:bg-sidebar-accent/30"
+                        )}
+                      >
+                        {child.label}
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           );
         })}
       </nav>
-
 
       {/* Theme toggle */}
       <div className="mx-3 mb-3 flex items-center rounded-lg bg-secondary/50 p-1">

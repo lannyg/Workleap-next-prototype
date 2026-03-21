@@ -1,10 +1,5 @@
-import { PlaceholderPage } from "@/components/placeholder-page";
+import { redirect } from "next/navigation";
 
 export default function PerformancePage() {
-  return (
-    <PlaceholderPage
-      title="Performance"
-      description="Reviews, goals, and feedback — coming soon"
-    />
-  );
+  redirect("/performance/reviews");
 }

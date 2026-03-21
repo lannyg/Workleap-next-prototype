@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useEffect } from "react";
 import { TeamTriageList } from "@/components/team-triage-list";
+import { WeekTimeline } from "@/components/week-timeline";
 import { DashboardWidgets } from "@/components/dashboard-widgets";
 import { CardStateProvider, useCardState } from "@/components/card-state-context";
 import { useUser } from "@/components/user-context";
@@ -88,6 +89,11 @@ function MyTeamPageInner() {
               onSelectSignal={handleSelect}
               onCloseSignal={handleClose}
             />
+          </div>
+
+          {/* Week timeline */}
+          <div className="mx-auto max-w-4xl mt-8">
+            <WeekTimeline />
           </div>
 
           {/* Dashboard widgets */}

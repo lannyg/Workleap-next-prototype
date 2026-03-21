@@ -255,3 +255,130 @@ export const oneOnOnes: OneOnOneSchedule[] = [
     agendaItems: 0,
   },
 ];
+
+// ─── Recognition ──────────────────────────────────────────────────────────────
+
+export interface GoodVibe {
+  id: string;
+  fromName: string;
+  fromAvatarUrl: string;
+  toName: string;
+  toAvatarUrl: string;
+  message: string;
+  value: string;
+  date: string;
+}
+
+export interface RecognitionData {
+  totalGoodVibes: number;
+  last30Days: number;
+  previousPeriod: number;
+  topReceivers: { name: string; count: number }[];
+  recentGoodVibes: GoodVibe[];
+}
+
+export const recognitionData: RecognitionData = {
+  totalGoodVibes: 47,
+  last30Days: 12,
+  previousPeriod: 8,
+  topReceivers: [
+    { name: "Marcus", count: 5 },
+    { name: "Jordan", count: 4 },
+    { name: "Nina", count: 3 },
+  ],
+  recentGoodVibes: [
+    {
+      id: "gv-1",
+      fromName: "Priya Sharma",
+      fromAvatarUrl: "https://i.pravatar.cc/80?img=45",
+      toName: "Marcus Rivera",
+      toAvatarUrl: "https://i.pravatar.cc/80?img=12",
+      message: "Thanks for jumping in on the auth migration when I was stuck — your patience walking me through the token flow saved me a full day.",
+      value: "Collaboration",
+      date: "Mar 14",
+    },
+    {
+      id: "gv-2",
+      fromName: "Alex Park",
+      fromAvatarUrl: "https://i.pravatar.cc/80?img=68",
+      toName: "Jordan Lee",
+      toAvatarUrl: "https://i.pravatar.cc/80?img=33",
+      message: "The new CI pipeline you set up is incredible — deploys went from 12 min to 4. Everyone on the team noticed.",
+      value: "Innovation",
+      date: "Mar 12",
+    },
+  ],
+};
+
+// ─── Feedback Themes ──────────────────────────────────────────────────────────
+
+export interface FeedbackTheme {
+  label: string;
+  mentions: number;
+  sentiment: "positive" | "mixed" | "negative";
+  trend: "up" | "down" | "stable";
+  exampleQuote: string;
+}
+
+export interface FeedbackThemesData {
+  totalResponses: number;
+  surveyDate: string;
+  themes: FeedbackTheme[];
+}
+
+export const feedbackThemesData: FeedbackThemesData = {
+  totalResponses: 5,
+  surveyDate: "Mar 10",
+  themes: [
+    {
+      label: "Workload",
+      mentions: 4,
+      sentiment: "mixed",
+      trend: "up",
+      exampleQuote: "Sprint commitments feel realistic now, but on-call weeks are still rough.",
+    },
+    {
+      label: "Growth",
+      mentions: 3,
+      sentiment: "positive",
+      trend: "up",
+      exampleQuote: "The new mentorship pairing has been really valuable for my development.",
+    },
+    {
+      label: "Office policy",
+      mentions: 3,
+      sentiment: "negative",
+      trend: "down",
+      exampleQuote: "The 3-day in-office requirement doesn't account for deep-focus work needs.",
+    },
+    {
+      label: "Team collaboration",
+      mentions: 2,
+      sentiment: "positive",
+      trend: "stable",
+      exampleQuote: "Cross-team syncs have improved a lot since we moved to async updates.",
+    },
+  ],
+};
+
+// ─── Pulse Participation ──────────────────────────────────────────────────────
+
+export interface PulseParticipationData {
+  currentRate: number;
+  previousRate: number;
+  trend: number[];
+  teamSize: number;
+  submitted: number;
+  pending: string[];
+  streakWeeks: number;
+}
+
+export const pulseParticipationData: PulseParticipationData = {
+  currentRate: 80,
+  previousRate: 100,
+  trend: [100, 100, 80, 100, 100, 80, 100, 80],
+  teamSize: 5,
+  submitted: 4,
+  pending: ["Alex Park"],
+  streakWeeks: 0,
+};

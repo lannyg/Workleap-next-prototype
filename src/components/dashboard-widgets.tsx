@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, FileEdit } from "lucide-react";
+import { ArrowUpRight, FileEdit, Heart, TrendingUp, TrendingDown, Minus, MessageSquareQuote } from "lucide-react";
 import { useUser } from "@/components/user-context";
 import { cn } from "@/lib/utils";
 import {
@@ -13,6 +13,9 @@ import {
   performanceReview,
   goalsData,
   oneOnOnes,
+  recognitionData,
+  feedbackThemesData,
+  pulseParticipationData,
 } from "@/data/dashboard-widgets";
 
 const MONTHS_12 = ["Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"];
@@ -365,6 +368,223 @@ export function OneOnOnesWidget({ delay = 0 }: { delay?: number }) {
   );
 }
 
+// ─── Recognition ─────────────────────────────────────────────────────────────
+
+export function RecognitionWidget({ delay = 0 }: { delay?: number }) {
+  const data = recognitionData;
+  const diff = data.last30Days - data.previousPeriod;
+  const latest = data.recentGoodVibes[0];
+
+  return (
+    <WidgetCard delay={delay}>
+      {/* Header */}
+      <div className="flex items-baseline justify-between mb-6">
+        <span className="text-sm font-medium text-muted-foreground/50 uppercase tracking-wide">
+          Recognition
+        </span>
+        <span className="text-sm text-muted-foreground/40">Past 30 days</span>
+      </div>
+
+      {/* Big number */}
+      <div className="flex items-baseline gap-2.5 mb-1">
+        <span className="text-5xl font-bold tracking-tight text-foreground tabular-nums leading-none">
+          {data.last30Days}
+        </span>
+        <span className="text-lg text-muted-foreground/35">good vibes</span>
+        <span className={cn(
+          "text-lg font-semibold tabular-nums ml-1",
+          diff > 0 ? "text-signal-green" : diff < 0 ? "text-signal-coral" : "text-muted-foreground/40"
+        )}>
+          {diff > 0 ? "+" : ""}{diff}
+        </span>
+      </div>
+      <p className="text-sm text-muted-foreground/40 mb-6">{data.totalGoodVibes} all time</p>
+
+      {/* Top receivers */}
+      <div className="flex gap-4 mb-5">
+        {data.topReceivers.map((r, i) => (
+          <div key={r.name} className="flex items-center gap-2">
+            <span className="text-[12px] font-bold text-muted-foreground/30 tabular-nums">{i + 1}</span>
+            <span className="text-[14px] font-medium text-foreground/80">{r.name}</span>
+            <span className="text-[13px] text-muted-foreground/40 tabular-nums">{r.count}</span>
+          </div>
+        ))}
+      </div>
+
+      {/* Latest good vibe preview */}
+      {latest && (
+        <div className="rounded-lg border border-border/40 px-4 py-3.5">
+          <div className="flex items-center gap-2 mb-2">
+            <Heart className="h-3.5 w-3.5 text-signal-coral/60" />
+            <span className="text-[12px] font-medium text-muted-foreground/50">
+              {latest.fromName} → {latest.toName}
+            </span>
+            <span className="text-[11px] text-muted-foreground/30 ml-auto">{latest.date}</span>
+          </div>
+          <p className="text-[13px] leading-relaxed text-foreground/70 line-clamp-2">
+            &ldquo;{latest.message}&rdquo;
+          </p>
+        </div>
+      )}
+
+      <WidgetCta href="/engagement" label="View all recognition" />
+    </WidgetCard>
+  );
+}
+
+// ─── Feedback Themes ─────────────────────────────────────────────────────────
+
+function SentimentBadge({ sentiment }: { sentiment: "positive" | "mixed" | "negative" }) {
+  const config = {
+    positive: { label: "Positive", className: "text-signal-green bg-signal-green/10" },
+    mixed: { label: "Mixed", className: "text-signal-amber bg-signal-amber/10" },
+    negative: { label: "Negative", className: "text-signal-coral bg-signal-coral/10" },
+  }[sentiment];
+
+  return (
+    <span className={cn("text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded", config.className)}>
+      {config.label}
+    </span>
+  );
+}
+
+function TrendIcon({ trend }: { trend: "up" | "down" | "stable" }) {
+  if (trend === "up") return <TrendingUp className="h-3 w-3 text-muted-foreground/40" />;
+  if (trend === "down") return <TrendingDown className="h-3 w-3 text-muted-foreground/40" />;
+  return <Minus className="h-3 w-3 text-muted-foreground/40" />;
+}
+
+export function FeedbackThemesWidget({ delay = 0 }: { delay?: number }) {
+  const data = feedbackThemesData;
+
+  return (
+    <WidgetCard delay={delay}>
+      {/* Header */}
+      <div className="flex items-baseline justify-between mb-6">
+        <span className="text-sm font-medium text-muted-foreground/50 uppercase tracking-wide">
+          Feedback themes
+        </span>
+        <span className="text-sm text-muted-foreground/40">Survey {data.surveyDate}</span>
+      </div>
+
+      {/* Big number */}
+      <div className="flex items-baseline gap-2.5 mb-1">
+        <span className="text-5xl font-bold tracking-tight text-foreground tabular-nums leading-none">
+          {data.themes.length}
+        </span>
+        <span className="text-lg text-muted-foreground/35">key themes</span>
+      </div>
+      <p className="text-sm text-muted-foreground/40 mb-5">from {data.totalResponses} responses</p>
+
+      {/* Theme list */}
+      <div className="flex flex-col gap-2.5">
+        {data.themes.map((theme) => (
+          <div key={theme.label} className="rounded-lg border border-border/40 px-4 py-3">
+            <div className="flex items-center justify-between mb-1.5">
+              <div className="flex items-center gap-2">
+                <span className="text-[14px] font-semibold text-foreground/80">{theme.label}</span>
+                <SentimentBadge sentiment={theme.sentiment} />
+              </div>
+              <div className="flex items-center gap-1.5">
+                <TrendIcon trend={theme.trend} />
+                <span className="text-[12px] text-muted-foreground/40 tabular-nums">
+                  {theme.mentions} mentions
+                </span>
+              </div>
+            </div>
+            <div className="flex items-start gap-1.5">
+              <MessageSquareQuote className="h-3 w-3 text-muted-foreground/25 mt-0.5 shrink-0" />
+              <p className="text-[12px] leading-relaxed text-muted-foreground/50 line-clamp-1">
+                {theme.exampleQuote}
+              </p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <WidgetCta href="/engagement" label="View full feedback report" />
+    </WidgetCard>
+  );
+}
+
+// ─── Pulse Participation ─────────────────────────────────────────────────────
+
+export function PulseParticipationWidget({ delay = 0 }: { delay?: number }) {
+  const data = pulseParticipationData;
+  const diff = data.currentRate - data.previousRate;
+  const chartData = data.trend.map((v, i) => ({ week: `W${i + 1}`, rate: v }));
+
+  return (
+    <WidgetCard delay={delay}>
+      {/* Header */}
+      <div className="flex items-baseline justify-between mb-6">
+        <span className="text-sm font-medium text-muted-foreground/50 uppercase tracking-wide">
+          Pulse participation
+        </span>
+        <span className="text-sm text-muted-foreground/40">This week</span>
+      </div>
+
+      {/* Big number */}
+      <div className="flex items-baseline gap-2.5 mb-1">
+        <span className="text-5xl font-bold tracking-tight text-foreground tabular-nums leading-none">
+          {data.currentRate}%
+        </span>
+        <span className="text-lg text-muted-foreground/35">submitted</span>
+        {diff !== 0 && (
+          <span className={cn(
+            "text-lg font-semibold tabular-nums ml-1",
+            diff > 0 ? "text-signal-green" : "text-signal-coral"
+          )}>
+            {diff > 0 ? "+" : ""}{diff}%
+          </span>
+        )}
+      </div>
+      <p className="text-sm text-muted-foreground/40 mb-5">
+        {data.submitted} of {data.teamSize} team members
+      </p>
+
+      {/* 8-week trend sparkline */}
+      <div className="rounded-lg border border-border/40 px-3.5 py-3 mb-4">
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-[10px] font-medium tracking-wide uppercase text-muted-foreground/50">
+            8-week trend
+          </span>
+        </div>
+        <ResponsiveContainer width="100%" height={40}>
+          <LineChart data={chartData} margin={{ top: 2, right: 0, bottom: 0, left: 0 }}>
+            <Line
+              type="monotone"
+              dataKey="rate"
+              stroke="var(--color-primary)"
+              strokeWidth={1.5}
+              dot={false}
+              isAnimationActive={false}
+            />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+
+      {/* Pending */}
+      {data.pending.length > 0 && (
+        <div className="flex items-center gap-2">
+          <span className="text-[13px] text-muted-foreground/50">Hasn&apos;t responded:</span>
+          <span className="text-[13px] font-medium text-foreground/70">
+            {data.pending.join(", ")}
+          </span>
+        </div>
+      )}
+
+      {data.streakWeeks > 0 && (
+        <p className="text-[13px] text-signal-green font-medium mt-2">
+          {data.streakWeeks}-week streak at 100%
+        </p>
+      )}
+
+      <WidgetCta href="/engagement" label="View pulse details" />
+    </WidgetCard>
+  );
+}
+
 // ─── Combined Layout ─────────────────────────────────────────────────────────
 
 export function DashboardWidgets() {
@@ -376,6 +596,9 @@ export function DashboardWidgets() {
         <PerformanceWidget delay={baseDelay + 80} />
         <GoalsWidget delay={baseDelay + 160} />
         <OneOnOnesWidget delay={baseDelay + 240} />
+        <RecognitionWidget delay={baseDelay + 320} />
+        <FeedbackThemesWidget delay={baseDelay + 400} />
+        <PulseParticipationWidget delay={baseDelay + 480} />
       </div>
     </div>
   );

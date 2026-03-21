@@ -237,6 +237,63 @@ const rajTldr: TldrData = {
   ],
 };
 
+// ─── Maya Rodriguez — Head of People, 2 reports, org-wide ────────────────────
+
+const mayaTldr: TldrData = {
+  headline: "Attrition is accelerating across Engineering and CS, and a 22-point engagement spread has opened between your highest and lowest departments.",
+  riskCallout: "7 departures this quarter vs 3 last quarter. Infrastructure is at 4 of original 7 engineers.",
+  sparklines: [
+    {
+      label: "Attrition",
+      value: 7,
+      delta: 4,
+      isUp: true,
+      unit: " departures",
+      trendData: [1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 5, 7],
+      color: "risk",
+    },
+    {
+      label: "Engagement",
+      value: 72,
+      delta: -3,
+      isUp: false,
+      unit: "",
+      trendData: [78, 78, 77, 77, 76, 76, 75, 75, 74, 74, 73, 72],
+      color: "risk",
+    },
+  ],
+  recommendation: "Two tracks: convene a retention task force with Diana and Raj this week to address the attrition pattern, and prepare department-specific engagement action plans for Thursday's leadership meeting.",
+  actionLabel: "Convene retention task force",
+  signals: [
+    "Attrition: 7 departures this quarter (4 Engineering, 2 CS, 1 Product) vs 3 last quarter",
+    "Exit themes: workload (5/7), growth paths (4/7), compensation (3/7)",
+    "Engagement spread: Product 81, CS 72, Engineering 62 — 22-point gap",
+    "Manager effectiveness: 2 first-time managers below threshold on upward feedback",
+    "Onboarding NPS: 58 (was 72 six months ago) — buddy program participation at 40%",
+    "Pay equity: engineering gender gap at 6.2%, above 5% threshold",
+  ],
+  chartLines: [
+    { key: "engagement", shortName: "Engagement", cssVar: "--ai-tile-line-engage" },
+    { key: "attrition", shortName: "Attrition", cssVar: "--ai-tile-line-turnover" },
+    { key: "managerScore", shortName: "Mgr Score", cssVar: "--ai-tile-line-mgr" },
+    { key: "onboardingNps", shortName: "Onboard", cssVar: "--ai-tile-line-perf" },
+  ],
+  chartData: MONTHS_12.map((month, i) => ({
+    month,
+    engagement: [78, 78, 77, 77, 76, 76, 75, 75, 74, 74, 73, 72][i],
+    attrition: [1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 5, 7][i],
+    managerScore: [74, 74, 73, 73, 72, 72, 71, 70, 70, 69, 68, 67][i],
+    onboardingNps: [72, 72, 71, 70, 70, 68, 67, 66, 64, 62, 60, 58][i],
+  })),
+  sources: ["Pulse", "1:1 Notes", "Goals", "Exit Interviews"],
+  teams: [
+    { name: "Product", health: 81 },
+    { name: "Design", health: 76 },
+    { name: "Customer Success", health: 72 },
+    { name: "Engineering", health: 62 },
+  ],
+};
+
 // ─── Lookup ──────────────────────────────────────────────────────────────────
 
 const tldrByUser: Record<string, TldrData> = {
@@ -244,6 +301,7 @@ const tldrByUser: Record<string, TldrData> = {
   "sarah-chen": sarahTldr,
   "diana-morales": dianaTldr,
   "raj-patel": rajTldr,
+  "maya-rodriguez": mayaTldr,
 };
 
 export function getTldrForUser(userId: string): TldrData {
