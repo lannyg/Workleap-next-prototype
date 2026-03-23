@@ -252,6 +252,208 @@ const MONTHS_12 = ["Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
 
 // Label maps: short for legend, full for tooltips
 const SIGNAL_SHORT: Record<string, string> = { engagement: "Engage", turnover: "Turnover", performance: "Perf", mgrEff: "Mgr Eff" };
+
+// ─── Engineering Org Chart (Pingboard-style, zoomed into Eng department) ─────
+// Renders an inline SVG org chart focused on the Engineering department.
+// Each card shows an avatar circle (initials), name, and role.
+// Cards with risk/watch indicators get a colored left border.
+// Connecting lines link the hierarchy: Sarah Chen → team leads → individual reports.
+// Colors use CSS variables so the chart adapts to both:
+//  - Light mode (navy AI tile background)
+//  - Dark mode (lilac AI tile background)
+
+const EngineeringOrgChart = () => {
+ // ─── Org data ───
+ // Mirrors the Engineering department from the prototype:
+ // Sarah Chen (VP) → 4 team leads → select individual reports.
+ // "risk" = flight risk flagged, "watch" = early warning pattern.
+ // Avatar URLs use the same Pravatar service as the central AVATARS map
+ // in App.tsx. Sarah Chen uses her known ID (16); others use the
+ // deterministic ?u= fallback so every render returns the same face.
+ const people = {
+  sarah: { name: "Sarah Chen", role: "VP Engineering", initials: "SC", risk: null,             avatar: "https://i.pravatar.cc/80?img=16" },
+  amy:   { name: "Amy L.",     role: "Lead, Frontend", initials: "AL", risk: "risk" as const,  avatar: "https://i.pravatar.cc/80?u=AL" },
+  raj:   { name: "Raj P.",     role: "Lead, Backend",  initials: "RP", risk: null,             avatar: "https://i.pravatar.cc/80?u=RP" },
+  kim:   { name: "Kim S.",     role: "Lead, Platform", initials: "KS", risk: "watch" as const, avatar: "https://i.pravatar.cc/80?u=KS" },
+  leo:   { name: "Leo M.",     role: "Lead, QA",       initials: "LM", risk: null,             avatar: "https://i.pravatar.cc/80?u=LM" },
+  dev1:  { name: "Priya T.",   role: "Sr. Frontend",   initials: "PT", risk: "risk" as const,  avatar: "https://i.pravatar.cc/80?u=PT" },
+  dev2:  { name: "Jake W.",    role: "Frontend",       initials: "JW", risk: "risk" as const,  avatar: "https://i.pravatar.cc/80?u=JW" },
+  dev3:  { name: "Maya R.",    role: "Sr. Backend",    initials: "MR", risk: null,             avatar: "https://i.pravatar.cc/80?u=MR" },
+  dev4:  { name: "Sam K.",     role: "Platform",       initials: "SK", risk: "watch" as const, avatar: "https://i.pravatar.cc/80?u=SK" },
+ };
+
+ // Card dimensions — sized so cards never overlap at any viewBox width.
+ // viewBox is 880 wide; row 1 has 4 cards at ~220px spacing.
+ // Each card is 140×44 with a 13px-radius avatar circle.
+ const cardW = 140, cardH = 44, avatarR = 13;
+
+ // Layout positions — (x, y) = center of each card.
+ const positions: Record<string, { x: number; y: number }> = {
+  sarah: { x: 440, y: 30 },
+  amy:   { x: 120, y: 110 },
+  raj:   { x: 340, y: 110 },
+  kim:   { x: 560, y: 110 },
+  leo:   { x: 770, y: 110 },
+  dev1:  { x: 50,  y: 190 },
+  dev2:  { x: 200, y: 190 },
+  dev3:  { x: 340, y: 190 },
+  dev4:  { x: 560, y: 190 },
+ };
+
+ // Parent → child connections
+ const connections = [
+  ["sarah", "amy"], ["sarah", "raj"], ["sarah", "kim"], ["sarah", "leo"],
+  ["amy", "dev1"], ["amy", "dev2"],
+  ["raj", "dev3"],
+  ["kim", "dev4"],
+ ];
+
+ // Risk indicator colors — uses the AI tile's CSS variable palette.
+ // --ai-tile-risk = red/coral, --ai-tile-watch = amber/gold (visually distinct).
+ const riskBorderColor = (risk: string | null) => {
+  if (risk === "risk") return "hsl(var(--ai-tile-risk))";
+  if (risk === "watch") return "hsl(var(--ai-tile-watch))";
+  return "transparent";
+ };
+
+ // Unique clip-path ID prefix to avoid collisions if multiple SVGs exist
+ const clipId = "org-avatar";
+
+ // viewBox: 880 wide × 248 tall
+ // Row 2 bottom edge = 190+22 = 212. Legend at y=236 → 24px clear gap.
+ return (
+  <svg
+   viewBox="0 0 880 248"
+   width="100%"
+   height="100%"
+   className="block"
+   role="img"
+   aria-label="Engineering department org chart showing Sarah Chen as VP with four team leads and their direct reports. Three people are flagged as flight risks."
+  >
+   {/* ─── Clip path definitions for circular avatar photos ─── */}
+   <defs>
+    {Object.entries(people).map(([key]) => {
+     const pos = positions[key];
+     const cx = pos.x - cardW / 2 + 22;
+     return (
+      <clipPath key={key} id={`${clipId}-${key}`}>
+       <circle cx={cx} cy={pos.y} r={avatarR} />
+      </clipPath>
+     );
+    })}
+   </defs>
+
+   {/* ─── Connecting lines ─── */}
+   {connections.map(([parentKey, childKey]) => {
+    const p = positions[parentKey];
+    const c = positions[childKey];
+    const midY = (p.y + cardH / 2 + c.y - cardH / 2) / 2;
+    return (
+     <path
+      key={`${parentKey}-${childKey}`}
+      d={`M ${p.x} ${p.y + cardH / 2} V ${midY} H ${c.x} V ${c.y - cardH / 2}`}
+      fill="none"
+      stroke="hsl(var(--ai-tile-foreground) / 0.15)"
+      strokeWidth="1.5"
+     />
+    );
+   })}
+
+   {/* ─── Person cards ─── */}
+   {Object.entries(people).map(([key, person]) => {
+    const pos = positions[key];
+    const x = pos.x - cardW / 2;
+    const y = pos.y - cardH / 2;
+    const hasRisk = person.risk !== null;
+    const avatarCx = x + 22;
+
+    return (
+     <g key={key}>
+      {/* Card background */}
+      <rect
+       x={x} y={y}
+       width={cardW} height={cardH}
+       rx={8}
+       fill="hsl(var(--ai-tile-foreground) / 0.07)"
+       stroke={hasRisk ? riskBorderColor(person.risk) : "hsl(var(--ai-tile-foreground) / 0.1)"}
+       strokeWidth={hasRisk ? 2 : 1}
+      />
+
+      {/* Risk left-edge accent bar */}
+      {hasRisk && (
+       <rect
+        x={x} y={y + 4}
+        width={3.5} height={cardH - 8}
+        rx={2}
+        fill={riskBorderColor(person.risk)}
+       />
+      )}
+
+      {/* Avatar — circular photo with initials fallback underneath */}
+      {/* Fallback circle (visible if image fails to load) */}
+      <circle cx={avatarCx} cy={pos.y} r={avatarR} fill="hsl(var(--ai-tile-foreground) / 0.12)" />
+      <text
+       x={avatarCx} y={pos.y + 1}
+       textAnchor="middle" dominantBaseline="central"
+       fontSize="10" fontWeight="600"
+       fontFamily="Inter, system-ui, sans-serif"
+       fill="hsl(var(--ai-tile-foreground) / 0.7)"
+      >
+       {person.initials}
+      </text>
+      {/* Photo — clipped to circle, sits on top of the initials fallback */}
+      <image
+       href={person.avatar}
+       x={avatarCx - avatarR} y={pos.y - avatarR}
+       width={avatarR * 2} height={avatarR * 2}
+       clipPath={`url(#${clipId}-${key})`}
+       preserveAspectRatio="xMidYMid slice"
+      />
+
+      {/* Name — WCAG AA: 0.95 opacity on tile foreground ≥ 7:1 contrast */}
+      <text
+       x={x + 42} y={pos.y - 5}
+       fontSize="11" fontWeight="600"
+       fontFamily="Inter, system-ui, sans-serif"
+       fill="hsl(var(--ai-tile-foreground) / 0.95)"
+      >
+       {person.name}
+      </text>
+
+      {/* Role — WCAG AA: bumped to 0.7 opacity (≥4.5:1) and 10px size */}
+      <text
+       x={x + 42} y={pos.y + 9}
+       fontSize="10"
+       fontFamily="Inter, system-ui, sans-serif"
+       fill="hsl(var(--ai-tile-foreground) / 0.7)"
+      >
+       {person.role}
+      </text>
+
+      {/* Risk badge — dot in top-right corner of card */}
+      {person.risk === "risk" && (
+       <circle cx={x + cardW - 12} cy={pos.y - 4} r={4} fill="hsl(var(--ai-tile-risk))" />
+      )}
+      {person.risk === "watch" && (
+       <circle cx={x + cardW - 12} cy={pos.y - 4} r={4} fill="hsl(var(--ai-tile-watch))" />
+      )}
+     </g>
+    );
+   })}
+
+   {/* ─── Legend — 24px below the bottom row of cards ─── */}
+   {/* WCAG AA: bumped to 0.7 opacity and 10px for legibility */}
+   <circle cx={16} cy={236} r={4} fill="hsl(var(--ai-tile-risk))" />
+   <text x={25} y={236} fontSize="10" fontFamily="Inter, system-ui, sans-serif" fill="hsl(var(--ai-tile-foreground) / 0.7)" dominantBaseline="central">
+    Flight risk
+   </text>
+   <circle cx={100} cy={236} r={4} fill="hsl(var(--ai-tile-watch))" />
+   <text x={109} y={236} fontSize="10" fontFamily="Inter, system-ui, sans-serif" fill="hsl(var(--ai-tile-foreground) / 0.7)" dominantBaseline="central">
+    Watch
+   </text>
+  </svg>
+ );
+};
 const SIGNAL_FULL: Record<string, string> = { engagement: "Engagement", turnover: "Turnover", performance: "Performance", mgrEff: "Manager Effectiveness" };
 const SIGNAL_UNIT: Record<string, string> = { engagement: "", turnover: "%", performance: "", mgrEff: "" };
 
@@ -658,25 +860,33 @@ const NadiaHomeContent = ({ onToggleActivity, onNavigate }: { onSelectDept?: (na
        </p>
       </div>
 
-      {/* Chart + Converging Signals — side by side */}
-      <div className="grid grid-cols-2 gap-6 items-start mb-6">
-       {/* Left: Chart directly under the headline */}
-       <div className="bg-ai-tile-foreground/[0.06] rounded-xl p-3">
-        <MultiSignalChart dept={departments[0]} darkBg onShare={() => setShareModal({ metric: "chart", deptName: "Engineering" })} />
+      {/* ─── Org Chart + Converging Signals — side by side ─── */}
+      {/* Two-column layout: org chart left, signals right.
+          Using inline grid-template-columns for reliable Tailwind v4 support. */}
+      <div
+       className="w-full rounded-xl overflow-hidden mb-6 bg-ai-tile-foreground/[0.04]"
+       style={{ display: "grid", gridTemplateColumns: "1fr 280px" }}
+      >
+
+       {/* Left: Org chart */}
+       <div className="px-4 pt-5 pb-4 min-w-0">
+        <EngineeringOrgChart />
        </div>
-       {/* Right: Converging signals, vertically centered */}
-       <div className="flex flex-col justify-center h-full space-y-2">
-        <p className={cn(monoLabel, "text-ai-tile-muted mb-1")} style={monoFont}>Converging signals</p>
-        {(signalBullets["Engineering"] || []).map((bullet: string, i: number) => (
-         <div key={i} className="flex items-baseline gap-2">
-          <span className="text-ai-tile-foreground/30 text-[11px] shrink-0">—</span>
-          <p className="text-[13px] leading-snug text-ai-tile-foreground/80">{bullet}</p>
-         </div>
-        ))}
+
+       {/* Right: Converging signals — solid background panel */}
+       <div className="flex flex-col justify-center px-5 py-5 bg-ai-tile-foreground/[0.06] border-l border-ai-tile-foreground/[0.08]">
+        <p className={cn(monoLabel, "text-ai-tile-muted mb-2.5")} style={monoFont}>Converging signals</p>
+        <div className="space-y-1.5">
+         {(signalBullets["Engineering"] || []).map((bullet: string, i: number) => (
+          <div key={i} className="flex items-baseline gap-2">
+           <span className="text-ai-tile-foreground/30 text-[11px] shrink-0">—</span>
+           <p className="text-[13px] leading-snug text-ai-tile-foreground/80">{bullet}</p>
+          </div>
+         ))}
+        </div>
         {/* Facepile sources chip — under signals */}
         <div className="flex items-center gap-2 pt-3">
          <div className="flex items-center -space-x-2">
-          {/* Source icons as small circles with initials */}
           {[
            { label: "Jira", bg: "#0052CC", text: "white", initials: "J" },
            { label: "Officevibe", bg: "#FF6B35", text: "white", initials: "O" },

@@ -55,6 +55,7 @@
     --ai-tile-foreground: 40 20% 97%;/* Restin' ivory text */
     --ai-tile-muted: 231 35% 72%;    /* #9FA6D1 — 7.0:1 on navy, AA+ */
     --ai-tile-risk: 17 100% 65%;     /* Same as --risk on dark bg, fine contrast */
+    --ai-tile-watch: 38 100% 64%;    /* #F5A623 amber — 3.6:1 on navy, distinct from risk red */
     /* Chart signal lines on AI tile — light on dark navy */
     --ai-tile-line-engage: 0 0% 100%;      /* white */
     --ai-tile-line-turnover: 0 100% 71%;   /* #FF6B6B */
@@ -117,6 +118,7 @@
     --ai-tile-foreground: 231 75% 19%; /* #0C1754 Boardroom navy text */
     --ai-tile-muted: 231 40% 40%;    /* Muted navy for labels */
     --ai-tile-risk: 8 78% 39%;       /* #B22813 warm red — 4.62:1 AA on #D9D4FF */
+    --ai-tile-watch: 30 80% 35%;     /* #A16B11 dark amber — 4.52:1 AA on #D9D4FF, distinct from risk */
     /* Chart signal lines on AI tile — dark on lilac for contrast */
     --ai-tile-line-engage: 231 75% 19%;    /* #0C1754 navy — 11.70:1 AAA */
     --ai-tile-line-turnover: 8 78% 39%;    /* #B22813 warm red — 4.62:1 AA */
@@ -189,6 +191,7 @@
   --color-ai-tile-foreground: hsl(var(--ai-tile-foreground));
   --color-ai-tile-muted: hsl(var(--ai-tile-muted));
   --color-ai-tile-risk: hsl(var(--ai-tile-risk));
+  --color-ai-tile-watch: hsl(var(--ai-tile-watch));
 
   --font-editorial: 'Playfair Display', Georgia, 'Times New Roman', serif;
   --font-editorial-wide: 'Lora', Georgia, 'Times New Roman', serif;
