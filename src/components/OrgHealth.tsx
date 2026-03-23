@@ -476,124 +476,6 @@ const SourceChip = ({ label }: { label: string }) => (
 // Dead sidebar and AskWorkleapBar removed — WLNextLayout in App.tsx handles all layout concerns
 
 // ─────────────────────────────────────────────────────────────────────────────
-// TLDR mini data widgets - sparklines with hover share action
-// ─────────────────────────────────────────────────────────────────────────────
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const TldrDataWidgets = ({ departments, monoFont, onShare }: { departments: any[]; monoFont: React.CSSProperties; onShare?: (metric: string) => void }) => {
- const eng = departments.find((d: any) => d.name === "Engineering")!;
- const [hoveredWidget, setHoveredWidget] = useState<string | null>(null);
- const [hoveredPoint, setHoveredPoint] = useState<{ metric: string; index: number; val: number; month: string } | null>(null);
-
- const widget = (metric: string, label: string, value: string | number, delta: number, trendData: number[], isUp: boolean, lineColor: string, deltaColor: string) => {
-  const isHovered = hoveredWidget === metric;
-  const deltaStr = isUp ? `+${Math.abs(delta)}` : `${delta}`;
-  const hp = hoveredPoint?.metric === metric ? hoveredPoint : null;
-
-  // Sparkline with hover interaction — generous padding so line + dots aren't clipped
-  const sparkW = 100, sparkH = 36, pad = 6;
-  const min = Math.min(...trendData), max = Math.max(...trendData), range = max - min || 1;
-  const pts = trendData.map((v, i) => ({
-   x: pad + (i / (trendData.length - 1)) * (sparkW - pad * 2),
-   y: pad + (1 - (v - min) / range) * (sparkH - pad * 2),
-   val: v,
-   month: MONTHS_12[i],
-  }));
-
-  // Theme-responsive colors — read from the AI tile CSS variables so they
-  // adapt to both the light (dark navy bg) and dark (lilac bg) tile styles
-  const fgSoft = "hsl(var(--ai-tile-foreground) / 0.45)";
-  const fgMed = "hsl(var(--ai-tile-foreground) / 0.88)";
-  const fgFaint = "hsl(var(--ai-tile-foreground) / 0.06)";
-  const fgHover = "hsl(var(--ai-tile-foreground) / 0.10)";
-  const fgBorder = "hsl(var(--ai-tile-foreground) / 0.10)";
-  const fgBorderHover = "hsl(var(--ai-tile-foreground) / 0.18)";
-
-  return (
-   <div
-    className="flex-1 rounded-lg px-3.5 py-3 transition-all duration-200"
-    style={{
-     background: isHovered ? fgHover : fgFaint,
-     border: isHovered ? `1px solid ${fgBorderHover}` : `1px solid ${fgBorder}`,
-    }}
-    onMouseEnter={() => setHoveredWidget(metric)}
-    onMouseLeave={() => { setHoveredWidget(null); setHoveredPoint(null); }}
-   >
-    {/* Header row: label + value */}
-    <div className="flex items-center justify-between mb-1.5">
-     <span className="text-[9px] font-medium tracking-[0.15em] uppercase" style={{ ...monoFont, color: fgSoft }}>{label}</span>
-     <span className="text-[12px] font-semibold" style={{ ...monoFont, color: fgMed }}>
-      {hp ? hp.val : value}{metric === "turnover" ? "%" : ""}
-      {!hp && <span className="text-[9px] ml-1" style={{ color: deltaColor }}>{deltaStr}</span>}
-      {hp && <span className="text-[9px] ml-1" style={{ color: fgSoft }}>{hp.month}</span>}
-     </span>
-    </div>
-    {/* Sparkline row */}
-    <div className="flex items-end justify-between gap-2">
-     <svg
-      width={sparkW} height={sparkH} viewBox={`0 0 ${sparkW} ${sparkH}`} fill="none"
-      style={{ display: "block", cursor: "crosshair", overflow: "visible" }}
-      onMouseMove={(e) => {
-       const rect = e.currentTarget.getBoundingClientRect();
-       const mx = (e.clientX - rect.left) / rect.width * sparkW;
-       const closest = pts.reduce((best, p, i) => Math.abs(p.x - mx) < Math.abs(pts[best].x - mx) ? i : best, 0);
-       setHoveredPoint({ metric, index: closest, val: pts[closest].val, month: pts[closest].month });
-      }}
-      onMouseLeave={() => setHoveredPoint(null)}
-     >
-      <polyline
-       points={pts.map(p => `${p.x},${p.y}`).join(" ")}
-       stroke={lineColor} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none" opacity="0.6"
-      />
-      {/* Last point dot (always visible) */}
-      <circle cx={pts[pts.length - 1].x} cy={pts[pts.length - 1].y} r="2.5" fill={lineColor} opacity={hp ? 0.3 : 0.9} />
-      {/* Hover point */}
-      {hp && (
-       <>
-        <line x1={pts[hp.index].x} y1={0} x2={pts[hp.index].x} y2={sparkH} stroke={fgSoft} strokeWidth="1" />
-        <circle cx={pts[hp.index].x} cy={pts[hp.index].y} r="3" fill={lineColor} opacity="1" />
-       </>
-      )}
-     </svg>
-     <span className="text-[9px] shrink-0" style={{ ...monoFont, color: "hsl(var(--ai-tile-foreground) / 0.3)" }}>12mo</span>
-    </div>
-    {/* Share button row — larger pill style, appears on hover below the sparkline */}
-    <div className="flex justify-end mt-1.5" style={{ opacity: isHovered ? 1 : 0, transition: "opacity 0.15s ease" }}>
-     <button
-      onClick={(e) => { e.stopPropagation(); onShare?.(metric); }}
-      className="flex items-center gap-1.5 px-2 py-1 rounded-md text-[10px] font-medium transition-all duration-150 hover:shadow-sm shrink-0"
-      style={{
-       background: "hsl(var(--ai-tile-foreground) / 0.08)",
-       border: "1px solid hsl(var(--ai-tile-foreground) / 0.12)",
-       color: "hsl(var(--ai-tile-foreground) / 0.55)",
-       cursor: "pointer",
-      }}
-      onMouseEnter={(e) => {
-       e.currentTarget.style.background = "hsl(var(--ai-tile-foreground) / 0.15)";
-       e.currentTarget.style.color = "hsl(var(--ai-tile-foreground) / 0.8)";
-      }}
-      onMouseLeave={(e) => {
-       e.currentTarget.style.background = "hsl(var(--ai-tile-foreground) / 0.08)";
-       e.currentTarget.style.color = "hsl(var(--ai-tile-foreground) / 0.55)";
-      }}
-      title="Share"
-     >
-      <ShareIconSvg size={11} style={{ color: "currentColor" }} />
-      <span>Share</span>
-     </button>
-    </div>
-   </div>
-  );
- };
-
- return (
-  <div className="flex gap-3 w-full">
-   {widget("engagement", "Engagement", eng.engagement, eng.engagementDelta, eng.trends.engagement, false, "hsl(var(--ai-tile-foreground) / 0.9)", "hsl(var(--ai-tile-risk))")}
-   {widget("turnover", "Turnover", eng.turnover, eng.turnoverDelta, eng.trends.turnover, true, "hsl(var(--ai-tile-risk))", "hsl(var(--ai-tile-risk))")}
-  </div>
- );
-};
-
 // ═════════════════════════════════════════════════════════════════════════════
 // Shared PageHeader — matches the one in App.tsx exactly so Nadia's page
 // looks identical to Connie's and Doug's (same Log button, same sizing)
@@ -637,13 +519,18 @@ const PageHeaderLocal = OrgHealthHeader;
 // ═════════════════════════════════════════════════════════════════════════════
 
 const NadiaHomeContent = ({ onToggleActivity, onNavigate }: { onSelectDept?: (name: string) => void; onToggleActivity: () => void; onNavigate?: (target: string) => void; selectedDept?: string | null; drawerOpen?: boolean; }) => {
- const [expandedDept, setExpandedDept] = useState<string | null>(null);
- const [expandVisible, setExpandVisible] = useState(false);
+ const [expandedDept, setExpandedDept] = useState<string | null>("Engineering"); // Hero expanded by default
+ const [expandVisible, setExpandVisible] = useState(true); // Start visible since hero is auto-expanded
  const [scheduleModal, setScheduleModal] = useState<{ deptName: string; action: NarrativeData["action"] } | null>(null);
  const [actionToast, setActionToast] = useState<string | null>(null);
  const [completedActions, setCompletedActions] = useState<Record<string, { type: ActionType; summary: string; slot?: string }>>({});
  const [agendaModal, setAgendaModal] = useState<{ deptName: string; lead: string } | null>(null);
  const [shareModal, setShareModal] = useState<{ metric: string; deptName?: string } | null>(null);
+ // Track dismissed/snoozed tiles — these collapse into a "completed" row
+ const [dismissedTiles, setDismissedTiles] = useState<Record<string, "snoozed" | "dismissed">>({});
+
+ // Ordered list of all tiles (hero + things to keep in mind) for auto-expand on dismiss
+ const allTileIds = ["Engineering", "finance-mgmt", "comp-review", "new-hires", "offsite", "compliance", "review-cycle"];
 
  const handleAction = (deptName: string, action: NarrativeData["action"]) => {
   if (action.type === "schedule") {
@@ -656,142 +543,50 @@ const NadiaHomeContent = ({ onToggleActivity, onNavigate }: { onSelectDept?: (na
   }
  };
 
+ // Dismiss/snooze a tile: collapse it and auto-expand the next non-dismissed tile
+ const handleDismiss = (tileId: string, mode: "snoozed" | "dismissed") => {
+  // Build the updated dismissed map (including the one we're about to dismiss)
+  const updatedDismissed = { ...dismissedTiles, [tileId]: mode };
+  setDismissedTiles(updatedDismissed);
+
+  // First collapse the current tile with animation, then expand the next
+  setExpandVisible(false);
+  setTimeout(() => {
+   // Find the next non-dismissed tile to auto-expand
+   const currentIdx = allTileIds.indexOf(tileId);
+   const nextTile = allTileIds.slice(currentIdx + 1).find(id => !updatedDismissed[id]);
+   if (nextTile) {
+    setExpandedDept(nextTile);
+    requestAnimationFrame(() => requestAnimationFrame(() => setExpandVisible(true)));
+   } else {
+    setExpandedDept(null);
+   }
+  }, 350); // match the collapse animation duration
+ };
+
+ // Undo a snooze/dismiss — restores the tile to active state
+ const handleRestore = (tileId: string) => {
+  setDismissedTiles(prev => {
+   const next = { ...prev };
+   delete next[tileId];
+   return next;
+  });
+ };
+
  const openDept = (name: string) => {
+  // Open and expand the tile (keep dismissed state so we can show "Unsnooze"/"Restore")
   setExpandedDept(name);
   requestAnimationFrame(() => requestAnimationFrame(() => setExpandVisible(true)));
  };
  const closeDept = useCallback(() => {
   setExpandVisible(false);
-  setTimeout(() => setExpandedDept(null), 300);
+  setTimeout(() => setExpandedDept(null), 400); // matches CSS transition duration
  }, []);
-
- // Escape key closes any expanded tile
- useEffect(() => {
-  const handler = (e: KeyboardEvent) => {
-   if (e.key === "Escape" && expandedDept) { e.preventDefault(); closeDept(); }
-  };
-  window.addEventListener("keydown", handler);
-  return () => window.removeEventListener("keydown", handler);
- }, [expandedDept, closeDept]);
-
- // Click outside expanded tile to collapse
- useEffect(() => {
-  if (!expandedDept) return;
-  const handler = (e: MouseEvent) => {
-   // If click is outside the main content area (e.g. on the backdrop/dimmed area), close
-   const target = e.target as HTMLElement;
-   if (target.closest("[data-expanded-tile]")) return; // click was inside the tile
-   if (target.closest("[data-modal]")) return; // click was inside a modal
-   closeDept();
-  };
-  document.addEventListener("mousedown", handler);
-  return () => document.removeEventListener("mousedown", handler);
- }, [expandedDept, closeDept]);
 
  const expandedDeptData = expandedDept ? departments.find(d => d.name === expandedDept) : null;
  const expandedNarrative = expandedDept ? narratives[expandedDept] : null;
  const monoLabel = "text-[10px] font-medium tracking-[0.2em] uppercase";
  const monoFont: React.CSSProperties = { fontFamily: "'SF Mono', 'Fira Code', Menlo, Consolas, monospace" };
-
- // Helper to render inline expanded detail content inside a tile
- const renderDeptDetail = (deptData: typeof departments[0], narrative: NarrativeData) => (
-  <div
-   className="overflow-hidden"
-   style={{
-    maxHeight: expandVisible ? 900 : 0,
-    opacity: expandVisible ? 1 : 0,
-    transition: "max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease 0.1s",
-   }}
-  >
-   <div className="space-y-5" style={{ paddingTop: 20 }}>
-    {/* Recommendation with action button - transforms after action taken */}
-    {completedActions[deptData.name] ? (
-     <div className="p-5 rounded-xl border-l-[3px] bg-healthy-bg border-healthy" style={{ transition: "background 0.4s ease, border-color 0.4s ease" }}>
-      <div className="flex items-center gap-2 mb-1.5">
-       <div className="w-4 h-4 rounded-full bg-healthy/20 flex items-center justify-center shrink-0">
-        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="hsl(var(--healthy))" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-       </div>
-       <p className={cn(monoLabel, "text-healthy")} style={monoFont}>
-        {completedActions[deptData.name].type === "schedule" ? "Scheduled" : "Done"}
-       </p>
-      </div>
-      <p className="text-[13px] leading-relaxed text-foreground/80 mb-1">{completedActions[deptData.name].summary}</p>
-      {completedActions[deptData.name].slot && (
-       <p className="text-[12px] text-muted-foreground mb-3">{completedActions[deptData.name].slot}</p>
-      )}
-      {completedActions[deptData.name].type === "schedule" && (
-       <button
-        onClick={(e) => { e.stopPropagation(); setAgendaModal({ deptName: deptData.name, lead: deptData.lead }); }}
-        className="inline-flex items-center gap-2 text-[12px] font-medium px-4 py-2 rounded-lg bg-foreground/[0.07] text-foreground hover:bg-foreground/[0.12] transition-all duration-200"
-       >
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-        Generate agenda for this meeting
-       </button>
-      )}
-     </div>
-    ) : (
-     <div className={cn("p-5 rounded-xl border-l-[3px]",
-      deptData.riskLevel === "risk" ? "bg-risk-bg border-risk" :
-      deptData.riskLevel === "watch" ? "bg-watch-bg border-watch" : "bg-healthy-bg border-healthy"
-     )}>
-      <p className={cn(monoLabel, "text-muted-foreground/70 mb-1.5")} style={monoFont}>Recommended next step</p>
-      <p className="text-[13px] leading-relaxed text-foreground mb-3">{narrative.recommendation}</p>
-      <button
-       onClick={(e) => { e.stopPropagation(); handleAction(deptData.name, narrative.action); }}
-       className={cn(
-        "inline-flex items-center gap-2 text-[12px] font-medium px-4 py-2 rounded-lg transition-all duration-200",
-        narrative.action.type === "auto"
-         ? "bg-primary text-primary-foreground hover:opacity-90"
-         : "bg-foreground/[0.07] text-foreground hover:bg-foreground/[0.12]"
-       )}
-      >
-       {narrative.action.type === "schedule" && (
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-       )}
-       {narrative.action.type === "auto" && (
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-       )}
-       {narrative.action.label}
-      </button>
-     </div>
-    )}
-
-    {/* Signals + Chart - 50/50 layout */}
-    <div className="grid grid-cols-2 gap-6 items-start">
-     <div className="space-y-2">
-      <p className={cn(monoLabel, "text-muted-foreground/70 mb-1")} style={monoFont}>Converging signals</p>
-      {(signalBullets[deptData.name] || []).map((bullet, i) => (
-       <div key={i} className="flex items-baseline gap-2">
-        <span className="text-muted-foreground/60 text-[10px] shrink-0">-</span>
-        <p className="text-[12px] leading-snug text-muted-foreground">{bullet}</p>
-       </div>
-      ))}
-     </div>
-     <div className="bg-secondary/30 rounded-xl p-3" style={{ animation: "chartGrow 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both" }}>
-      <MultiSignalChart dept={deptData} onShare={() => setShareModal({ metric: "chart", deptName: deptData.name })} />
-     </div>
-    </div>
-
-    {/* Sources + Teams */}
-    <div className="flex items-center gap-5 flex-wrap pt-3 border-t border-border/30">
-     <div className="flex items-center gap-2 flex-wrap">
-      <span className="text-[10px] text-muted-foreground/70 mr-1">Sources</span>
-      {deptData.sources.map(s => <SourceChip key={s} label={s} />)}
-     </div>
-     <div className="flex items-center gap-2 flex-wrap">
-      <span className="text-[10px] text-muted-foreground/70 mr-1">Team engagement</span>
-      {deptData.teams.map(team => (
-       <span key={team.name} className={cn("text-[10px] px-2.5 py-0.5 rounded-full font-medium",
-        team.health >= 78 ? "bg-healthy/10 text-healthy" : team.health >= 68 ? "bg-watch/10 text-watch" : "bg-risk/10 text-risk"
-       )}>
-        {team.name} <span className="tabular-nums">{team.health}</span>
-       </span>
-      ))}
-     </div>
-    </div>
-   </div>
-  </div>
- );
 
  return (
   <>
@@ -802,160 +597,159 @@ const NadiaHomeContent = ({ onToggleActivity, onNavigate }: { onSelectDept?: (na
     <PageHeaderLocal title="Org Health" onToggleLog={onToggleActivity} />
    )}
 
-   {/* ─── THE TL;DR- Dark hero tile, expands in-place ─── */}
-   <div className="mb-8" style={{ opacity: expandedDept && expandedDept !== "Engineering" ? 0.3 : 1, transition: "opacity 0.3s ease" }}>
-    <div
-     data-expanded-tile
-     className={cn(
-      "w-full text-left bg-ai-tile rounded-2xl transition-all duration-300",
-      expandedDept === "Engineering" ? "shadow-lg" : "cursor-pointer group hover:shadow-lg"
-     )}
-    >
-     <div
-      className={cn("p-8", expandedDept && expandedDept !== "Engineering" ? "opacity-30" : "")}
-      style={{ transition: "opacity 0.3s ease" }}
-      onClick={() => expandedDept === "Engineering" ? closeDept() : openDept("Engineering")}
-      onKeyDown={e => e.key === "Enter" && (expandedDept === "Engineering" ? closeDept() : openDept("Engineering"))}
-      role="button"
-      tabIndex={0}
-      aria-expanded={expandedDept === "Engineering"}
-     >
-      <div className="flex items-start gap-3 mb-5">
-       <p className="text-[22px] font-semibold leading-snug text-ai-tile-foreground flex-1" style={{ fontFamily: "var(--font-editorial-wide)" }}>
-        Engineering turnover signals are converging, and the Q1 comp review opens Monday.
-       </p>
-       <svg
-        width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-        className="text-ai-tile-muted transition-transform duration-300 shrink-0 mt-1.5"
-        style={{ transform: expandedDept === "Engineering" ? "rotate(90deg)" : "rotate(0deg)" }}
+   {/* ─── THE TL;DR — Dark hero tile with animated collapse/expand ─── */}
+   {(() => {
+    // Hero is "active" (shows full tile) when not dismissed, OR when dismissed but user clicked to reopen
+    const heroIsDismissed = !!dismissedTiles["Engineering"];
+    const heroIsExpanded = expandedDept === "Engineering";
+    const showFullHero = !heroIsDismissed || heroIsExpanded;
+    const showDismissedRow = heroIsDismissed && !heroIsExpanded;
+
+    return (
+     <>
+      {/* Dismissed row — visible when snoozed/dismissed and not reopened */}
+      <div
+       className="overflow-hidden transition-all ease-in-out"
+       style={{
+        maxHeight: showDismissedRow ? 60 : 0,
+        opacity: showDismissedRow ? 1 : 0,
+        marginBottom: showDismissedRow ? 16 : 0,
+        transition: "max-height 0.5s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.4s ease 0.15s, margin-bottom 0.5s cubic-bezier(0.4, 0, 0.2, 1)",
+       }}
+      >
+       <div
+        className="flex items-center gap-3 px-5 min-h-[44px] rounded-xl border border-border/20 cursor-pointer hover:border-border/40 transition-all duration-300 ease-in-out"
+        onClick={() => openDept("Engineering")}
+        role="button"
+        tabIndex={showDismissedRow ? 0 : -1}
+        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDept("Engineering"); } }}
        >
-        <polyline points="9 18 15 12 9 6" />
-       </svg>
+        <div className="w-6 h-6 rounded-full bg-healthy/15 flex items-center justify-center shrink-0">
+         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="hsl(var(--healthy))" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <span className="text-[14px] text-muted-foreground line-through">Engineering turnover signals are converging</span>
+        <span className="text-[11px] text-muted-foreground/60 ml-auto" style={monoFont}>{dismissedTiles["Engineering"] === "snoozed" ? "Snoozed" : "Dismissed"}</span>
+       </div>
       </div>
-      <div className="flex items-start gap-2 mb-5">
+
+      {/* Full hero tile — collapses smoothly when dismissed */}
+      <div
+       className="overflow-hidden transition-all ease-in-out"
+       style={{
+        maxHeight: showFullHero ? 800 : 0,
+        opacity: showFullHero ? 1 : 0,
+        marginBottom: showFullHero ? 32 : 0,
+        transition: "max-height 0.5s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.35s ease, margin-bottom 0.5s cubic-bezier(0.4, 0, 0.2, 1)",
+       }}
+      >
+       <div
+        data-expanded-tile
+        className="w-full text-left bg-ai-tile rounded-2xl"
+       >
+        <div className="p-8">
+      {/* Headline */}
+      <p className="text-[22px] font-semibold leading-snug text-ai-tile-foreground mb-5" style={{ fontFamily: "var(--font-editorial-wide)" }}>
+       Engineering turnover signals are converging, and the Q1 comp review opens Monday.
+      </p>
+      <div className="flex items-start gap-2 mb-6">
        <SeverityDot level="risk" size="w-2.5 h-2.5 mt-[5px] shrink-0" onTile />
        <p className="text-[14px] font-medium leading-relaxed text-ai-tile-foreground/90">
         3 flight risks flagged in Engineering. Manager effectiveness is dropping, and engagement is following.
        </p>
       </div>
-      {/* Mini data widgets - animate out when expanding */}
-      <div
-       style={{
-        maxHeight: expandedDept === "Engineering" ? 0 : 120,
-        opacity: expandedDept === "Engineering" ? 0 : 1,
-        transform: expandedDept === "Engineering" ? "scale(1.02) translateY(-8px)" : "scale(1) translateY(0)",
-        transition: "max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease, transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
-        overflow: "hidden",
-       }}
-      >
-       <TldrDataWidgets departments={departments} monoFont={monoFont} onShare={(metric) => setShareModal({ metric })} />
-      </div>
-     </div>
-     {/* Expanded detail inside the dark tile */}
-     {expandedDept === "Engineering" && expandedDeptData && expandedNarrative && (
-      <div className="px-8 pb-8">
-       <div
-        className="overflow-hidden"
-        style={{
-         maxHeight: expandVisible ? 900 : 0,
-         opacity: expandVisible ? 1 : 0,
-         transition: "max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease 0.1s",
-        }}
-       >
-        <div className="border-t border-ai-tile-foreground/10 pt-6 space-y-5">
-         {/* Recommendation with action - transforms after action taken */}
-         {completedActions["Engineering"] ? (
-          <div className="p-5 rounded-xl bg-ai-tile-foreground/[0.06] border-l-[3px] border-healthy" style={{ transition: "border-color 0.4s ease" }}>
-           <div className="flex items-center gap-2 mb-1.5">
-            <div className="w-4 h-4 rounded-full bg-healthy/20 flex items-center justify-center shrink-0">
-             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="hsl(var(--healthy))" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-            </div>
-            <p className={cn(monoLabel, "text-healthy")} style={monoFont}>Scheduled</p>
+
+      {/* Chart + Converging Signals — side by side */}
+      <div className="grid grid-cols-2 gap-6 items-start mb-6">
+       {/* Left: Chart directly under the headline */}
+       <div className="bg-ai-tile-foreground/[0.06] rounded-xl p-3">
+        <MultiSignalChart dept={departments[0]} darkBg onShare={() => setShareModal({ metric: "chart", deptName: "Engineering" })} />
+       </div>
+       {/* Right: Converging signals, vertically centered */}
+       <div className="flex flex-col justify-center h-full space-y-2">
+        <p className={cn(monoLabel, "text-ai-tile-muted mb-1")} style={monoFont}>Converging signals</p>
+        {(signalBullets["Engineering"] || []).map((bullet: string, i: number) => (
+         <div key={i} className="flex items-baseline gap-2">
+          <span className="text-ai-tile-foreground/30 text-[11px] shrink-0">—</span>
+          <p className="text-[13px] leading-snug text-ai-tile-foreground/80">{bullet}</p>
+         </div>
+        ))}
+        {/* Facepile sources chip — under signals */}
+        <div className="flex items-center gap-2 pt-3">
+         <div className="flex items-center -space-x-2">
+          {/* Source icons as small circles with initials */}
+          {[
+           { label: "Jira", bg: "#0052CC", text: "white", initials: "J" },
+           { label: "Officevibe", bg: "#FF6B35", text: "white", initials: "O" },
+           { label: "Outlook", bg: "#0078D4", text: "white", initials: "M" },
+           { label: "Slack", bg: "#4A154B", text: "white", initials: "S" },
+          ].map((src, i) => (
+           <div key={i} className="w-5 h-5 rounded-full flex items-center justify-center text-[8px] font-bold border-2 border-ai-tile shrink-0" style={{ background: src.bg, color: src.text }} title={src.label}>
+            {src.initials}
            </div>
-           <p className="text-[13px] leading-relaxed text-ai-tile-foreground/80 mb-1">{completedActions["Engineering"].summary}</p>
-           {completedActions["Engineering"].slot && (
-            <p className="text-[12px] text-ai-tile-foreground/50 mb-3">{completedActions["Engineering"].slot}</p>
-           )}
-           <button
-            onClick={(e) => { e.stopPropagation(); setAgendaModal({ deptName: "Engineering", lead: "Sarah Chen" }); }}
-            className="inline-flex items-center gap-2 text-[12px] font-medium px-4 py-2 rounded-lg bg-white/10 text-ai-tile-foreground hover:bg-white/15 transition-all duration-200"
-           >
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-            Generate agenda for this meeting
-           </button>
-          </div>
-         ) : (
-          <div className="p-5 rounded-xl bg-ai-tile-foreground/[0.06] border-l-[3px] border-risk">
-           <p className={cn(monoLabel, "text-ai-tile-muted mb-1.5")} style={monoFont}>Recommended next step</p>
-           <p className="text-[13px] leading-relaxed text-ai-tile-foreground/90 mb-3">{expandedNarrative.recommendation}</p>
-           <button
-            onClick={(e) => { e.stopPropagation(); handleAction("Engineering", expandedNarrative.action); }}
-            className="inline-flex items-center gap-2 text-[12px] font-medium px-4 py-2 rounded-lg bg-white/10 text-ai-tile-foreground hover:bg-white/15 transition-all duration-200"
-           >
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-            {expandedNarrative.action.label}
-           </button>
-          </div>
-         )}
-
-         {/* Signals + Chart - 50/50 layout */}
-         <div className="grid grid-cols-2 gap-6 items-start">
-          <div className="space-y-2">
-           <p className={cn(monoLabel, "text-ai-tile-muted mb-1")} style={monoFont}>Converging signals</p>
-           {(signalBullets[expandedDeptData.name] || []).map((bullet: string, i: number) => (
-            <div key={i} className="flex items-baseline gap-2">
-             <span className="text-ai-tile-foreground/20 text-[10px] shrink-0">-</span>
-             <p className="text-[12px] leading-snug text-ai-tile-foreground/70">{bullet}</p>
-            </div>
-           ))}
-          </div>
-          <div className="bg-ai-tile-foreground/[0.06] rounded-xl p-3" style={{ animation: "chartGrow 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both" }}>
-           <MultiSignalChart dept={expandedDeptData} darkBg onShare={() => setShareModal({ metric: "chart", deptName: expandedDeptData.name })} />
-          </div>
+          ))}
          </div>
-
-         {/* Sources + Teams */}
-         <div className="flex items-center gap-5 flex-wrap pt-3 border-t border-ai-tile-foreground/10">
-          <div className="flex items-center gap-2 flex-wrap">
-           <span className="text-[10px] text-ai-tile-muted mr-1">Sources</span>
-           {expandedDeptData.sources.map(s => (
-            <span key={s} className="text-[10px] px-2 py-0.5 rounded-full bg-ai-tile-foreground/10 text-ai-tile-foreground/60">{s}</span>
-           ))}
-          </div>
-          <div className="flex items-center gap-2 flex-wrap">
-           <span className="text-[10px] text-ai-tile-muted mr-1">Team engagement</span>
-           {expandedDeptData.teams.map(team => (
-            <span key={team.name} className={cn("text-[10px] px-2.5 py-0.5 rounded-full font-medium",
-             team.health >= 78 ? "bg-healthy/15 text-healthy" : team.health >= 68 ? "bg-watch/15 text-watch" : "bg-risk/15 text-risk"
-            )}>
-             {team.name} <span className="tabular-nums">{team.health}</span>
-            </span>
-           ))}
-          </div>
-         </div>
+         <span className={cn(monoLabel, "text-ai-tile-muted")} style={monoFont}>+2 sources</span>
         </div>
        </div>
       </div>
-     )}
+
+      {/* Suggested action — at the bottom of the tile, no red left edge */}
+      <div className="p-5 rounded-xl bg-ai-tile-foreground/[0.06]">
+       <p className={cn(monoLabel, "text-ai-tile-muted mb-2")} style={monoFont}>Suggested action</p>
+       <p className="text-[14px] leading-relaxed text-ai-tile-foreground/90 mb-4">{narratives["Engineering"].recommendation}</p>
+       <div className="flex items-center gap-2 flex-wrap">
+        {/* Primary CTA — bright contained button, WCAG 44px min target */}
+        <button
+         onClick={(e) => { e.stopPropagation(); handleAction("Engineering", narratives["Engineering"].action); }}
+         className="inline-flex items-center gap-2 text-[13px] font-semibold min-h-[44px] px-5 py-2.5 rounded-lg transition-all duration-200"
+         style={{ background: "hsl(var(--ai-tile-foreground))", color: "hsl(var(--ai-tile))" }}
+        >
+         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+         Schedule skip-level with Sarah
+        </button>
+        {/* Secondary actions — contextual labels when previously snoozed/dismissed */}
+        <button onClick={(e) => e.stopPropagation()} className="text-[13px] font-medium min-h-[44px] px-4 py-2.5 rounded-lg bg-ai-tile-foreground/10 text-ai-tile-foreground/90 hover:bg-ai-tile-foreground/15 transition-all duration-200">
+         Ask about this
+        </button>
+        {dismissedTiles["Engineering"] ? (
+         <button onClick={(e) => { e.stopPropagation(); handleRestore("Engineering"); }} className="text-[13px] font-medium min-h-[44px] px-4 py-2.5 rounded-lg bg-ai-tile-foreground/10 text-ai-tile-foreground/90 hover:bg-ai-tile-foreground/15 transition-all duration-200">
+          {dismissedTiles["Engineering"] === "snoozed" ? "Unsnooze" : "Restore"}
+         </button>
+        ) : (
+         <>
+          <button onClick={(e) => { e.stopPropagation(); handleDismiss("Engineering", "snoozed"); }} className="text-[13px] font-medium min-h-[44px] px-4 py-2.5 rounded-lg bg-ai-tile-foreground/10 text-ai-tile-foreground/90 hover:bg-ai-tile-foreground/15 transition-all duration-200">
+           Snooze
+          </button>
+          <button onClick={(e) => { e.stopPropagation(); handleDismiss("Engineering", "dismissed"); }} className="text-[13px] font-medium min-h-[44px] px-4 py-2.5 rounded-lg bg-ai-tile-foreground/10 text-ai-tile-foreground/90 hover:bg-ai-tile-foreground/15 transition-all duration-200">
+           Dismiss
+          </button>
+         </>
+        )}
+       </div>
+      </div>
+     </div>
     </div>
    </div>
+  </>
+  );
+   })()}
 
    {/* Spotlight Ask bar removed — the global FloatingCommandBar (⌘K) now serves this purpose */}
 
-   {/* ─── THINGS TO KEEP IN MIND ─── */}
+   {/* ─── THINGS TO KEEP IN MIND — ordered by urgency ─── */}
    {(() => {
-    // Mixed content items - department signals alongside cross-domain HR tasks
+    // Ordered by urgency: watch items first, then info items
     const thisWeekItems = [
-     {
-      id: "comp-review",
-      severity: "info" as const,
-      headline: "Q1 comp review cycle opens Monday. 4 departments, 203 employees.",
-     },
      {
       id: "finance-mgmt",
       severity: "watch" as const,
       headline: "Finance has a quiet management gap forming. Same early pattern as Engineering.",
       deptName: "Finance",
+     },
+     {
+      id: "comp-review",
+      severity: "info" as const,
+      headline: "Q1 comp review cycle opens Monday. 4 departments, 203 employees.",
      },
      {
       id: "new-hires",
@@ -966,15 +760,63 @@ const NadiaHomeContent = ({ onToggleActivity, onNavigate }: { onSelectDept?: (na
 
     const expandedItem = expandedDept; // reuse expandedDept state for item IDs too
 
+    // CTA buttons shared by all tiles — contextual labels when previously snoozed/dismissed
+    const tileCTAs = (tileId: string) => {
+     const prevState = dismissedTiles[tileId];
+     return (
+      <div className="flex items-center gap-2 flex-wrap">
+       <button onClick={(e) => e.stopPropagation()} className="text-[13px] font-medium min-h-[44px] px-4 py-2.5 rounded-lg bg-foreground/[0.07] text-foreground hover:bg-foreground/[0.12] transition-all duration-200">
+        Ask about this
+       </button>
+       {prevState ? (
+        <button onClick={(e) => { e.stopPropagation(); handleRestore(tileId); }} className="text-[13px] font-medium min-h-[44px] px-4 py-2.5 rounded-lg bg-foreground/[0.07] text-foreground/80 hover:bg-foreground/[0.12] transition-all duration-200">
+         {prevState === "snoozed" ? "Unsnooze" : "Restore"}
+        </button>
+       ) : (
+        <>
+         <button onClick={(e) => { e.stopPropagation(); handleDismiss(tileId, "snoozed"); }} className="text-[13px] font-medium min-h-[44px] px-4 py-2.5 rounded-lg bg-foreground/[0.07] text-foreground/80 hover:bg-foreground/[0.12] transition-all duration-200">
+          Snooze
+         </button>
+         <button onClick={(e) => { e.stopPropagation(); handleDismiss(tileId, "dismissed"); }} className="text-[13px] font-medium min-h-[44px] px-4 py-2.5 rounded-lg bg-foreground/[0.07] text-foreground/80 hover:bg-foreground/[0.12] transition-all duration-200">
+          Dismiss
+         </button>
+        </>
+       )}
+      </div>
+     );
+    };
+
     return (
      <div className="mb-8">
-      <span className={cn(monoLabel, "text-muted-foreground/70 mb-4 block")} style={{ ...monoFont, opacity: expandedItem && expandedItem !== "Engineering" && !thisWeekItems.some(i => i.id === expandedItem || i.deptName === expandedItem) ? 0.3 : 1, transition: "opacity 0.3s ease" }}>THINGS TO KEEP IN MIND</span>
+      <span className={cn(monoLabel, "text-muted-foreground/70 mb-4 block")} style={monoFont}>THINGS TO KEEP IN MIND</span>
       <div className="space-y-2">
        {thisWeekItems.map(item => {
-        const isThisExpanded = expandedItem === (item.deptName || item.id);
-        const isFaded = expandedItem && !isThisExpanded && expandedItem !== "Engineering";
+        // Always use item.id as the canonical tile ID (must match allTileIds)
+        const tileId = item.id;
+        const isThisExpanded = expandedItem === tileId;
         const deptData = item.deptName ? departments.find(d => d.name === item.deptName) : null;
         const narrative = item.deptName ? narratives[item.deptName] : null;
+
+        // Dismissed/snoozed and NOT currently expanded — show collapsed row, no bg
+        if (dismissedTiles[tileId] && !isThisExpanded) {
+         return (
+          <div
+           key={item.id}
+           className="flex items-center gap-3 px-5 min-h-[44px] rounded-xl border border-border/20 cursor-pointer hover:border-border/40 transition-all duration-300 ease-in-out"
+           style={{ animation: "slideDown 0.35s cubic-bezier(0.4, 0, 0.2, 1)" }}
+           onClick={() => openDept(tileId)}
+           role="button"
+           tabIndex={0}
+           onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDept(tileId); } }}
+          >
+           <div className="w-6 h-6 rounded-full bg-healthy/15 flex items-center justify-center shrink-0">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="hsl(var(--healthy))" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+           </div>
+           <span className="text-[14px] text-muted-foreground line-through">{item.headline}</span>
+           <span className="text-[11px] text-muted-foreground/60 ml-auto" style={monoFont}>{dismissedTiles[tileId] === "snoozed" ? "Snoozed" : "Dismissed"}</span>
+          </div>
+         );
+        }
 
         const headerRow = (
          <div className="flex items-center justify-between">
@@ -992,143 +834,149 @@ const NadiaHomeContent = ({ onToggleActivity, onNavigate }: { onSelectDept?: (na
          </div>
         );
 
-        if (isThisExpanded) {
-         return (
-          <div key={item.id} className="relative" style={{ zIndex: 20 }}>
-           <div
-            className="absolute top-0 left-0 right-0 bg-card rounded-2xl px-6 py-5 shadow-xl cursor-pointer"
-            onClick={() => closeDept()}
-           >
-            {headerRow}
-            {/* Expanded detail depends on item type */}
-            {deptData && narrative ? (
-             renderDeptDetail(deptData, narrative)
-            ) : item.id === "comp-review" ? (
-             <div
-              className="overflow-hidden"
-              style={{
-               maxHeight: expandVisible ? 900 : 0,
-               opacity: expandVisible ? 1 : 0,
-               transition: "max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease 0.1s",
-              }}
-             >
-              <div className="space-y-4" style={{ paddingTop: 20 }}>
-               <div className="p-5 rounded-xl border-l-[3px] bg-primary/[0.04] border-primary">
-                <p className={cn(monoLabel, "text-muted-foreground/70 mb-1.5")} style={monoFont}>Opens in 3 days</p>
-                <p className="text-[13px] leading-relaxed text-foreground mb-2">
-                 The Q1 compensation review covers all 203 employees across 4 departments. Sales and Engineering have the widest comp-to-market gaps and should be prioritized.
-                </p>
-                <p className="text-[12px] text-muted-foreground mb-3">
-                 Last cycle took 3.2 weeks to close. Budget approved: $420K adjustment pool.
-                </p>
-                <div className="flex items-center gap-3">
-                 <button className="inline-flex items-center gap-2 text-[12px] font-medium px-4 py-2 rounded-lg bg-foreground/[0.07] text-foreground hover:bg-foreground/[0.12] transition-all duration-200"
-                  onClick={(e) => e.stopPropagation()}
-                 >
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-                  Open comp review
-                 </button>
-                </div>
-               </div>
-               {/* Departments needing attention */}
-               <div className="grid grid-cols-2 gap-3">
-                {[
-                 { name: "Sales", gap: "12% below", urgency: "High" },
-                 { name: "Engineering", gap: "8% below", urgency: "High" },
-                 { name: "Finance", gap: "4% below", urgency: "Medium" },
-                 { name: "Marketing", gap: "On target", urgency: "Low" },
-                ].map(d => (
-                 <div key={d.name} className="flex items-center justify-between p-3 rounded-lg bg-secondary/30">
-                  <div>
-                   <p className="text-[12px] font-medium text-card-foreground">{d.name}</p>
-                   <p className="text-[11px] text-muted-foreground">{d.gap}</p>
-                  </div>
-                  <span className={cn("text-[9px] font-medium px-2 py-0.5 rounded-full", d.urgency === "High" ? "bg-risk/10 text-risk" : d.urgency === "Medium" ? "bg-watch/10 text-watch" : "bg-healthy/10 text-healthy")} style={monoFont}>
-                   {d.urgency}
-                  </span>
-                 </div>
-                ))}
-               </div>
-               <div className="flex items-center gap-2 flex-wrap pt-3 border-t border-border/30">
-                <span className="text-[10px] text-muted-foreground/70 mr-1">Sources</span>
-                <SourceChip label="Comp Review" />
-                <SourceChip label="HiBob" />
-                <SourceChip label="Market data" />
-               </div>
-              </div>
-             </div>
-            ) : item.id === "new-hires" ? (
-             <div
-              className="overflow-hidden"
-              style={{
-               maxHeight: expandVisible ? 900 : 0,
-               opacity: expandVisible ? 1 : 0,
-               transition: "max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease 0.1s",
-              }}
-             >
-              <div className="space-y-4" style={{ paddingTop: 20 }}>
-               <div className="p-5 rounded-xl border-l-[3px] bg-primary/[0.04] border-primary">
-                <p className={cn(monoLabel, "text-muted-foreground/70 mb-1.5")} style={monoFont}>Starting March 20</p>
-                <p className="text-[13px] leading-relaxed text-foreground mb-2">
-                 Jamie Torres (Engineering, Frontend) and Preet Kaur (Sales, Enterprise). Both have buddy assignments but missing IT setup confirmation.
-                </p>
-                <div className="mt-3 space-y-2">
-                 {[
-                  { task: "Welcome email drafted", done: true },
-                  { task: "Buddy assigned", done: true },
-                  { task: "IT equipment confirmed", done: false },
-                  { task: "First-week schedule shared", done: false },
-                  { task: "30-day check-in scheduled", done: false },
-                 ].map((t, i) => (
-                  <div key={i} className="flex items-center gap-2">
-                   <div className={cn("w-3.5 h-3.5 rounded-full border-2 flex items-center justify-center shrink-0", t.done ? "border-healthy bg-healthy/10" : "border-muted-foreground/20")}>
-                    {t.done && <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="hsl(var(--healthy))" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>}
-                   </div>
-                   <span className={cn("text-[12px]", t.done ? "text-muted-foreground line-through" : "text-card-foreground")}>{t.task}</span>
-                  </div>
-                 ))}
-                </div>
-                {/* Progress bar */}
-                <div className="mt-4">
-                 <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-[10px] text-muted-foreground/70" style={monoFont}>Onboarding readiness</span>
-                  <span className="text-[10px] font-medium text-card-foreground" style={monoFont}>2 of 5</span>
-                 </div>
-                 <div className="h-1.5 bg-secondary rounded-full overflow-hidden">
-                  <div className="h-full bg-watch rounded-full transition-all duration-500" style={{ width: "40%" }} />
-                 </div>
-                </div>
-               </div>
-               <div className="flex items-center gap-3">
-                <button className="inline-flex items-center gap-2 text-[12px] font-medium px-4 py-2 rounded-lg bg-foreground/[0.07] text-foreground hover:bg-foreground/[0.12] transition-all duration-200"
-                 onClick={(e) => e.stopPropagation()}
-                >
-                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-                 View onboarding checklists in HiBob
-                </button>
-               </div>
-               <div className="flex items-center gap-2 flex-wrap pt-3 border-t border-border/30">
-                <span className="text-[10px] text-muted-foreground/70 mr-1">Sources</span>
-                <SourceChip label="HiBob" />
-                <SourceChip label="Outlook" />
-               </div>
-              </div>
-             </div>
-            ) : null}
-           </div>
-           <div className="invisible py-4 px-6"><div className="h-6" /></div>
-          </div>
-         );
-        }
-
         return (
          <div
           key={item.id}
-          onClick={() => openDept(item.deptName || item.id)}
-          className="w-full bg-card rounded-2xl px-6 py-4 text-left transition-all duration-300 cursor-pointer group hover:shadow-sm hover:bg-foreground/[0.01]"
-          style={{ opacity: isFaded ? 0.3 : 1, transition: "opacity 0.3s ease, box-shadow 0.2s ease" }}
+          onClick={() => isThisExpanded ? closeDept() : openDept(tileId)}
+          className={cn(
+           "w-full bg-card rounded-2xl px-6 py-4 text-left transition-all duration-300 cursor-pointer",
+           isThisExpanded ? "shadow-md" : "hover:shadow-sm"
+          )}
          >
           {headerRow}
+
+          {/* Expanded detail — animated maxHeight transition for smooth open/close */}
+          <div
+           className="overflow-hidden"
+           style={{
+            maxHeight: isThisExpanded && expandVisible ? 900 : 0,
+            opacity: isThisExpanded && expandVisible ? 1 : 0,
+            transition: "max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease 0.1s",
+           }}
+          >
+           <div className="mt-4 space-y-4">
+            {/* Finance department detail — side-by-side chart + signals */}
+            {deptData && narrative ? (
+             <>
+              <div className="grid grid-cols-2 gap-6 items-start">
+               {/* Left: Chart */}
+               <div className="bg-secondary/30 rounded-xl p-3">
+                <MultiSignalChart dept={deptData} />
+               </div>
+               {/* Right: Converging signals, vertically centered */}
+               <div className="flex flex-col justify-center h-full space-y-2">
+                <p className={cn(monoLabel, "text-muted-foreground/70 mb-1")} style={monoFont}>Converging signals</p>
+                {(signalBullets[deptData.name] || []).map((bullet: string, i: number) => (
+                 <div key={i} className="flex items-baseline gap-2">
+                  <span className="text-muted-foreground/30 text-[10px] shrink-0">—</span>
+                  <p className="text-[13px] leading-snug text-foreground/80">{bullet}</p>
+                 </div>
+                ))}
+               </div>
+              </div>
+              {/* Suggested action */}
+              <div className="p-5 rounded-xl bg-secondary/30">
+               <p className={cn(monoLabel, "text-muted-foreground/70 mb-2")} style={monoFont}>Suggested action</p>
+               <p className="text-[14px] leading-relaxed text-foreground/90">{narrative.recommendation}</p>
+              </div>
+              {/* CTAs at bottom of tile */}
+              <div className="flex items-center gap-2 flex-wrap">
+               <button
+                onClick={(e) => { e.stopPropagation(); handleAction(deptData.name, narrative.action); }}
+                className="inline-flex items-center gap-2 text-[13px] font-semibold min-h-[44px] px-5 py-2.5 rounded-lg bg-foreground text-background hover:opacity-90 transition-all duration-200"
+               >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                {narrative.action.label}
+               </button>
+               {tileCTAs(tileId)}
+              </div>
+             </>
+            ) : item.id === "comp-review" ? (
+             <>
+              <div className="p-5 rounded-xl bg-secondary/30">
+               <p className={cn(monoLabel, "text-muted-foreground/70 mb-1.5")} style={monoFont}>Opens in 3 days</p>
+               <p className="text-[14px] leading-relaxed text-foreground mb-2">
+                The Q1 compensation review covers all 203 employees across 4 departments. Sales and Engineering have the widest comp-to-market gaps and should be prioritized.
+               </p>
+               <p className="text-[13px] text-muted-foreground">
+                Last cycle took 3.2 weeks to close. Budget approved: $420K adjustment pool.
+               </p>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+               {[
+                { name: "Sales", gap: "12% below", urgency: "High" },
+                { name: "Engineering", gap: "8% below", urgency: "High" },
+                { name: "Finance", gap: "4% below", urgency: "Medium" },
+                { name: "Marketing", gap: "On target", urgency: "Low" },
+               ].map(d => (
+                <div key={d.name} className="flex items-center justify-between p-3 rounded-lg bg-secondary/30 min-h-[44px]">
+                 <div>
+                  <p className="text-[13px] font-medium text-card-foreground">{d.name}</p>
+                  <p className="text-[12px] text-muted-foreground">{d.gap}</p>
+                 </div>
+                 <span className={cn("text-[11px] font-medium px-2.5 py-1 rounded-full", d.urgency === "High" ? "bg-risk/10 text-risk" : d.urgency === "Medium" ? "bg-watch/10 text-watch" : "bg-healthy/10 text-healthy")} style={monoFont}>
+                  {d.urgency}
+                 </span>
+                </div>
+               ))}
+              </div>
+              {/* CTAs at bottom of tile */}
+              <div className="flex items-center gap-2 flex-wrap">
+               <button className="inline-flex items-center gap-2 text-[13px] font-semibold min-h-[44px] px-5 py-2.5 rounded-lg bg-foreground text-background hover:opacity-90 transition-all duration-200"
+                onClick={(e) => e.stopPropagation()}
+               >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                Open comp review
+               </button>
+               {tileCTAs(tileId)}
+              </div>
+             </>
+            ) : item.id === "new-hires" ? (
+             <>
+              <div className="p-5 rounded-xl bg-secondary/30">
+               <p className={cn(monoLabel, "text-muted-foreground/70 mb-1.5")} style={monoFont}>Starting March 20</p>
+               <p className="text-[14px] leading-relaxed text-foreground mb-2">
+                Jamie Torres (Engineering, Frontend) and Preet Kaur (Sales, Enterprise). Both have buddy assignments but missing IT setup confirmation.
+               </p>
+               <div className="mt-3 space-y-2">
+                {[
+                 { task: "Welcome email drafted", done: true },
+                 { task: "Buddy assigned", done: true },
+                 { task: "IT equipment confirmed", done: false },
+                 { task: "First-week schedule shared", done: false },
+                 { task: "30-day check-in scheduled", done: false },
+                ].map((t, i) => (
+                 <div key={i} className="flex items-center gap-2 min-h-[32px]">
+                  <div className={cn("w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0", t.done ? "border-healthy bg-healthy/10" : "border-muted-foreground/30")}>
+                   {t.done && <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="hsl(var(--healthy))" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>}
+                  </div>
+                  <span className={cn("text-[13px]", t.done ? "text-muted-foreground line-through" : "text-card-foreground")}>{t.task}</span>
+                 </div>
+                ))}
+               </div>
+               <div className="mt-4">
+                <div className="flex items-center justify-between mb-1.5">
+                 <span className="text-[11px] text-muted-foreground/70" style={monoFont}>Onboarding readiness</span>
+                 <span className="text-[11px] font-medium text-card-foreground" style={monoFont}>2 of 5</span>
+                </div>
+                <div className="h-2 bg-secondary rounded-full overflow-hidden">
+                 <div className="h-full bg-watch rounded-full transition-all duration-500" style={{ width: "40%" }} />
+                </div>
+               </div>
+              </div>
+              {/* CTAs at bottom of tile */}
+              <div className="flex items-center gap-2 flex-wrap">
+               <button className="inline-flex items-center gap-2 text-[13px] font-semibold min-h-[44px] px-5 py-2.5 rounded-lg bg-foreground text-background hover:opacity-90 transition-all duration-200"
+                onClick={(e) => e.stopPropagation()}
+               >
+                Complete onboarding setup
+               </button>
+               {tileCTAs(tileId)}
+              </div>
+             </>
+            ) : null}
+           </div>
+          </div>
          </div>
         );
        })}
@@ -1165,14 +1013,61 @@ const NadiaHomeContent = ({ onToggleActivity, onNavigate }: { onSelectDept?: (na
 
     return (
      <div className="mb-8">
-      <span className={cn(monoLabel, "text-muted-foreground/70 mb-4 block")} style={{ ...monoFont, opacity: expandedItem && expandedItem !== "Engineering" && !horizonItems.some(i => i.id === expandedItem) ? 0.3 : 1, transition: "opacity 0.3s ease" }}>ON THE HORIZON</span>
+      <span className={cn(monoLabel, "text-muted-foreground/70 mb-4 block")} style={monoFont}>ON THE HORIZON</span>
       <div className="space-y-2">
        {horizonItems.map(item => {
         const isThisExpanded = expandedItem === item.id;
-        const isFaded = expandedItem && !isThisExpanded && expandedItem !== "Engineering";
+        const isDismissed = dismissedTiles[item.id];
 
         // Days-left badge color
         const daysColor = item.daysLeft <= 14 ? "text-risk bg-risk/10" : item.daysLeft <= 30 ? "text-watch bg-watch/10" : "text-muted-foreground bg-secondary";
+
+        // If dismissed/snoozed and NOT expanded — show collapsed row, no bg
+        if (isDismissed && !isThisExpanded) {
+         return (
+          <div
+           key={item.id}
+           className="flex items-center gap-3 px-5 min-h-[44px] rounded-xl border border-border/20 cursor-pointer hover:border-border/40 transition-all duration-300 ease-in-out"
+           style={{ animation: "slideDown 0.35s cubic-bezier(0.4, 0, 0.2, 1)" }}
+           onClick={() => openDept(item.id)}
+           role="button"
+           tabIndex={0}
+           onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDept(item.id); } }}
+          >
+           <div className="w-6 h-6 rounded-full bg-healthy/15 flex items-center justify-center shrink-0">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-healthy"><polyline points="20 6 9 17 4 12"/></svg>
+           </div>
+           <span className="text-[14px] text-muted-foreground line-through">{item.headline}</span>
+           <span className="text-[11px] text-muted-foreground/60 ml-auto" style={monoFont}>{isDismissed === "snoozed" ? "Snoozed" : "Dismissed"}</span>
+          </div>
+         );
+        }
+
+        // CTA buttons for horizon tiles — contextual labels when previously snoozed/dismissed
+        const horizonCTAs = (tileId: string) => {
+         const prevState = dismissedTiles[tileId];
+         return (
+          <div className="flex items-center gap-2 flex-wrap">
+           <button onClick={(e) => e.stopPropagation()} className="text-[13px] font-medium min-h-[44px] px-4 py-2.5 rounded-lg bg-foreground/[0.07] text-foreground hover:bg-foreground/[0.12] transition-all duration-200">
+            Ask about this
+           </button>
+           {prevState ? (
+            <button onClick={(e) => { e.stopPropagation(); handleRestore(tileId); }} className="text-[13px] font-medium min-h-[44px] px-4 py-2.5 rounded-lg bg-foreground/[0.07] text-foreground/80 hover:bg-foreground/[0.12] transition-all duration-200">
+             {prevState === "snoozed" ? "Unsnooze" : "Restore"}
+            </button>
+           ) : (
+            <>
+             <button onClick={(e) => { e.stopPropagation(); handleDismiss(tileId, "snoozed"); }} className="text-[13px] font-medium min-h-[44px] px-4 py-2.5 rounded-lg bg-foreground/[0.07] text-foreground/80 hover:bg-foreground/[0.12] transition-all duration-200">
+              Snooze
+             </button>
+             <button onClick={(e) => { e.stopPropagation(); handleDismiss(tileId, "dismissed"); }} className="text-[13px] font-medium min-h-[44px] px-4 py-2.5 rounded-lg bg-foreground/[0.07] text-foreground/80 hover:bg-foreground/[0.12] transition-all duration-200">
+              Dismiss
+             </button>
+            </>
+           )}
+          </div>
+         );
+        };
 
         const headerRow = (
          <div className="flex items-center justify-between gap-3">
@@ -1196,168 +1091,151 @@ const NadiaHomeContent = ({ onToggleActivity, onNavigate }: { onSelectDept?: (na
          </div>
         );
 
-        if (isThisExpanded) {
-         return (
-          <div key={item.id} className="relative" style={{ zIndex: 20 }}>
-           <div
-            className="absolute top-0 left-0 right-0 bg-card rounded-2xl px-6 py-5 shadow-xl cursor-pointer"
-            onClick={() => closeDept()}
-           >
-            {headerRow}
-            <div
-             className="overflow-hidden"
-             style={{
-              maxHeight: expandVisible ? 900 : 0,
-              opacity: expandVisible ? 1 : 0,
-              transition: "max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease 0.1s",
-             }}
-            >
-             <div className="space-y-4" style={{ paddingTop: 20 }}>
-              {item.id === "offsite" && (
-               <>
-                <div className="p-5 rounded-xl border-l-[3px] bg-secondary/30 border-muted-foreground/20">
-                 <p className={cn(monoLabel, "text-muted-foreground/70 mb-1.5")} style={monoFont}>Planning window</p>
-                 <p className="text-[13px] leading-relaxed text-foreground mb-2">
-                  Last offsite (Nov) drove a measurable engagement lift in Marketing (+6pts). Venue booking typically needs 4 weeks lead time. Budget request hasn't been submitted yet.
-                 </p>
-                 <p className="text-[12px] text-muted-foreground mb-3">
-                  Suggested focus areas based on current data: cross-team collaboration (Engineering x Sales alignment), manager development workshop, and recognition ceremony.
-                 </p>
-                </div>
-                <div className="grid grid-cols-3 gap-3">
-                 {[
-                  { label: "Venue", status: "Not started" },
-                  { label: "Budget", status: "Not submitted" },
-                  { label: "Agenda", status: "Draft ready" },
-                 ].map(t => (
-                  <div key={t.label} className="p-3 rounded-lg bg-secondary/30 text-center">
-                   <p className="text-[10px] text-muted-foreground/70 mb-1" style={monoFont}>{t.label}</p>
-                   <p className="text-[12px] font-medium text-card-foreground">{t.status}</p>
-                  </div>
-                 ))}
-                </div>
-               </>
-              )}
-              {item.id === "compliance" && (
-               <>
-                <div className="p-5 rounded-xl border-l-[3px] bg-secondary/30 border-watch">
-                 <p className={cn(monoLabel, "text-muted-foreground/70 mb-1.5")} style={monoFont}>34 days remaining</p>
-                 <p className="text-[13px] leading-relaxed text-foreground mb-2">
-                  78 of 203 employees have completed the annual training. Engineering and Sales are the furthest behind. A reminder goes out automatically at the 2-week mark.
-                 </p>
-                 {/* Completion progress */}
-                 <div className="mt-3">
-                  <div className="flex items-center justify-between mb-1.5">
-                   <span className="text-[10px] text-muted-foreground/70" style={monoFont}>Org-wide completion</span>
-                   <span className="text-[10px] font-medium text-card-foreground" style={monoFont}>78 / 203 (38%)</span>
-                  </div>
-                  <div className="h-2 bg-secondary rounded-full overflow-hidden">
-                   <div className="h-full bg-watch rounded-full transition-all duration-500" style={{ width: "38%" }} />
-                  </div>
-                 </div>
-                </div>
-                <div className="grid grid-cols-2 gap-3 mt-1">
-                 {[
-                  { name: "People Ops", pct: 80 },
-                  { name: "Marketing", pct: 62 },
-                  { name: "Customer Success", pct: 45 },
-                  { name: "Finance", pct: 40 },
-                  { name: "Sales", pct: 28 },
-                  { name: "Engineering", pct: 18 },
-                 ].map(d => (
-                  <div key={d.name} className="flex items-center gap-3 p-2.5 rounded-lg bg-secondary/20">
-                   <div className="flex-1 min-w-0">
-                    <p className="text-[11px] text-card-foreground">{d.name}</p>
-                    <div className="h-1 bg-secondary rounded-full overflow-hidden mt-1">
-                     <div className={cn("h-full rounded-full", d.pct >= 60 ? "bg-healthy" : d.pct >= 35 ? "bg-watch" : "bg-risk")} style={{ width: `${d.pct}%` }} />
-                    </div>
-                   </div>
-                   <span className="text-[10px] font-medium tabular-nums text-muted-foreground" style={monoFont}>{d.pct}%</span>
-                  </div>
-                 ))}
-                </div>
-                <div className="flex items-center gap-2 flex-wrap pt-3 border-t border-border/30">
-                 <span className="text-[10px] text-muted-foreground/70 mr-1">Sources</span>
-                 <SourceChip label="LMS" />
-                 <SourceChip label="HiBob" />
-                </div>
-               </>
-              )}
-              {item.id === "review-cycle" && (
-               <>
-                <div className="p-5 rounded-xl border-l-[3px] bg-secondary/30 border-muted-foreground/20">
-                 <p className={cn(monoLabel, "text-muted-foreground/70 mb-1.5")} style={monoFont}>Prep tasks</p>
-                 <p className="text-[13px] leading-relaxed text-foreground mb-2">
-                  Q2 reviews cover all 203 employees. Last cycle, 23% of reviews were submitted late. Two things that helped: manager training 2 weeks before launch, and pre-populated self-assessments.
-                 </p>
-                 <p className="text-[12px] text-muted-foreground mb-3">
-                  Workleap can auto-generate review templates based on each employee's goals and recent feedback. This saved ~4 hours per manager last cycle.
-                 </p>
-                </div>
-                <div className="space-y-2 mt-1">
-                 {[
-                  { task: "Confirm review template", due: "2 weeks before launch", done: false },
-                  { task: "Schedule manager training session", due: "3 weeks before launch", done: false },
-                  { task: "Enable self-assessment pre-population", due: "1 week before launch", done: false },
-                 ].map((t, i) => (
-                  <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-secondary/20">
-                   <div className="flex items-center gap-2">
-                    <div className="w-3.5 h-3.5 rounded-full border-2 border-muted-foreground/20 shrink-0" />
-                    <span className="text-[12px] text-card-foreground">{t.task}</span>
-                   </div>
-                   <span className="text-[10px] text-muted-foreground/70" style={monoFont}>{t.due}</span>
-                  </div>
-                 ))}
-                </div>
-                <div className="flex items-center gap-2 flex-wrap pt-3 border-t border-border/30">
-                 <span className="text-[10px] text-muted-foreground/70 mr-1">Sources</span>
-                 <SourceChip label="Performance Review" />
-                 <SourceChip label="Last cycle data" />
-                </div>
-               </>
-              )}
-              {item.id === "engagement-survey" && (
-               <>
-                <div className="p-5 rounded-xl border-l-[3px] bg-secondary/30 border-muted-foreground/20">
-                 <p className={cn(monoLabel, "text-muted-foreground/70 mb-1.5")} style={monoFont}>Design phase</p>
-                 <p className="text-[13px] leading-relaxed text-foreground mb-2">
-                  Last year's survey had a 74% response rate. Top areas employees wanted more focus on: career development, recognition, and manager communication.
-                 </p>
-                 <p className="text-[12px] text-muted-foreground mb-3">
-                  Workleap can suggest updated questions based on this year's signals - for example, adding items around management quality given the patterns in Engineering and Finance.
-                 </p>
-                </div>
-                <div className="flex items-center gap-3 mt-1">
-                 <button className="inline-flex items-center gap-2 text-[12px] font-medium px-4 py-2 rounded-lg bg-foreground/[0.07] text-foreground hover:bg-foreground/[0.12] transition-all duration-200"
-                  onClick={(e) => e.stopPropagation()}
-                 >
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-                  Open survey builder
-                 </button>
-                </div>
-                <div className="flex items-center gap-2 flex-wrap pt-3 border-t border-border/30">
-                 <span className="text-[10px] text-muted-foreground/70 mr-1">Sources</span>
-                 <SourceChip label="Pulse Survey" />
-                 <SourceChip label="Last year's results" />
-                </div>
-               </>
-              )}
-             </div>
-            </div>
-           </div>
-           <div className="invisible py-4 px-6"><div className="h-6" /></div>
-          </div>
-         );
-        }
-
         return (
          <div
           key={item.id}
-          onClick={() => openDept(item.id)}
-          className="w-full text-left rounded-2xl px-6 py-4 bg-transparent transition-all duration-300 cursor-pointer group hover:bg-card hover:shadow-sm"
-          style={{ opacity: isFaded ? 0.3 : 1, transition: "opacity 0.3s ease, box-shadow 0.2s ease" }}
+          onClick={() => isThisExpanded ? closeDept() : openDept(item.id)}
+          className={cn(
+           "w-full text-left rounded-2xl px-6 py-4 transition-all duration-300 cursor-pointer",
+           isThisExpanded ? "bg-card shadow-md" : "bg-transparent group hover:bg-card hover:shadow-sm"
+          )}
          >
           {headerRow}
+          {/* In-place expanded content — pushes siblings down */}
+          <div
+           className="overflow-hidden"
+           style={{
+            maxHeight: isThisExpanded && expandVisible ? 900 : 0,
+            opacity: isThisExpanded && expandVisible ? 1 : 0,
+            transition: "max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease 0.1s",
+           }}
+          >
+           <div className="space-y-4" style={{ paddingTop: 20 }}>
+            {item.id === "offsite" && (
+             <>
+              <div className="p-5 rounded-xl border-l-[3px] bg-secondary/30 border-muted-foreground/20">
+               <p className={cn(monoLabel, "text-muted-foreground/70 mb-1.5")} style={monoFont}>Planning window</p>
+               <p className="text-[13px] leading-relaxed text-foreground mb-2">
+                Last offsite (Nov) drove a measurable engagement lift in Marketing (+6pts). Venue booking typically needs 4 weeks lead time. Budget request hasn't been submitted yet.
+               </p>
+               <p className="text-[12px] text-muted-foreground mb-3">
+                Suggested focus areas based on current data: cross-team collaboration (Engineering x Sales alignment), manager development workshop, and recognition ceremony.
+               </p>
+              </div>
+              <div className="grid grid-cols-3 gap-3">
+               {[
+                { label: "Venue", status: "Not started" },
+                { label: "Budget", status: "Not submitted" },
+                { label: "Agenda", status: "Draft ready" },
+               ].map(t => (
+                <div key={t.label} className="p-3 rounded-lg bg-secondary/30 text-center">
+                 <p className="text-[10px] text-muted-foreground/70 mb-1" style={monoFont}>{t.label}</p>
+                 <p className="text-[12px] font-medium text-card-foreground">{t.status}</p>
+                </div>
+               ))}
+              </div>
+              {/* CTAs at bottom of tile */}
+              <div className="pt-3 border-t border-border/30">
+               <p className={cn(monoLabel, "text-muted-foreground/70 mb-2")} style={monoFont}>Suggested action</p>
+               <div className="flex items-center gap-2 flex-wrap">
+                <button onClick={(e) => e.stopPropagation()} className="text-[13px] font-semibold min-h-[44px] px-5 py-2.5 rounded-lg bg-foreground text-background hover:opacity-90 transition-all duration-200">
+                 Start offsite planning
+                </button>
+                {horizonCTAs(item.id)}
+               </div>
+              </div>
+             </>
+            )}
+            {item.id === "compliance" && (
+             <>
+              <div className="p-5 rounded-xl border-l-[3px] bg-secondary/30 border-watch">
+               <p className={cn(monoLabel, "text-muted-foreground/70 mb-1.5")} style={monoFont}>34 days remaining</p>
+               <p className="text-[14px] leading-relaxed text-foreground mb-2">
+                78 of 203 employees have completed the annual training. Engineering and Sales are the furthest behind. A reminder goes out automatically at the 2-week mark.
+               </p>
+               {/* Completion progress */}
+               <div className="mt-3">
+                <div className="flex items-center justify-between mb-1.5">
+                 <span className="text-[10px] text-muted-foreground/70" style={monoFont}>Org-wide completion</span>
+                 <span className="text-[10px] font-medium text-card-foreground" style={monoFont}>78 / 203 (38%)</span>
+                </div>
+                <div className="h-2 bg-secondary rounded-full overflow-hidden">
+                 <div className="h-full bg-watch rounded-full transition-all duration-500" style={{ width: "38%" }} />
+                </div>
+               </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3 mt-1">
+               {[
+                { name: "People Ops", pct: 80 },
+                { name: "Marketing", pct: 62 },
+                { name: "Customer Success", pct: 45 },
+                { name: "Finance", pct: 40 },
+                { name: "Sales", pct: 28 },
+                { name: "Engineering", pct: 18 },
+               ].map(d => (
+                <div key={d.name} className="flex items-center gap-3 p-2.5 rounded-lg bg-secondary/20">
+                 <div className="flex-1 min-w-0">
+                  <p className="text-[11px] text-card-foreground">{d.name}</p>
+                  <div className="h-1 bg-secondary rounded-full overflow-hidden mt-1">
+                   <div className={cn("h-full rounded-full", d.pct >= 60 ? "bg-healthy" : d.pct >= 35 ? "bg-watch" : "bg-risk")} style={{ width: `${d.pct}%` }} />
+                  </div>
+                 </div>
+                 <span className="text-[10px] font-medium tabular-nums text-muted-foreground" style={monoFont}>{d.pct}%</span>
+                </div>
+               ))}
+              </div>
+              {/* CTAs at bottom of tile */}
+              <div className="pt-3 border-t border-border/30">
+               <p className={cn(monoLabel, "text-muted-foreground/70 mb-2")} style={monoFont}>Suggested action</p>
+               <div className="flex items-center gap-2 flex-wrap">
+                <button onClick={(e) => e.stopPropagation()} className="text-[13px] font-semibold min-h-[44px] px-5 py-2.5 rounded-lg bg-foreground text-background hover:opacity-90 transition-all duration-200">
+                 Send training reminder
+                </button>
+                {horizonCTAs(item.id)}
+               </div>
+              </div>
+             </>
+            )}
+            {item.id === "review-cycle" && (
+             <>
+              <div className="p-5 rounded-xl border-l-[3px] bg-secondary/30 border-muted-foreground/20">
+               <p className={cn(monoLabel, "text-muted-foreground/70 mb-1.5")} style={monoFont}>Prep tasks</p>
+               <p className="text-[13px] leading-relaxed text-foreground mb-2">
+                Q2 reviews cover all 203 employees. Last cycle, 23% of reviews were submitted late. Two things that helped: manager training 2 weeks before launch, and pre-populated self-assessments.
+               </p>
+               <p className="text-[12px] text-muted-foreground mb-3">
+                Workleap can auto-generate review templates based on each employee's goals and recent feedback. This saved ~4 hours per manager last cycle.
+               </p>
+              </div>
+              <div className="space-y-2 mt-1">
+               {[
+                { task: "Confirm review template", due: "2 weeks before launch", done: false },
+                { task: "Schedule manager training session", due: "3 weeks before launch", done: false },
+                { task: "Enable self-assessment pre-population", due: "1 week before launch", done: false },
+               ].map((t, i) => (
+                <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-secondary/20">
+                 <div className="flex items-center gap-2">
+                  <div className="w-3.5 h-3.5 rounded-full border-2 border-muted-foreground/20 shrink-0" />
+                  <span className="text-[12px] text-card-foreground">{t.task}</span>
+                 </div>
+                 <span className="text-[10px] text-muted-foreground/70" style={monoFont}>{t.due}</span>
+                </div>
+               ))}
+              </div>
+              {/* CTAs at bottom of tile */}
+              <div className="pt-3 border-t border-border/30">
+               <p className={cn(monoLabel, "text-muted-foreground/70 mb-2")} style={monoFont}>Suggested action</p>
+               <div className="flex items-center gap-2 flex-wrap">
+                <button onClick={(e) => e.stopPropagation()} className="text-[13px] font-semibold min-h-[44px] px-5 py-2.5 rounded-lg bg-foreground text-background hover:opacity-90 transition-all duration-200">
+                 Set up review cycle
+                </button>
+                {horizonCTAs(item.id)}
+               </div>
+              </div>
+             </>
+            )}
+           </div>
+          </div>
          </div>
         );
        })}
