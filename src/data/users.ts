@@ -67,6 +67,8 @@ const tomSignals: Signal[] = [
     workprintNote:
       "With only 6 months of baseline, Lena's patterns are still forming. But skipping a meeting she always attends is a notable shift.",
     suggestedAction: "Worth a casual check-in in your next 1:1",
+    slackBrief:
+      "{handle} had an unusually quiet week — Slack down 45%, skipped design critique for the first time.",
     relatedMembers: ["lena-okafor"],
     generatedAt: "Today at 6:00am",
   },
@@ -209,6 +211,9 @@ const dianaSignals: Signal[] = [
       "Schedule a dedicated 1:1 with Carlos this week focused specifically on team health and what support he needs. Consider whether this warrants escalating to your VP for headcount acceleration.",
     actionLabel: "Add to Carlos's 1:1",
     todoLabel: "1:1 topic: team health",
+    slackBrief:
+      "Infrastructure has lost its 3rd engineer in 6 months — team down to 4 from 7, on-call unsustainable.",
+    slackActionLabel: "Add to Carlos's 1:1",
     relatedMembers: ["carlos-gutierrez"],
     generatedAt: "Today at 6:00am",
   },
@@ -235,6 +240,9 @@ const dianaSignals: Signal[] = [
     suggestedAction:
       "In your next 1:1 with James, ask directly: 'How are things going with [engineer]? I noticed the sprint history — what's your plan?' This gives him space to share while making clear you're aware.",
     actionLabel: "Add to James's 1:1",
+    slackBrief:
+      "{handle} may be avoiding a performance conversation — 3 consecutive sprint misses on his team, no action taken.",
+    slackActionLabel: "Add to James's 1:1",
     relatedMembers: ["james-whitfield"],
     generatedAt: "Today at 6:00am",
   },
@@ -261,6 +269,9 @@ const dianaSignals: Signal[] = [
     suggestedAction:
       "Set up a 3-way meeting with James, Aisha, and yourself to make a clear ownership decision. Come in with a recommendation — don't make them debate it in real-time.",
     actionLabel: "Schedule 3-way with James & Aisha",
+    slackBrief:
+      "Platform and Data teams have a competing API ownership dispute — blocking Q2 roadmap items.",
+    slackActionLabel: "Schedule 3-way with James & Aisha",
     relatedMembers: ["james-whitfield", "aisha-robinson"],
     generatedAt: "Today at 6:00am",
   },
@@ -286,6 +297,8 @@ const dianaSignals: Signal[] = [
       "As a manager of managers, org-wide engagement drops are your signal — individual managers may not see the pattern across teams. This needs a unified response, not four separate ones.",
     suggestedAction:
       "Consider an all-hands or skip-level listening session to address direction uncertainty directly. Coordinate with your managers on a consistent message.",
+    slackBrief:
+      "Engagement scores dropped across all 4 engineering teams — first synchronized decline in 18 months.",
     relatedMembers: [],
     generatedAt: "Today at 6:00am",
   },
@@ -309,6 +322,8 @@ const dianaSignals: Signal[] = [
     workprintNote:
       "Mei-Lin consistently runs smooth releases. Worth acknowledging in your next 1:1.",
     suggestedAction: "Nothing to do — already tracked",
+    slackBrief:
+      "Mei-Lin's mobile release branch cut completed on schedule — all P0s resolved, QA signed off.",
     relatedMembers: ["mei-lin-chang"],
     generatedAt: "Yesterday at 11:30pm",
   },
@@ -331,6 +346,8 @@ const dianaSignals: Signal[] = [
     workprintNote:
       "Regular skip-levels are especially important during periods of org-wide engagement drops.",
     suggestedAction: "Nothing to do — already handled",
+    slackBrief:
+      "Skip-level 1:1 reminders sent — 4 sessions this week, agendas pre-populated.",
     relatedMembers: [],
     generatedAt: "Yesterday at 11:30pm",
   },
@@ -621,6 +638,9 @@ const rajSignals: Signal[] = [
       "Have a direct but caring conversation: 'I've noticed some changes and I want to check in — how are you doing?' Focus on understanding, not metrics.",
     actionLabel: "Add to Marcus's 1:1",
     todoLabel: "1:1 topic: engagement check",
+    slackBrief:
+      "{handle} may be disengaging — response times doubled, Slack down 55%, stopped attending knowledge-sharing sessions.",
+    slackActionLabel: "Add to Marcus's 1:1",
     relatedMembers: ["marcus-johnson"],
     generatedAt: "Today at 6:00am",
   },
@@ -648,6 +668,9 @@ const rajSignals: Signal[] = [
       "Work with Kate on executive save plans for both accounts. Consider whether you need to join the next customer calls personally.",
     actionLabel: "Draft save plan with Kate",
     todoLabel: "Save plan: HealthFirst + MedCore",
+    slackBrief:
+      "Two of {handle}'s healthcare accounts are at churn risk — $300K ARR, renewals in 45 days.",
+    slackActionLabel: "Draft save plan with Kate",
     relatedMembers: ["kate-morrison"],
     generatedAt: "Today at 6:00am",
   },
@@ -674,6 +697,9 @@ const rajSignals: Signal[] = [
     suggestedAction:
       "Confirm you'll join Thursday's call with Emma. Review the implementation timeline before then.",
     actionLabel: "RSVP to Thursday's call",
+    slackBrief:
+      "{handle}'s enterprise account Meridian Corp has escalated — $450K ARR, executive review Thursday.",
+    slackActionLabel: "RSVP to Thursday's call",
     relatedMembers: ["emma-walsh"],
     generatedAt: "Today at 6:00am",
   },
@@ -699,6 +725,8 @@ const rajSignals: Signal[] = [
       "Derek is absorbing the overload silently. Managers who don't ask for help until they're burned out are harder to recover. Proactive rebalancing now prevents a bigger problem later.",
     suggestedAction:
       "Discuss account redistribution in your next 1:1 — consider moving 2-3 accounts to Ryan or Tyler as they complete onboarding.",
+    slackBrief:
+      "{handle} is overloaded after absorbing 3 accounts — after-hours work up 40%.",
     relatedMembers: ["derek-huang"],
     generatedAt: "Today at 6:00am",
   },
@@ -725,6 +753,9 @@ const rajSignals: Signal[] = [
     suggestedAction:
       "Have the promotion conversation this week. Come prepared with a title, timeline, and comp adjustment — don't just acknowledge her interest, make a concrete offer.",
     actionLabel: "Draft promotion case",
+    slackBrief:
+      "{handle}'s promotion conversation is overdue — brought up career growth in 3 consecutive 1:1s.",
+    slackActionLabel: "Draft promotion case",
     relatedMembers: ["olivia-taylor"],
     generatedAt: "Today at 6:00am",
   },
@@ -751,6 +782,9 @@ const rajSignals: Signal[] = [
     suggestedAction:
       "Offer to do a dry run with Tyler this week. Keep it supportive, not evaluative.",
     actionLabel: "Message Tyler about dry run",
+    slackBrief:
+      "{handle}'s first solo QBR is next week — may need a dry run.",
+    slackActionLabel: "Message Tyler about dry run",
     relatedMembers: ["tyler-brooks"],
     generatedAt: "Today at 6:00am",
   },
@@ -777,6 +811,8 @@ const rajSignals: Signal[] = [
       "The gap between trust (85) and availability (58) is notable — your team values your input but can't get enough of it. This is a span-of-control issue, not a quality issue.",
     suggestedAction:
       "Consider office hours, a team lead structure, or adjusting 1:1 cadence for tenured team members to free up time for those who need more support.",
+    slackBrief:
+      "Team satisfaction is solid at 76, but 'manager availability' scored 58 — below benchmark.",
     relatedMembers: [],
     generatedAt: "Today at 6:00am",
   },
@@ -802,6 +838,9 @@ const rajSignals: Signal[] = [
     suggestedAction: "Review the recognition message and send when ready",
     actionLabel: "Review & send",
     todoLabel: "See the message",
+    slackBrief:
+      "Recognition message drafted for {handle} — perfect renewal quarter, 100% retention, 12% expansion.",
+    slackActionLabel: "Review & send",
     relatedMembers: ["sophia-martinez"],
     generatedAt: "Today at 5:45am",
   },
@@ -823,6 +862,8 @@ const rajSignals: Signal[] = [
     cardState: "done_by_ai",
     workprintNote: "Automated digest helps the large team stay aligned without additional meetings.",
     suggestedAction: "Nothing to do — already handled",
+    slackBrief:
+      "Weekly team digest sent — 3 renewals pending, 2 escalations active.",
     relatedMembers: [],
     generatedAt: "Yesterday at 11:30pm",
   },
@@ -844,6 +885,8 @@ const rajSignals: Signal[] = [
     cardState: "done_by_ai",
     workprintNote: "Bi-weekly 1:1 cadence with priority flagging helps manage a large team effectively.",
     suggestedAction: "Nothing to do — already handled",
+    slackBrief:
+      "Talking points prepared for your 8 check-ins this week — Marcus, Kate, Tyler flagged as priority.",
     relatedMembers: [],
     generatedAt: "Yesterday at 11:30pm",
   },
@@ -988,6 +1031,9 @@ const mayaSignals: Signal[] = [
       "Convene a retention task force with Diana (Engineering) and Raj (CS) this week. Bring the exit interview data and a draft stay-interview plan for high-risk employees.",
     actionLabel: "Schedule with Diana & Raj",
     todoLabel: "Retention meeting this week",
+    slackBrief:
+      "Attrition accelerating — 7 departures this quarter vs 3 last. Engineering and CS hardest hit.",
+    slackActionLabel: "Schedule with Diana & Raj",
     relatedMembers: [],
     generatedAt: "Today at 6:00am",
   },
@@ -1021,6 +1067,9 @@ const mayaSignals: Signal[] = [
       "Enroll both in the manager development cohort starting next month. Schedule a 1:1 with Diana to discuss James's specific coaching needs.",
     actionLabel: "Add to Diana's 1:1",
     todoLabel: "1:1 topic: James's coaching plan",
+    slackBrief:
+      "Two first-time managers scored below threshold on upward feedback — coaching gap identified.",
+    slackActionLabel: "Add to Diana's 1:1",
     relatedMembers: [],
     generatedAt: "Today at 6:00am",
   },
@@ -1053,6 +1102,8 @@ const mayaSignals: Signal[] = [
     suggestedAction:
       "Share the department comparison with the leadership team at Thursday's meeting. Propose department-specific action plans rather than org-wide initiatives.",
     actionLabel: "Draft department comparison brief",
+    slackBrief:
+      "22-point engagement spread between departments — Product at 81, Engineering at 62.",
     relatedMembers: [],
     generatedAt: "Today at 6:00am",
   },
@@ -1081,6 +1132,9 @@ const mayaSignals: Signal[] = [
     suggestedAction:
       "Review the onboarding program with Claire. Prioritize reinstating the buddy system and adding structured 30/60/90 check-ins to the manager playbook.",
     actionLabel: "Add to Claire's 1:1",
+    slackBrief:
+      "Onboarding NPS dropped from 72 to 58 — new hires rating first 90 days lower.",
+    slackActionLabel: "Add to Claire's 1:1",
     relatedMembers: ["claire-dubois"],
     generatedAt: "Today at 6:00am",
   },
@@ -1109,6 +1163,9 @@ const mayaSignals: Signal[] = [
     suggestedAction:
       "Flag to Diana for engineering-specific market adjustments. Jason should prepare the equity analysis for the board report.",
     actionLabel: "Open comp adjustment workflow",
+    slackBrief:
+      "Gender pay gap in engineering widened to 6.2% — above your 5% threshold.",
+    slackActionLabel: "Open comp adjustment workflow",
     relatedMembers: ["jason-park"],
     generatedAt: "Today at 6:00am",
   },
@@ -1132,6 +1189,8 @@ const mayaSignals: Signal[] = [
     workprintNote:
       "Automated monthly digest keeps leadership informed without requiring a separate meeting.",
     suggestedAction: "Nothing to do — already handled",
+    slackBrief:
+      "Monthly org health digest sent to leadership — attrition, engagement, manager scores covered.",
     relatedMembers: [],
     generatedAt: "Yesterday at 11:30pm",
   },
@@ -1155,6 +1214,8 @@ const mayaSignals: Signal[] = [
     workprintNote:
       "Having a working draft takes pressure off Jason while he catches up on the dashboard.",
     suggestedAction: "Nothing to do — already handled",
+    slackBrief:
+      "Board-ready people metrics summary drafted — covers attrition, engagement, headcount, DEI.",
     relatedMembers: ["jason-park"],
     generatedAt: "Yesterday at 11:30pm",
   },

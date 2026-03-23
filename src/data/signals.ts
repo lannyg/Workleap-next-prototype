@@ -30,6 +30,10 @@ export interface Signal {
   suggestedAction: string;
   actionLabel?: string;
   todoLabel?: string;
+  /** Self-contained copy for the Slack brief — includes enough context that the action (if any) makes sense without expanding. */
+  slackBrief?: string;
+  /** Label for the inline action link in the Slack brief. */
+  slackActionLabel?: string;
   relatedMembers: string[];
   generatedAt: string;
 }
@@ -62,6 +66,9 @@ export const actSignals: Signal[] = [
       "Rescheduling your 1:1 this week would be a good starting point. Want me to find a time?",
     actionLabel: "Find a time",
     todoLabel: "See what changed",
+    slackBrief:
+      "{handle} may be overstretched — missed 1:1s, doubled meeting load, Q1 goal at risk.",
+    slackActionLabel: "Reschedule your 1:1",
     relatedMembers: ["jordan-lee"],
     generatedAt: "Today at 6:00am",
   },
@@ -91,6 +98,8 @@ export const watchSignals: Signal[] = [
     workprintNote:
       "Marcus and Priya collaborate daily. Priya is normally very active in Slack. Both deviations are meaningful for them.",
     suggestedAction: "Worth exploring gently in your 1:1s this week",
+    slackBrief:
+      "{marcus.rivera} and {priya.sharma}'s design-eng sync has gone quiet for 9 days.",
     relatedMembers: ["marcus-rivera", "priya-sharma"],
     generatedAt: "Today at 6:00am",
   },
@@ -117,6 +126,9 @@ export const watchSignals: Signal[] = [
     suggestedAction:
       "Worth a quick chat with Alex about how he's feeling about his workload and where his time is going",
     actionLabel: "Add to Alex's 1:1",
+    slackBrief:
+      "{handle} is getting pulled into off-scope work — commits down 40%, joining meetings outside his project.",
+    slackActionLabel: "Add to Alex's 1:1",
     relatedMembers: ["alex-park"],
     generatedAt: "Today at 6:00am",
   },
@@ -142,6 +154,8 @@ export const watchSignals: Signal[] = [
       "Possible connection — Jordan's goal moved to at risk and Alex is spreading across workstreams. Both relate to clarity of role and expectations. Worth addressing in team context, not just 1:1s.",
     suggestedAction:
       "Consider addressing expectations clarity in your next team meeting — I can help frame talking points",
+    slackBrief:
+      "\"Clarity of expectations\" dropped 12pts to 66 — second consecutive decline from a 14-month baseline.",
     relatedMembers: [],
     generatedAt: "Today at 6:00am",
   },
@@ -172,6 +186,9 @@ export const handledSignals: Signal[] = [
     suggestedAction: "Take a look before tomorrow — let me know if you'd change anything",
     actionLabel: "Review agenda",
     todoLabel: "See the agenda",
+    slackBrief:
+      "1:1 agenda for {handle} is ready — covers release blockers and the Priya gap.",
+    slackActionLabel: "Review agenda",
     relatedMembers: ["marcus-rivera"],
     generatedAt: "Today at 5:45am",
   },
@@ -197,6 +214,9 @@ export const handledSignals: Signal[] = [
     suggestedAction: "Review the message and send when you're ready — you can personalize it first",
     actionLabel: "Review & send",
     todoLabel: "See the message",
+    slackBrief:
+      "{handle} shipped the test automation framework. Recognition message drafted.",
+    slackActionLabel: "Review & send",
     relatedMembers: ["nina-torres"],
     generatedAt: "Today at 5:45am",
   },
@@ -220,6 +240,8 @@ export const handledSignals: Signal[] = [
     workprintNote:
       "Pulse response rate is at 60% — reminders typically bring it to 90%+ within 24 hours.",
     suggestedAction: "Nothing to do — already handled",
+    slackBrief:
+      "Pulse reminders sent to 2 non-respondents — nothing needed from you.",
     relatedMembers: [],
     generatedAt: "Yesterday at 11:30pm",
   },

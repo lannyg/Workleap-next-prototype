@@ -1,0 +1,765 @@
+"use client";
+
+import { useState, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
+import Image from "next/image";
+import {
+  Hash,
+  ChevronDown,
+  Plus,
+  MessageSquare,
+  Search,
+  Bookmark,
+  MoreHorizontal,
+  Send,
+  Bold,
+  Italic,
+  Strikethrough,
+  Link,
+  List,
+  ListOrdered,
+  Code,
+  AtSign,
+  Smile,
+  Paperclip,
+  Mic,
+  Video,
+  Phone,
+  Headphones,
+  ArrowLeftRight,
+  Check,
+} from "lucide-react";
+import { useUser } from "@/components/user-context";
+import type { Signal } from "@/data/signals";
+
+// ─── Slack color palette ───
+const S = {
+  sidebar: "#3F0E40",
+  sidebarActive: "#1164A3",
+  sidebarText: "rgba(255,255,255,0.7)",
+  sidebarBright: "#FFFFFF",
+  sidebarPresence: "#2BAC76",
+  bg: "#FFFFFF",
+  text: "#1D1C1D",
+  textSec: "#616061",
+  textTer: "#868686",
+  border: "#E8E8E8",
+  hover: "#F8F8F8",
+  inputBorder: "#DDDDDD",
+  blue: "#1264A3",
+  green: "#007A5A",
+  red: "#E01E5A",
+  amber: "#ECB22E",
+  teal: "#2EB67D",
+};
+
+// ─── Main ───
+export default function SlackPage() {
+  const { activeUser } = useUser();
+  const router = useRouter();
+  const [activeChannel, setActiveChannel] = useState("workleap-ai");
+
+  const allSignals = activeUser.signals;
+  const actionsToTake = allSignals.filter((s) => !!s.slackActionLabel);
+  const onYourRadar = allSignals.filter((s) => !s.slackActionLabel);
+
+  return (
+    <div
+      className="fixed inset-0 z-[100] flex"
+      style={{ fontSize: 15, lineHeight: 1.46668, color: S.text }}
+    >
+      <SlackSidebar
+        activeChannel={activeChannel}
+        onChannelChange={setActiveChannel}
+      />
+
+      <div className="flex flex-1 flex-col" style={{ background: S.bg }}>
+        <Header />
+
+        <div className="flex flex-1 overflow-hidden">
+          {/* Messages */}
+          <div className="flex flex-1 flex-col overflow-hidden">
+            <div className="flex-1 overflow-y-auto px-5 py-4">
+              {/* Date divider */}
+              <DateDivider label="Monday, March 23" />
+
+              {/* ═══ THE SINGLE MESSAGE ═══ */}
+              <BotMessage time="6:00 AM">
+                <p>
+                  Good morning, {activeUser.manager.firstName}! Here&apos;s
+                  what&apos;s worth your attention this week.
+                </p>
+
+                {actionsToTake.length > 0 && (
+                  <>
+                    <p className="mt-3 mb-1 text-[15px] font-bold">
+                      Actions to take
+                    </p>
+                    <ul className="m-0 list-none space-y-1 p-0">
+                      {actionsToTake.map((signal) => (
+                        <SignalLine key={signal.id} signal={signal} />
+                      ))}
+                    </ul>
+                  </>
+                )}
+
+                {onYourRadar.length > 0 && (
+                  <>
+                    <p className="mt-3 mb-1 text-[15px] font-bold">
+                      On your radar
+                    </p>
+                    <ul className="m-0 list-none space-y-1 p-0">
+                      {onYourRadar.map((signal) => (
+                        <SignalLine key={signal.id} signal={signal} />
+                      ))}
+                    </ul>
+                  </>
+                )}
+
+                <div className="mt-4">
+                  <BKButton variant="default" onClick={() => router.push("/my-team")}>
+                    See more details in Workleap
+                  </BKButton>
+                </div>
+              </BotMessage>
+            </div>
+
+            <Composer />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════
+// Block Kit primitives
+// ═══════════════════════════════════════════════
+
+function BKButton({
+  children,
+  onClick,
+  variant = "default",
+}: {
+  children: React.ReactNode;
+  onClick?: () => void;
+  variant?: "default" | "primary" | "danger";
+}) {
+  const styles: Record<string, React.CSSProperties> = {
+    default: {
+      background: "white",
+      color: S.text,
+      border: `1px solid ${S.inputBorder}`,
+    },
+    primary: {
+      background: S.green,
+      color: "white",
+      border: `1px solid ${S.green}`,
+    },
+    danger: {
+      background: "white",
+      color: S.red,
+      border: `1px solid ${S.inputBorder}`,
+    },
+  };
+
+  return (
+    <button
+      onClick={onClick}
+      className="cursor-pointer rounded-[4px] px-3 py-[5px] text-[13px] font-[700] leading-snug transition-all hover:shadow-sm active:scale-[0.98]"
+      style={styles[variant]}
+    >
+      {children}
+    </button>
+  );
+}
+
+// ═══════════════════════════════════════════════
+// Signal line — plain mrkdwn-style bullet
+// ═══════════════════════════════════════════════
+
+function toHandle(title: string) {
+  if (title.toLowerCase().includes("team") || title.toLowerCase().includes("organization") || title.includes("&") || title.includes("—"))
+    return "your team";
+  return "@" + title.toLowerCase().replace(/\s+/g, ".");
+}
+
+function SlackMention({ handle }: { handle: string }) {
+  return (
+    <span
+      className="cursor-pointer rounded font-bold hover:underline"
+      style={{ background: "#E8F5FA", color: S.blue, padding: "1px 2px" }}
+    >
+      {handle}
+    </span>
+  );
+}
+
+function renderSummary(summary: string, title: string) {
+  const regex = /\{([^}]+)\}/g;
+  if (!regex.test(summary)) return summary;
+  regex.lastIndex = 0;
+
+  const parts: (string | React.ReactElement)[] = [];
+  let lastIndex = 0;
+  let match;
+
+  while ((match = regex.exec(summary)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push(summary.slice(lastIndex, match.index));
+    }
+    const token = match[1];
+    const handle = token === "handle" ? toHandle(title) : `@${token}`;
+    parts.push(<SlackMention key={match.index} handle={handle} />);
+    lastIndex = regex.lastIndex;
+  }
+  if (lastIndex < summary.length) {
+    parts.push(summary.slice(lastIndex));
+  }
+
+  return <>{parts}</>;
+}
+
+function SignalLine({ signal }: { signal: Signal }) {
+  const copy = signal.slackBrief ?? signal.summary;
+
+  return (
+    <li className="flex items-start gap-1.5 text-[15px] leading-snug">
+      <span
+        className="mt-[9px] h-1 w-1 shrink-0 rounded-full"
+        style={{ background: S.textSec }}
+      />
+      <div className="min-w-0 flex-1">
+        {renderSummary(copy, signal.title)}
+        {signal.slackActionLabel && (
+          <>
+            {" "}
+            <button
+              className="cursor-pointer font-normal hover:underline"
+              style={{
+                color: S.blue,
+                background: "none",
+                border: "none",
+                padding: 0,
+              }}
+            >
+              {signal.slackActionLabel}
+            </button>
+          </>
+        )}
+      </div>
+    </li>
+  );
+}
+
+// ═══════════════════════════════════════════════
+// Bot Message wrapper
+// ═══════════════════════════════════════════════
+
+function BotMessage({
+  time,
+  children,
+}: {
+  time: string;
+  children: React.ReactNode;
+}) {
+  const [hovered, setHovered] = useState(false);
+
+  return (
+    <div
+      className="relative -mx-5 px-5 py-2 transition-colors"
+      style={{ background: hovered ? S.hover : "transparent" }}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+    >
+      <div className="flex gap-3">
+        <div className="mt-0.5 h-9 w-9 shrink-0">
+          <Image
+            src="/workleap-logo.svg"
+            alt="Workleap"
+            width={36}
+            height={36}
+            className="rounded-lg"
+            unoptimized
+          />
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-baseline gap-2">
+            <span className="text-[15px] font-[900]" style={{ color: S.text }}>
+              Workleap
+            </span>
+            <span
+              className="rounded px-1 py-0 text-[10px] font-medium uppercase tracking-wide"
+              style={{ background: "#ECECEC", color: S.textSec }}
+            >
+              App
+            </span>
+            <span className="text-[12px]" style={{ color: S.textTer }}>
+              {time}
+            </span>
+          </div>
+          <div className="mt-1">{children}</div>
+        </div>
+      </div>
+
+      {hovered && (
+        <div
+          className="absolute -top-3 right-5 flex items-center rounded-lg border bg-white shadow-sm"
+          style={{ borderColor: S.border }}
+        >
+          {["😊", "👀", "✅"].map((e) => (
+            <button
+              key={e}
+              className="px-2 py-1.5 text-[14px] transition-colors hover:bg-gray-100"
+            >
+              {e}
+            </button>
+          ))}
+          <button className="px-2 py-1.5 transition-colors hover:bg-gray-100">
+            <MessageSquare
+              className="h-4 w-4"
+              style={{ color: S.textSec }}
+            />
+          </button>
+          <button className="px-2 py-1.5 transition-colors hover:bg-gray-100">
+            <MoreHorizontal
+              className="h-4 w-4"
+              style={{ color: S.textSec }}
+            />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════
+// Date divider
+// ═══════════════════════════════════════════════
+
+function DateDivider({ label }: { label: string }) {
+  return (
+    <div className="mb-4 flex items-center gap-3">
+      <div className="flex-1 border-t" style={{ borderColor: S.border }} />
+      <span
+        className="shrink-0 rounded-full border px-3 py-1 text-[12px] font-bold"
+        style={{ borderColor: S.border, color: S.text }}
+      >
+        {label}
+      </span>
+      <div className="flex-1 border-t" style={{ borderColor: S.border }} />
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════
+// Slack chrome (sidebar, header, composer)
+// ═══════════════════════════════════════════════
+
+function SlackSidebar({
+  activeChannel,
+  onChannelChange,
+}: {
+  activeChannel: string;
+  onChannelChange: (ch: string) => void;
+}) {
+  const { activeUser, switchUser, allUsers } = useUser();
+  const [switcherOpen, setSwitcherOpen] = useState(false);
+  const switcherRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!switcherOpen) return;
+    const handler = (e: MouseEvent) => {
+      if (
+        switcherRef.current &&
+        !switcherRef.current.contains(e.target as Node)
+      ) {
+        setSwitcherOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [switcherOpen]);
+
+  const channels = [
+    { id: "general", name: "general" },
+    { id: "product-team", name: "product-team" },
+    { id: "design-eng", name: "design-eng" },
+    { id: "random", name: "random" },
+  ];
+
+  // Build DMs from the active user's team
+  const dms = [
+    {
+      id: "workleap-ai",
+      name: "Workleap",
+      isBot: true,
+      unread: 1,
+      online: true,
+      avatarUrl: null as string | null,
+    },
+    ...activeUser.team.slice(0, 6).map((member, i) => ({
+      id: member.id,
+      name: member.name,
+      isBot: false,
+      unread: 0,
+      online: i % 3 !== 2, // vary online status
+      avatarUrl: member.avatarUrl,
+    })),
+  ];
+
+  return (
+    <div
+      className="flex w-[260px] shrink-0 flex-col"
+      style={{ background: S.sidebar }}
+    >
+      {/* Workspace header */}
+      <div
+        className="flex cursor-pointer items-center justify-between px-4 py-3"
+        style={{ borderBottom: "1px solid rgba(255,255,255,0.1)" }}
+      >
+        <div className="flex items-center gap-2">
+          <span
+            className="text-[17px] font-[900] tracking-[-0.02em]"
+            style={{ color: S.sidebarBright }}
+          >
+            Workleap
+          </span>
+          <ChevronDown
+            className="h-4 w-4"
+            style={{ color: S.sidebarText }}
+          />
+        </div>
+        <button
+          className="rounded-md p-1.5 transition-colors hover:bg-white/10"
+          style={{ color: S.sidebarText }}
+        >
+          <Search className="h-4 w-4" />
+        </button>
+      </div>
+
+      <div className="flex-1 overflow-y-auto px-2 py-2">
+        {/* Quick links */}
+        <div className="mb-1">
+          {[
+            { icon: MessageSquare, label: "Threads" },
+            { icon: Send, label: "Drafts & sent" },
+            { icon: Bookmark, label: "Saved items" },
+          ].map(({ icon: Icon, label }) => (
+            <button
+              key={label}
+              className="flex w-full items-center gap-2.5 rounded-md px-3 py-1 text-[14px] transition-colors hover:bg-white/10"
+              style={{ color: S.sidebarText }}
+            >
+              <Icon className="h-4 w-4" /> {label}
+            </button>
+          ))}
+        </div>
+
+        {/* Channels */}
+        <div className="mt-3">
+          <button
+            className="flex w-full items-center gap-1 rounded-md px-3 py-1 text-[14px] font-medium transition-colors hover:bg-white/10"
+            style={{ color: S.sidebarText }}
+          >
+            <ChevronDown className="h-3 w-3" /> Channels
+          </button>
+          {channels.map((ch) => (
+            <button
+              key={ch.id}
+              onClick={() => onChannelChange(ch.id)}
+              className="flex w-full items-center gap-2 rounded-md px-3 py-1 text-[14px] transition-colors"
+              style={{
+                color:
+                  activeChannel === ch.id ? S.sidebarBright : S.sidebarText,
+                background:
+                  activeChannel === ch.id ? S.sidebarActive : "transparent",
+              }}
+              onMouseEnter={(e) => {
+                if (activeChannel !== ch.id)
+                  e.currentTarget.style.background = "rgba(255,255,255,0.1)";
+              }}
+              onMouseLeave={(e) => {
+                if (activeChannel !== ch.id)
+                  e.currentTarget.style.background = "transparent";
+              }}
+            >
+              <Hash className="h-3.5 w-3.5 opacity-70" /> {ch.name}
+            </button>
+          ))}
+          <button
+            className="flex w-full items-center gap-2 rounded-md px-3 py-1 text-[14px] transition-colors hover:bg-white/10"
+            style={{ color: S.sidebarText }}
+          >
+            <Plus className="h-3.5 w-3.5 opacity-70" /> Add channels
+          </button>
+        </div>
+
+        {/* DMs */}
+        <div className="mt-3">
+          <button
+            className="flex w-full items-center gap-1 rounded-md px-3 py-1 text-[14px] font-medium transition-colors hover:bg-white/10"
+            style={{ color: S.sidebarText }}
+          >
+            <ChevronDown className="h-3 w-3" /> Direct messages
+          </button>
+          {dms.map((dm) => (
+            <button
+              key={dm.id}
+              onClick={() => onChannelChange(dm.id)}
+              className="flex w-full items-center gap-2 rounded-md px-3 py-1 text-[14px] transition-colors"
+              style={{
+                color:
+                  activeChannel === dm.id
+                    ? S.sidebarBright
+                    : dm.unread
+                      ? S.sidebarBright
+                      : S.sidebarText,
+                background:
+                  activeChannel === dm.id ? S.sidebarActive : "transparent",
+                fontWeight: dm.unread ? 700 : 400,
+              }}
+              onMouseEnter={(e) => {
+                if (activeChannel !== dm.id)
+                  e.currentTarget.style.background = "rgba(255,255,255,0.1)";
+              }}
+              onMouseLeave={(e) => {
+                if (activeChannel !== dm.id)
+                  e.currentTarget.style.background = "transparent";
+              }}
+            >
+              <div className="relative h-5 w-5 shrink-0">
+                {dm.isBot ? (
+                  <Image
+                    src="/workleap-logo.svg"
+                    alt="Workleap"
+                    width={20}
+                    height={20}
+                    className="rounded"
+                    unoptimized
+                  />
+                ) : dm.avatarUrl ? (
+                  <Image
+                    src={dm.avatarUrl}
+                    alt={dm.name}
+                    fill
+                    className="rounded object-cover"
+                    unoptimized
+                  />
+                ) : null}
+                {dm.online && !dm.isBot && (
+                  <div
+                    className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2"
+                    style={{
+                      background: S.sidebarPresence,
+                      borderColor: S.sidebar,
+                    }}
+                  />
+                )}
+              </div>
+              <span className="truncate">{dm.name}</span>
+              {dm.unread > 0 && (
+                <span className="ml-auto shrink-0 rounded-full bg-[#E01E5A] px-1.5 py-0.5 text-[11px] font-bold leading-none text-white">
+                  {dm.unread}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* User footer with switcher */}
+      <div
+        className="relative flex items-center gap-2.5 px-4 py-3"
+        style={{ borderTop: "1px solid rgba(255,255,255,0.1)" }}
+        ref={switcherRef}
+      >
+        <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded">
+          <Image
+            src={activeUser.manager.avatarUrl}
+            alt={activeUser.manager.name}
+            fill
+            className="object-cover"
+            unoptimized
+          />
+          <div
+            className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2"
+            style={{
+              background: S.sidebarPresence,
+              borderColor: S.sidebar,
+            }}
+          />
+        </div>
+        <p
+          className="min-w-0 flex-1 truncate text-[13px] font-medium"
+          style={{ color: S.sidebarBright }}
+        >
+          {activeUser.manager.name}
+        </p>
+        <button
+          onClick={() => setSwitcherOpen(!switcherOpen)}
+          className="cursor-pointer rounded-md p-1.5 transition-colors hover:bg-white/10"
+          style={{ color: S.sidebarText }}
+          title="Switch user persona"
+        >
+          <ArrowLeftRight className="h-3.5 w-3.5" />
+        </button>
+        <Headphones
+          className="h-4 w-4 shrink-0"
+          style={{ color: S.sidebarText }}
+        />
+
+        {/* User switcher dropdown */}
+        {switcherOpen && (
+          <div
+            className="absolute bottom-full left-2 right-2 mb-2 animate-in fade-in slide-in-from-bottom-2 duration-150 rounded-lg border bg-white shadow-lg z-50"
+            style={{ borderColor: S.border }}
+          >
+            <div className="py-1.5">
+              <div
+                className="px-3 py-1.5 text-[11px] font-medium uppercase tracking-wider"
+                style={{ color: S.textTer }}
+              >
+                Switch persona
+              </div>
+              {allUsers.map((user) => (
+                <button
+                  key={user.id}
+                  onClick={() => {
+                    switchUser(user.id);
+                    setSwitcherOpen(false);
+                  }}
+                  className="flex w-full cursor-pointer items-center gap-3 px-3 py-2 text-sm transition-colors hover:bg-gray-100"
+                >
+                  <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full">
+                    <Image
+                      src={user.manager.avatarUrl}
+                      alt={user.manager.name}
+                      fill
+                      className="object-cover"
+                      unoptimized
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1 text-left">
+                    <p
+                      className="truncate text-sm"
+                      style={{ color: S.text }}
+                    >
+                      {user.manager.name}
+                    </p>
+                    <p
+                      className="truncate text-[11px]"
+                      style={{ color: S.textSec }}
+                    >
+                      {user.manager.role} · {user.manager.teamSize} report
+                      {user.manager.teamSize !== 1 ? "s" : ""}
+                    </p>
+                  </div>
+                  {user.id === activeUser.id && (
+                    <Check
+                      className="h-3.5 w-3.5 shrink-0"
+                      style={{ color: S.green }}
+                    />
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Header() {
+  return (
+    <div
+      className="flex shrink-0 items-center justify-between px-5 py-2.5"
+      style={{ borderBottom: `1px solid ${S.border}`, background: S.bg }}
+    >
+      <div className="flex items-center gap-2">
+        <Image
+          src="/workleap-logo.svg"
+          alt="Workleap"
+          width={24}
+          height={24}
+          className="rounded"
+          unoptimized
+        />
+        <span className="text-[17px] font-[900]" style={{ color: S.text }}>
+          Workleap
+        </span>
+        <span
+          className="rounded bg-[#ECECEC] px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide"
+          style={{ color: S.textSec }}
+        >
+          App
+        </span>
+      </div>
+      <div className="flex items-center gap-1">
+        {[Phone, Video, Search, MoreHorizontal].map((Icon, i) => (
+          <button
+            key={i}
+            className="rounded-lg p-2 transition-colors hover:bg-gray-100"
+            style={{ color: S.textSec }}
+          >
+            <Icon className="h-4 w-4" />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Composer() {
+  return (
+    <div className="shrink-0 px-5 pb-4">
+      <div className="rounded-lg border" style={{ borderColor: S.inputBorder }}>
+        <div className="px-3 py-2.5">
+          <div
+            className="min-h-[20px] text-[14px] outline-none"
+            contentEditable
+            suppressContentEditableWarning
+            data-placeholder="Message Workleap"
+            style={{ color: S.text }}
+          />
+        </div>
+        <div
+          className="flex items-center justify-between px-2 py-1.5"
+          style={{ borderTop: `1px solid ${S.border}` }}
+        >
+          <div className="flex items-center gap-0.5">
+            {[Bold, Italic, Strikethrough, Link, ListOrdered, List, Code].map(
+              (Icon, i) => (
+                <button
+                  key={i}
+                  className="rounded p-1.5 transition-colors hover:bg-gray-100"
+                  style={{ color: S.textTer }}
+                >
+                  <Icon className="h-4 w-4" />
+                </button>
+              ),
+            )}
+          </div>
+          <div className="flex items-center gap-0.5">
+            {[AtSign, Smile, Paperclip, Mic].map((Icon, i) => (
+              <button
+                key={i}
+                className="rounded p-1.5 transition-colors hover:bg-gray-100"
+                style={{ color: S.textTer }}
+              >
+                <Icon className="h-4 w-4" />
+              </button>
+            ))}
+            <button
+              className="ml-1 rounded-lg p-1.5"
+              style={{ background: "#E8E8E8", color: S.textTer }}
+            >
+              <Send className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
