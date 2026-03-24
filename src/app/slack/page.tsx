@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, createContext, useContext } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import {
@@ -28,12 +28,40 @@ import {
   Headphones,
   ArrowLeftRight,
   Check,
+  Sun,
+  Moon,
 } from "lucide-react";
 import { useUser } from "@/components/user-context";
 import type { Signal } from "@/data/signals";
 
-// ─── Slack color palette ───
-const S = {
+// ─── Slack color palettes ───
+type SlackPalette = {
+  sidebar: string;
+  sidebarActive: string;
+  sidebarText: string;
+  sidebarBright: string;
+  sidebarPresence: string;
+  bg: string;
+  text: string;
+  textSec: string;
+  textTer: string;
+  border: string;
+  hover: string;
+  inputBorder: string;
+  blue: string;
+  green: string;
+  red: string;
+  amber: string;
+  teal: string;
+  mentionBg: string;
+  mentionBadge: string;
+  surface: string;
+  buttonBg: string;
+  primaryButtonText: string;
+  hoverBg: string;
+};
+
+const lightTheme: SlackPalette = {
   sidebar: "#3F0E40",
   sidebarActive: "#1164A3",
   sidebarText: "rgba(255,255,255,0.7)",
@@ -51,10 +79,63 @@ const S = {
   red: "#E01E5A",
   amber: "#ECB22E",
   teal: "#2EB67D",
+  mentionBg: "#E8F5FA",
+  mentionBadge: "#E01E5A",
+  surface: "#FFFFFF",
+  buttonBg: "white",
+  primaryButtonText: "white",
+  hoverBg: "hover:bg-gray-100",
 };
+
+const darkTheme: SlackPalette = {
+  sidebar: "#212121",
+  sidebarActive: "#3F51B5",
+  sidebarText: "rgba(255,255,255,0.7)",
+  sidebarBright: "#FFFFFF",
+  sidebarPresence: "#3F51B5",
+  bg: "#1A1A1A",
+  text: "#FFFFFF",
+  textSec: "rgba(255,255,255,0.7)",
+  textTer: "rgba(255,255,255,0.5)",
+  border: "rgba(255,255,255,0.12)",
+  hover: "rgba(255,255,255,0.06)",
+  inputBorder: "rgba(255,255,255,0.2)",
+  blue: "#7986CB",
+  green: "#66BB6A",
+  red: "#EF5350",
+  amber: "#FFB74D",
+  teal: "#4DB6AC",
+  mentionBg: "rgba(63,81,181,0.2)",
+  mentionBadge: "#3F51B5",
+  surface: "#2C2C2C",
+  buttonBg: "rgba(255,255,255,0.08)",
+  primaryButtonText: "#1A1A1A",
+  hoverBg: "hover:bg-white/10",
+};
+
+type ThemeMode = "light" | "dark";
+const ThemeContext = createContext<{ S: SlackPalette; mode: ThemeMode; toggle: () => void }>({
+  S: darkTheme,
+  mode: "dark",
+  toggle: () => {},
+});
+const useSlackTheme = () => useContext(ThemeContext);
 
 // ─── Main ───
 export default function SlackPage() {
+  const [mode, setMode] = useState<ThemeMode>("dark");
+  const S = mode === "dark" ? darkTheme : lightTheme;
+  const toggle = () => setMode((m) => (m === "dark" ? "light" : "dark"));
+
+  return (
+    <ThemeContext.Provider value={{ S, mode, toggle }}>
+      <SlackPageInner />
+    </ThemeContext.Provider>
+  );
+}
+
+function SlackPageInner() {
+  const { S } = useSlackTheme();
   const { activeUser } = useUser();
   const router = useRouter();
   const [activeChannel, setActiveChannel] = useState("workleap-ai");
@@ -145,19 +226,20 @@ function BKButton({
   onClick?: () => void;
   variant?: "default" | "primary" | "danger";
 }) {
+  const { S } = useSlackTheme();
   const styles: Record<string, React.CSSProperties> = {
     default: {
-      background: "white",
+      background: S.buttonBg,
       color: S.text,
       border: `1px solid ${S.inputBorder}`,
     },
     primary: {
       background: S.green,
-      color: "white",
+      color: S.primaryButtonText,
       border: `1px solid ${S.green}`,
     },
     danger: {
-      background: "white",
+      background: S.buttonBg,
       color: S.red,
       border: `1px solid ${S.inputBorder}`,
     },
@@ -185,10 +267,11 @@ function toHandle(title: string) {
 }
 
 function SlackMention({ handle }: { handle: string }) {
+  const { S } = useSlackTheme();
   return (
     <span
       className="cursor-pointer rounded font-bold hover:underline"
-      style={{ background: "#E8F5FA", color: S.blue, padding: "1px 2px" }}
+      style={{ background: S.mentionBg, color: S.blue, padding: "1px 2px" }}
     >
       {handle}
     </span>
@@ -221,6 +304,7 @@ function renderSummary(summary: string, title: string) {
 }
 
 function SignalLine({ signal }: { signal: Signal }) {
+  const { S } = useSlackTheme();
   const copy = signal.slackBrief ?? signal.summary;
 
   return (
@@ -263,6 +347,7 @@ function BotMessage({
   time: string;
   children: React.ReactNode;
 }) {
+  const { S, mode } = useSlackTheme();
   const [hovered, setHovered] = useState(false);
 
   return (
@@ -290,7 +375,7 @@ function BotMessage({
             </span>
             <span
               className="rounded px-1 py-0 text-[10px] font-medium uppercase tracking-wide"
-              style={{ background: "#ECECEC", color: S.textSec }}
+              style={{ background: mode === "dark" ? "rgba(255,255,255,0.1)" : "#ECECEC", color: S.textSec }}
             >
               App
             </span>
@@ -304,24 +389,24 @@ function BotMessage({
 
       {hovered && (
         <div
-          className="absolute -top-3 right-5 flex items-center rounded-lg border bg-white shadow-sm"
-          style={{ borderColor: S.border }}
+          className="absolute -top-3 right-5 flex items-center rounded-lg border shadow-sm"
+          style={{ borderColor: S.border, background: S.surface }}
         >
           {["😊", "👀", "✅"].map((e) => (
             <button
               key={e}
-              className="px-2 py-1.5 text-[14px] transition-colors hover:bg-gray-100"
+              className={`px-2 py-1.5 text-[14px] transition-colors ${mode === "dark" ? "hover:bg-white/10" : "hover:bg-gray-100"}`}
             >
               {e}
             </button>
           ))}
-          <button className="px-2 py-1.5 transition-colors hover:bg-gray-100">
+          <button className={`px-2 py-1.5 transition-colors ${mode === "dark" ? "hover:bg-white/10" : "hover:bg-gray-100"}`}>
             <MessageSquare
               className="h-4 w-4"
               style={{ color: S.textSec }}
             />
           </button>
-          <button className="px-2 py-1.5 transition-colors hover:bg-gray-100">
+          <button className={`px-2 py-1.5 transition-colors ${mode === "dark" ? "hover:bg-white/10" : "hover:bg-gray-100"}`}>
             <MoreHorizontal
               className="h-4 w-4"
               style={{ color: S.textSec }}
@@ -338,6 +423,7 @@ function BotMessage({
 // ═══════════════════════════════════════════════
 
 function DateDivider({ label }: { label: string }) {
+  const { S } = useSlackTheme();
   return (
     <div className="mb-4 flex items-center gap-3">
       <div className="flex-1 border-t" style={{ borderColor: S.border }} />
@@ -363,6 +449,7 @@ function SlackSidebar({
   activeChannel: string;
   onChannelChange: (ch: string) => void;
 }) {
+  const { S, mode, toggle } = useSlackTheme();
   const { activeUser, switchUser, allUsers } = useUser();
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const switcherRef = useRef<HTMLDivElement>(null);
@@ -559,7 +646,7 @@ function SlackSidebar({
               </div>
               <span className="truncate">{dm.name}</span>
               {dm.unread > 0 && (
-                <span className="ml-auto shrink-0 rounded-full bg-[#E01E5A] px-1.5 py-0.5 text-[11px] font-bold leading-none text-white">
+                <span className="ml-auto shrink-0 rounded-full px-1.5 py-0.5 text-[11px] font-bold leading-none text-white" style={{ background: S.mentionBadge }}>
                   {dm.unread}
                 </span>
               )}
@@ -604,6 +691,14 @@ function SlackSidebar({
         >
           <ArrowLeftRight className="h-3.5 w-3.5" />
         </button>
+        <button
+          onClick={toggle}
+          className="cursor-pointer rounded-md p-1.5 transition-colors hover:bg-white/10"
+          style={{ color: S.sidebarText }}
+          title={mode === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+        >
+          {mode === "dark" ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+        </button>
         <Headphones
           className="h-4 w-4 shrink-0"
           style={{ color: S.sidebarText }}
@@ -612,8 +707,8 @@ function SlackSidebar({
         {/* User switcher dropdown */}
         {switcherOpen && (
           <div
-            className="absolute bottom-full left-2 right-2 mb-2 animate-in fade-in slide-in-from-bottom-2 duration-150 rounded-lg border bg-white shadow-lg z-50"
-            style={{ borderColor: S.border }}
+            className="absolute bottom-full left-2 right-2 mb-2 animate-in fade-in slide-in-from-bottom-2 duration-150 rounded-lg border shadow-lg z-50"
+            style={{ borderColor: S.border, background: S.surface }}
           >
             <div className="py-1.5">
               <div
@@ -629,7 +724,7 @@ function SlackSidebar({
                     switchUser(user.id);
                     setSwitcherOpen(false);
                   }}
-                  className="flex w-full cursor-pointer items-center gap-3 px-3 py-2 text-sm transition-colors hover:bg-gray-100"
+                  className={`flex w-full cursor-pointer items-center gap-3 px-3 py-2 text-sm transition-colors ${mode === "dark" ? "hover:bg-white/10" : "hover:bg-gray-100"}`}
                 >
                   <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full">
                     <Image
@@ -672,6 +767,7 @@ function SlackSidebar({
 }
 
 function Header() {
+  const { S, mode } = useSlackTheme();
   return (
     <div
       className="flex shrink-0 items-center justify-between px-5 py-2.5"
@@ -690,8 +786,8 @@ function Header() {
           Workleap
         </span>
         <span
-          className="rounded bg-[#ECECEC] px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide"
-          style={{ color: S.textSec }}
+          className="rounded px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide"
+          style={{ background: mode === "dark" ? "rgba(255,255,255,0.1)" : "#ECECEC", color: S.textSec }}
         >
           App
         </span>
@@ -700,7 +796,7 @@ function Header() {
         {[Phone, Video, Search, MoreHorizontal].map((Icon, i) => (
           <button
             key={i}
-            className="rounded-lg p-2 transition-colors hover:bg-gray-100"
+            className={`rounded-lg p-2 transition-colors ${mode === "dark" ? "hover:bg-white/10" : "hover:bg-gray-100"}`}
             style={{ color: S.textSec }}
           >
             <Icon className="h-4 w-4" />
@@ -712,6 +808,7 @@ function Header() {
 }
 
 function Composer() {
+  const { S, mode } = useSlackTheme();
   return (
     <div className="shrink-0 px-5 pb-4">
       <div className="rounded-lg border" style={{ borderColor: S.inputBorder }}>
@@ -733,7 +830,7 @@ function Composer() {
               (Icon, i) => (
                 <button
                   key={i}
-                  className="rounded p-1.5 transition-colors hover:bg-gray-100"
+                  className={`rounded p-1.5 transition-colors ${mode === "dark" ? "hover:bg-white/10" : "hover:bg-gray-100"}`}
                   style={{ color: S.textTer }}
                 >
                   <Icon className="h-4 w-4" />
@@ -745,7 +842,7 @@ function Composer() {
             {[AtSign, Smile, Paperclip, Mic].map((Icon, i) => (
               <button
                 key={i}
-                className="rounded p-1.5 transition-colors hover:bg-gray-100"
+                className={`rounded p-1.5 transition-colors ${mode === "dark" ? "hover:bg-white/10" : "hover:bg-gray-100"}`}
                 style={{ color: S.textTer }}
               >
                 <Icon className="h-4 w-4" />
@@ -753,7 +850,7 @@ function Composer() {
             ))}
             <button
               className="ml-1 rounded-lg p-1.5"
-              style={{ background: "#E8E8E8", color: S.textTer }}
+              style={{ background: mode === "dark" ? "rgba(255,255,255,0.1)" : "#E8E8E8", color: S.textTer }}
             >
               <Send className="h-4 w-4" />
             </button>
