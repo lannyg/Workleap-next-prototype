@@ -18,6 +18,7 @@ const lora = Lora({
   weight: ["400", "500", "600", "700"],
 });
 
+
 export const metadata: Metadata = {
   title: "Workleap — Manager Week Ahead",
   description: "Concept prototype for the Manager Week Ahead experience",

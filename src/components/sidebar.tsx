@@ -18,6 +18,8 @@ import {
   ArrowLeftRight,
   Check,
   ChevronRight,
+  Sparkles,
+  MessageSquare,
 } from "lucide-react";
 import { useUser } from "@/components/user-context";
 import { cn } from "@/lib/utils";
@@ -218,6 +220,36 @@ export function Sidebar() {
             </div>
           );
         })}
+        {/* Surfaces */}
+        <div className="mt-auto pt-4 pb-2">
+          <div className="px-3 pb-1 text-[11px] font-medium text-muted-foreground/50 uppercase tracking-wider">
+            Surfaces
+          </div>
+          <Link
+            href="/slack"
+            className={cn(
+              "flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
+              pathname === "/slack"
+                ? "bg-sidebar-accent text-foreground font-medium"
+                : "text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground"
+            )}
+          >
+            <MessageSquare className="h-4 w-4" />
+            Slack
+          </Link>
+          <Link
+            href="/claude"
+            className={cn(
+              "flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
+              pathname === "/claude"
+                ? "bg-sidebar-accent text-foreground font-medium"
+                : "text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground"
+            )}
+          >
+            <Sparkles className="h-4 w-4" />
+            Claude
+          </Link>
+        </div>
       </nav>
 
       {/* Theme toggle */}

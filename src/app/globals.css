@@ -2,6 +2,121 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* ── Anthropic fonts (Claude UI) ── */
+@font-face {
+  font-family: "Anthropic Sans";
+  src: url("/fonts/anthropic-sans.woff2") format("woff2");
+  font-weight: 300 800;
+  font-style: normal;
+  font-display: swap;
+  font-feature-settings: "dlig" 0;
+}
+
+@font-face {
+  font-family: "Anthropic Serif";
+  src: url("/fonts/anthropic-serif.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+.claude-input::placeholder {
+  color: rgb(194, 192, 182);
+  opacity: 1;
+}
+
+@keyframes tool-call-pulse {
+  0%, 100% { color: rgb(96, 92, 82); }
+  50% { color: rgb(176, 171, 159); }
+}
+
+.tool-call-pulse {
+  animation: tool-call-pulse 1.5s ease-in-out infinite;
+}
+
+/* ── Claude markdown prose ── */
+.claude-prose h2 {
+  font-size: 1.25em;
+  font-weight: 600;
+  margin-top: 1.5em;
+  margin-bottom: 0.5em;
+}
+.claude-prose h3 {
+  font-size: 1.1em;
+  font-weight: 600;
+  margin-top: 1.25em;
+  margin-bottom: 0.4em;
+}
+.claude-prose p {
+  margin-top: 0.6em;
+  margin-bottom: 0.6em;
+}
+.claude-prose ul, .claude-prose ol {
+  margin-top: 0.4em;
+  margin-bottom: 0.4em;
+  padding-left: 1.5em;
+}
+.claude-prose ul { list-style-type: disc; }
+.claude-prose ol { list-style-type: decimal; }
+.claude-prose li { margin-top: 0.2em; margin-bottom: 0.2em; }
+.claude-prose strong { font-weight: 700; color: #EFEEEA; }
+.claude-prose em { font-style: italic; }
+.claude-prose hr {
+  border: none;
+  border-top: 1px solid rgba(222, 220, 209, 0.15);
+  margin: 1.5em 0;
+}
+.claude-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1em 0;
+  font-size: 0.9em;
+}
+.claude-prose th, .claude-prose td {
+  border: 1px solid rgba(222, 220, 209, 0.15);
+  padding: 0.5em 0.75em;
+  text-align: left;
+}
+.claude-prose th {
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.04);
+}
+.claude-prose code {
+  background: rgba(255, 255, 255, 0.06);
+  padding: 0.15em 0.35em;
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+.claude-prose pre {
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 8px;
+  padding: 1em;
+  overflow-x: auto;
+  margin: 1em 0;
+}
+.claude-prose pre code {
+  background: none;
+  padding: 0;
+}
+.claude-prose a {
+  color: #D97757;
+  text-decoration: underline;
+}
+
+.claude-sprite-container {
+  overflow: hidden;
+  position: relative;
+}
+
+.claude-sprite-svg {
+  animation: claude-sprite-step 0.8s steps(8) infinite;
+}
+
+@keyframes claude-sprite-step {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(-88.89%); /* 8/9 of the total height */ }
+}
+
 @source "../../node_modules/@tremor/react/dist/**/*.js";
 
 /* Safelist Tremor's dynamically-constructed color classes */
@@ -227,4 +342,11 @@
   mix-blend-mode: color-dodge;
   background-size: 350px 350px;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.4' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Claude page — contentEditable placeholder */
+[data-placeholder]:empty::before {
+  content: attr(data-placeholder);
+  color: #7A756A;
+  pointer-events: none;
 }
