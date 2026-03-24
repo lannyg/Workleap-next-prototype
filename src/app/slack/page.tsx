@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, createContext, useContext } from "react";
+import { useState, useEffect, useRef, createContext, useContext, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import {
@@ -33,6 +33,15 @@ import {
 } from "lucide-react";
 import { useUser } from "@/components/user-context";
 import type { Signal } from "@/data/signals";
+import { getSlackChatResponse } from "@/data/signal-chat-data";
+
+// ─── Chat message types ───
+interface ChatMessage {
+  id: string;
+  sender: "user" | "bot";
+  text: string;
+  time: string;
+}
 
 // ─── Slack color palettes ───
 type SlackPalette = {
@@ -134,15 +143,72 @@ export default function SlackPage() {
   );
 }
 
+// ─── Suggested questions for quick replies ───
+const suggestedQuestions = [
+  "What should I focus on first?",
+  "Tell me more about Jordan",
+  "How is my team doing overall?",
+  "What's happening with Marcus and Priya?",
+];
+
+function formatTime(): string {
+  const now = new Date();
+  const hours = now.getHours();
+  const minutes = now.getMinutes();
+  const ampm = hours >= 12 ? "PM" : "AM";
+  const h = hours % 12 || 12;
+  const m = minutes.toString().padStart(2, "0");
+  return `${h}:${m} ${ampm}`;
+}
+
 function SlackPageInner() {
-  const { S } = useSlackTheme();
+  const { S, mode } = useSlackTheme();
   const { activeUser } = useUser();
   const router = useRouter();
   const [activeChannel, setActiveChannel] = useState("workleap-ai");
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [isTyping, setIsTyping] = useState(false);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const allSignals = activeUser.signals;
   const actionsToTake = allSignals.filter((s) => !!s.slackActionLabel);
   const onYourRadar = allSignals.filter((s) => !s.slackActionLabel);
+
+  const scrollToBottom = useCallback(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, []);
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages, isTyping, scrollToBottom]);
+
+  const handleSendMessage = useCallback((text: string) => {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+
+    const userMsg: ChatMessage = {
+      id: `user-${Date.now()}`,
+      sender: "user",
+      text: trimmed,
+      time: formatTime(),
+    };
+    setMessages((prev) => [...prev, userMsg]);
+    setIsTyping(true);
+
+    // Simulate typing delay then respond
+    const delay = 800 + Math.random() * 1200;
+    setTimeout(() => {
+      const response = getSlackChatResponse(trimmed);
+      const botMsg: ChatMessage = {
+        id: `bot-${Date.now()}`,
+        sender: "bot",
+        text: response,
+        time: formatTime(),
+      };
+      setIsTyping(false);
+      setMessages((prev) => [...prev, botMsg]);
+    }, delay);
+  }, []);
 
   return (
     <div
@@ -164,7 +230,7 @@ function SlackPageInner() {
               {/* Date divider */}
               <DateDivider label="Monday, March 23" />
 
-              {/* ═══ THE SINGLE MESSAGE ═══ */}
+              {/* ═══ INITIAL BOT MESSAGE ═══ */}
               <BotMessage time="6:00 AM">
                 <p>
                   Good morning, {activeUser.manager.firstName}! Here&apos;s
@@ -198,14 +264,47 @@ function SlackPageInner() {
                 )}
 
                 <div className="mt-4">
-                  <BKButton variant="default" onClick={() => router.push("/my-team")}>
+                  <BKButton variant="primary" onClick={() => router.push("/my-team")}>
                     See more details in Workleap
                   </BKButton>
                 </div>
               </BotMessage>
+
+              {/* Suggested questions */}
+              {messages.length === 0 && (
+                <div className="mt-3 mb-2 flex flex-wrap gap-2 pl-12">
+                  {suggestedQuestions.map((q) => (
+                    <BKButton key={q} variant="default" onClick={() => handleSendMessage(q)}>
+                      {q}
+                    </BKButton>
+                  ))}
+                </div>
+              )}
+
+              {/* ═══ CONVERSATION MESSAGES ═══ */}
+              {messages.map((msg) =>
+                msg.sender === "user" ? (
+                  <UserMessage
+                    key={msg.id}
+                    text={msg.text}
+                    time={msg.time}
+                    userName={activeUser.manager.firstName}
+                    avatarUrl={activeUser.manager.avatarUrl}
+                  />
+                ) : (
+                  <BotMessage key={msg.id} time={msg.time}>
+                    <BotResponseText text={msg.text} />
+                  </BotMessage>
+                )
+              )}
+
+              {/* Typing indicator */}
+              {isTyping && <TypingIndicator />}
+
+              <div ref={messagesEndRef} />
             </div>
 
-            <Composer />
+            <Composer onSend={handleSendMessage} />
           </div>
         </div>
       </div>
@@ -807,18 +906,170 @@ function Header() {
   );
 }
 
-function Composer() {
+// ─── User message bubble ───
+function UserMessage({
+  text,
+  time,
+  userName,
+  avatarUrl,
+}: {
+  text: string;
+  time: string;
+  userName: string;
+  avatarUrl: string;
+}) {
   const { S, mode } = useSlackTheme();
+  const [hovered, setHovered] = useState(false);
+
+  return (
+    <div
+      className="relative -mx-5 px-5 py-2 transition-colors"
+      style={{ background: hovered ? S.hover : "transparent" }}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+    >
+      <div className="flex gap-3">
+        <div className="relative mt-0.5 h-9 w-9 shrink-0 overflow-hidden rounded-lg">
+          <Image src={avatarUrl} alt={userName} fill className="object-cover" unoptimized />
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-baseline gap-2">
+            <span className="text-[15px] font-[900]" style={{ color: S.text }}>
+              {userName}
+            </span>
+            <span className="text-[12px]" style={{ color: S.textTer }}>
+              {time}
+            </span>
+          </div>
+          <div className="mt-1 text-[15px]" style={{ color: S.text }}>
+            {text}
+          </div>
+        </div>
+      </div>
+
+      {hovered && (
+        <div
+          className="absolute -top-3 right-5 flex items-center rounded-lg border shadow-sm"
+          style={{ borderColor: S.border, background: S.surface }}
+        >
+          {["😊", "👀", "✅"].map((e) => (
+            <button
+              key={e}
+              className={`px-2 py-1.5 text-[14px] transition-colors ${mode === "dark" ? "hover:bg-white/10" : "hover:bg-gray-100"}`}
+            >
+              {e}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Bot response text with markdown-like formatting ───
+function BotResponseText({ text }: { text: string }) {
+  const { S } = useSlackTheme();
+  // Simple markdown: *bold*, \n for line breaks, • for bullets
+  const lines = text.split("\n");
+
+  return (
+    <div className="text-[15px]" style={{ color: S.text }}>
+      {lines.map((line, i) => {
+        // Bold text between asterisks
+        const parts = line.split(/(\*[^*]+\*)/g);
+        const rendered = parts.map((part, j) => {
+          if (part.startsWith("*") && part.endsWith("*")) {
+            return (
+              <strong key={j}>{part.slice(1, -1)}</strong>
+            );
+          }
+          return part;
+        });
+
+        return (
+          <span key={i}>
+            {i > 0 && <br />}
+            {rendered}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+// ─── Typing indicator ───
+function TypingIndicator() {
+  const { S } = useSlackTheme();
+  return (
+    <div className="-mx-5 px-5 py-2">
+      <div className="flex gap-3">
+        <div className="mt-0.5 h-9 w-9 shrink-0">
+          <Image
+            src="/workleap-logo.svg"
+            alt="Workleap"
+            width={36}
+            height={36}
+            className="rounded-lg"
+            unoptimized
+          />
+        </div>
+        <div className="flex items-center gap-1 pt-2">
+          {[0, 1, 2].map((i) => (
+            <span
+              key={i}
+              className="inline-block h-2 w-2 rounded-full"
+              style={{
+                background: S.textTer,
+                animation: `slackTypingBounce 1.4s ease-in-out ${i * 0.2}s infinite`,
+              }}
+            />
+          ))}
+          <style>{`
+            @keyframes slackTypingBounce {
+              0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+              30% { transform: translateY(-4px); opacity: 1; }
+            }
+          `}</style>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Composer ───
+function Composer({ onSend }: { onSend: (text: string) => void }) {
+  const { S, mode } = useSlackTheme();
+  const inputRef = useRef<HTMLDivElement>(null);
+
+  const handleSend = useCallback(() => {
+    const text = inputRef.current?.textContent ?? "";
+    if (!text.trim()) return;
+    onSend(text);
+    if (inputRef.current) inputRef.current.textContent = "";
+  }, [onSend]);
+
+  const handleKeyDown = useCallback(
+    (e: React.KeyboardEvent) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        handleSend();
+      }
+    },
+    [handleSend]
+  );
+
   return (
     <div className="shrink-0 px-5 pb-4">
       <div className="rounded-lg border" style={{ borderColor: S.inputBorder }}>
         <div className="px-3 py-2.5">
           <div
-            className="min-h-[20px] text-[14px] outline-none"
+            ref={inputRef}
+            className="min-h-[20px] text-[14px] outline-none empty:before:content-[attr(data-placeholder)] empty:before:text-gray-400"
             contentEditable
             suppressContentEditableWarning
             data-placeholder="Message Workleap"
             style={{ color: S.text }}
+            onKeyDown={handleKeyDown}
           />
         </div>
         <div
@@ -849,7 +1100,8 @@ function Composer() {
               </button>
             ))}
             <button
-              className="ml-1 rounded-lg p-1.5"
+              onClick={handleSend}
+              className="ml-1 cursor-pointer rounded-lg p-1.5 transition-colors"
               style={{ background: mode === "dark" ? "rgba(255,255,255,0.1)" : "#E8E8E8", color: S.textTer }}
             >
               <Send className="h-4 w-4" />

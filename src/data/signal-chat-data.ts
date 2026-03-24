@@ -139,6 +139,131 @@ export function getSuggestedQuestions(signalId: string): string[] {
   return config?.suggestedQuestions ?? [];
 }
 
+// ─── General Slack conversation responses (not signal-specific) ───
+
+interface GeneralChatRule {
+  keywords: string[];
+  minMatches: number;
+  response: string;
+}
+
+const generalChatRules: GeneralChatRule[] = [
+  {
+    keywords: ["jordan", "stretched", "overloaded", "meeting load", "too many meetings"],
+    minMatches: 1,
+    response:
+      "Jordan's meeting load nearly doubled this week — from a typical 16hrs to 28hrs. That coincided with the checkout redesign entering cross-functional review. On top of that, your 1:1 was cancelled for the second week running and three Linear tickets are stalled. Jordan's been rock-solid for 8 months, so all of this shifting at once is unusual. I'd suggest rescheduling that 1:1 as a first step — want me to find a time?",
+  },
+  {
+    keywords: ["marcus", "priya", "collaboration", "gap", "silent", "quiet"],
+    minMatches: 1,
+    response:
+      "Marcus and Priya haven't had a direct interaction in 9 days — they normally sync daily on the design-eng handoff. Priya's also gone quiet in shared Slack channels, down about 60% from her 3-week average. It could just be a deep-focus sprint, but given their 14-month baseline of daily collaboration, it's worth a gentle check in your 1:1s. I'd avoid asking either about the other directly — try something like \"How's the design-eng handoff going for you lately?\"",
+  },
+  {
+    keywords: ["alex", "scope", "off-scope", "ramp", "new hire", "pulled in"],
+    minMatches: 1,
+    response:
+      "Alex is 4 months in and getting pulled into work outside his core area — he joined 3 payments meetings this week (not his project), got tagged in 8 off-scope Slack threads, and his own commits dropped 40%. Spreading thin this early can slow his ramp and blur ownership. A quick chat about how he's feeling about his workload would be a good next step. Want me to add it to his 1:1 agenda?",
+  },
+  {
+    keywords: ["pulse", "clarity", "expectations", "survey", "score"],
+    minMatches: 1,
+    response:
+      "Your team's \"clarity of expectations\" score dropped to 66 — that's down 12 points for two consecutive cycles, after holding steady in the 78–82 range for over 14 months. It's anonymous data, so I can't tell you who's driving it, but there's a plausible connection to what we're seeing with Jordan's at-risk goal and Alex's scope creep. I'd suggest a dedicated 30-minute session to realign on priorities — not tacked onto standup. Frame it around \"what does success look like for the next three weeks\" rather than mentioning the scores.",
+  },
+  {
+    keywords: ["nina", "recognition", "shipped", "test automation", "framework"],
+    minMatches: 1,
+    response:
+      "Nina shipped the test automation framework — a multi-month solo effort from proposal through implementation. It reduces manual QA time by about 40% and gives the team patterns to build on. She's been consistently delivering for 3 years, which means she's the kind of person who can become invisible precisely because she's so dependable. I've drafted a recognition message you can personalize and send. Want to take a look?",
+  },
+  {
+    keywords: ["marcus", "1:1", "agenda", "talking points", "prep"],
+    minMatches: 1,
+    response:
+      "The agenda for your 1:1 with Marcus covers three main topics: (1) Release timeline status and remaining blockers — he's tracking two dependency issues. (2) The collaboration dynamic with Priya, framed as a general design-eng handoff question. (3) His capacity for the final sprint. Marcus is async-first and prefers structured conversations, so having this early helps. Want me to share it with him ahead of time?",
+  },
+  {
+    keywords: ["week", "summary", "overview", "everything", "what's going on", "recap", "catch me up"],
+    minMatches: 1,
+    response:
+      "Here's your week at a glance:\n\n• *Jordan Lee* — may be overstretched. Meeting load doubled, Q1 goal at risk, missed 1:1s. Worth rescheduling that 1:1.\n• *Alex Park* — getting pulled into off-scope work. Commits down 40%. Quick chat about workload focus would help.\n• *Marcus & Priya* — 9-day communication gap, unusual for them. Explore gently in 1:1s.\n• *Team pulse* — \"Clarity of expectations\" dropped to 66 from a steady 78–82. Consider a team realignment session.\n• *Done for you* — Marcus's 1:1 agenda is drafted, Nina's recognition message is ready to review, and pulse survey reminders went out to 2 non-respondents.\n\nWhat would you like to dig into?",
+  },
+  {
+    keywords: ["priority", "priorities", "most important", "urgent", "focus", "first", "start with"],
+    minMatches: 1,
+    response:
+      "If I were ranking by urgency:\n\n1. *Reschedule your 1:1 with Jordan* — this is the most time-sensitive. Two missed weeks in a row and a goal going at-risk means the longer you wait, the more likely things compound.\n2. *Review Nina's recognition message* — she just shipped a big milestone. Timely recognition matters most in the first few days.\n3. *Check in with Alex about scope* — important but less urgent since his ramp timeline is longer.\n4. *Plan a clarity session with the team* — this one benefits from some prep, so it can wait until mid-week.\n\nThe Marcus–Priya dynamic is worth monitoring but doesn't need intervention today. Want me to help with any of these?",
+  },
+  {
+    keywords: ["help", "what can you", "what do you", "capabilities", "how do you work"],
+    minMatches: 1,
+    response:
+      "I monitor signals across your team's tools — Calendar, Slack, Linear, Goals, Pulse surveys, and GitHub — and surface patterns that might need your attention. I can:\n\n• Give you context on any signal (ask me about a specific person or topic)\n• Draft 1:1 agendas and talking points\n• Prepare recognition messages\n• Help you think through how to approach a conversation\n• Summarize what's happening across your team\n\nJust ask naturally — I'll work with whatever context I have.",
+  },
+  {
+    keywords: ["thank", "thanks", "great", "helpful", "awesome", "perfect"],
+    minMatches: 1,
+    response:
+      "Happy to help. I'll keep watching for anything else that comes up this week — if something shifts, I'll let you know. Have a good one! 👋",
+  },
+  {
+    keywords: ["1:1", "one on one", "1-on-1", "check in", "check-in"],
+    minMatches: 1,
+    response:
+      "You have a couple of 1:1s worth paying attention to this week:\n\n• *Jordan Lee* — this one got cancelled for the second week running. Given the converging signals (doubled meetings, at-risk goal, stalled tickets), I'd recommend rescheduling it as a priority.\n• *Marcus Rivera* — agenda is already drafted covering the release timeline, the Priya dynamic, and sprint capacity.\n\nFor your other 1:1s, nothing unusual is flagged right now. Want me to prep talking points for anyone else?",
+  },
+  {
+    keywords: ["team", "how is my team", "team doing", "everyone", "team health"],
+    minMatches: 1,
+    response:
+      "Overall, your team is in a transitional moment — not crisis territory, but several things shifting at once:\n\n• *Jordan* is the one to watch most closely — multiple signals converging, which is rare for him.\n• *Alex* is still ramping and starting to drift in scope — normal growing pain if caught early.\n• *Marcus & Priya* have an unusual communication gap that's worth monitoring.\n• *Nina* is a bright spot — she just shipped a major framework and deserves recognition.\n• *Team-level pulse* shows declining clarity of expectations, which connects to some of the individual dynamics.\n\nThe good news is nothing here is irreversible, and you have clear next steps for each.",
+  },
+];
+
+function getGeneralChatResponse(question: string): string | null {
+  const questionLower = question.toLowerCase();
+  for (const rule of generalChatRules) {
+    const matchCount = rule.keywords.filter((kw) =>
+      questionLower.includes(kw.toLowerCase())
+    ).length;
+    if (matchCount >= rule.minMatches) return rule.response;
+  }
+  return null;
+}
+
+const generalFallback =
+  "That's a good question. Based on what I'm seeing this week, the signals worth your attention are around Jordan's increased load, the Marcus–Priya communication gap, Alex drifting into off-scope work, and the team's declining clarity scores. Want me to go deeper on any of those?";
+
+export function getSlackChatResponse(question: string): string {
+  // First try general chat rules (broader matching)
+  const general = getGeneralChatResponse(question);
+  if (general) return general;
+
+  // Then try signal-specific responses across all configs
+  const questionLower = question.toLowerCase();
+  for (const config of signalChatConfigs) {
+    // Exact match
+    const exactMatch = config.responses[question];
+    if (exactMatch) return exactMatch;
+
+    // Keyword match
+    for (const [key, response] of Object.entries(config.responses)) {
+      const keyWords = key
+        .toLowerCase()
+        .split(/\s+/)
+        .filter((w) => w.length > 3);
+      const matchCount = keyWords.filter((w) =>
+        questionLower.includes(w)
+      ).length;
+      if (matchCount >= 2) return response;
+    }
+  }
+
+  return generalFallback;
+}
+
 export function getChatResponse(signalId: string, question: string): string {
   const config = signalChatConfigs.find((c) => c.signalId === signalId);
   if (!config) {
