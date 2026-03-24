@@ -35,9 +35,11 @@ export default function RootLayout({
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <UserProvider>
             <CommandBarProvider>
-              <div className="flex h-screen overflow-hidden">
-                <Sidebar />
-                <main className="relative flex-1 overflow-hidden bg-atmosphere">
+              <div className="flex h-screen overflow-hidden bg-atmosphere">
+                <div className="p-2 z-10 shrink-0">
+                  <Sidebar />
+                </div>
+                <main className="relative flex-1 overflow-hidden">
                   <div className="h-full">
                     {children}
                   </div>
