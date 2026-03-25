@@ -271,11 +271,11 @@ const EngineeringOrgChart = () => {
  // in App.tsx. Sarah Chen uses her known ID (16); others use the
  // deterministic ?u= fallback so every render returns the same face.
  const people = {
-  sarah: { name: "Sarah Chen", role: "VP Engineering", initials: "SC", risk: null,             avatar: "https://i.pravatar.cc/80?img=16" },
-  amy:   { name: "Amy L.",     role: "Lead, Frontend", initials: "AL", risk: "risk" as const,  avatar: "https://i.pravatar.cc/80?u=AL" },
-  raj:   { name: "Raj P.",     role: "Lead, Backend",  initials: "RP", risk: null,             avatar: "https://i.pravatar.cc/80?u=RP" },
-  kim:   { name: "Kim S.",     role: "Lead, Platform", initials: "KS", risk: "watch" as const, avatar: "https://i.pravatar.cc/80?u=KS" },
-  leo:   { name: "Leo M.",     role: "Lead, QA",       initials: "LM", risk: null,             avatar: "https://i.pravatar.cc/80?u=LM" },
+  sarah: { name: "Sarah Chen", role: "VP Eng.",        initials: "SC", risk: null,             avatar: "https://i.pravatar.cc/80?img=16" },
+  amy:   { name: "Amy L.",     role: "Frontend Lead",  initials: "AL", risk: "risk" as const,  avatar: "https://i.pravatar.cc/80?u=AL" },
+  raj:   { name: "Raj P.",     role: "Backend Lead",   initials: "RP", risk: null,             avatar: "https://i.pravatar.cc/80?u=RP" },
+  kim:   { name: "Kim S.",     role: "Platform Lead",  initials: "KS", risk: "watch" as const, avatar: "https://i.pravatar.cc/80?u=KS" },
+  leo:   { name: "Leo M.",     role: "QA Lead",        initials: "LM", risk: null,             avatar: "https://i.pravatar.cc/80?u=LM" },
   dev1:  { name: "Priya T.",   role: "Sr. Frontend",   initials: "PT", risk: "risk" as const,  avatar: "https://i.pravatar.cc/80?u=PT" },
   dev2:  { name: "Jake W.",    role: "Frontend",       initials: "JW", risk: "risk" as const,  avatar: "https://i.pravatar.cc/80?u=JW" },
   dev3:  { name: "Maya R.",    role: "Sr. Backend",    initials: "MR", risk: null,             avatar: "https://i.pravatar.cc/80?u=MR" },
@@ -319,11 +319,11 @@ const EngineeringOrgChart = () => {
  // Unique clip-path ID prefix to avoid collisions if multiple SVGs exist
  const clipId = "org-avatar";
 
- // viewBox: 880 wide × 248 tall
- // Row 2 bottom edge = 190+22 = 212. Legend at y=236 → 24px clear gap.
+ // viewBox: starts at x=-30 so Priya T.'s card (left edge at x=-20) isn't clipped.
+ // Total width = 940 (30 left padding + 880 content + 30 right padding).
  return (
   <svg
-   viewBox="0 0 880 248"
+   viewBox="-30 0 940 248"
    width="100%"
    height="100%"
    className="block"
@@ -728,6 +728,8 @@ const NadiaHomeContent = ({ onToggleActivity, onNavigate }: { onSelectDept?: (na
  const [completedActions, setCompletedActions] = useState<Record<string, { type: ActionType; summary: string; slot?: string }>>({});
  const [agendaModal, setAgendaModal] = useState<{ deptName: string; lead: string } | null>(null);
  const [shareModal, setShareModal] = useState<{ metric: string; deptName?: string } | null>(null);
+ // Leadership briefing share modal — the generative output Nadia takes to her exec meeting
+ const [briefingModal, setBriefingModal] = useState(false);
  // Track dismissed/snoozed tiles — these collapse into a "completed" row
  const [dismissedTiles, setDismissedTiles] = useState<Record<string, "snoozed" | "dismissed">>({});
 
@@ -868,9 +870,12 @@ const NadiaHomeContent = ({ onToggleActivity, onNavigate }: { onSelectDept?: (na
        style={{ display: "grid", gridTemplateColumns: "1fr 280px" }}
       >
 
-       {/* Left: Org chart */}
-       <div className="px-4 pt-5 pb-4 min-w-0">
-        <EngineeringOrgChart />
+       {/* Left: Org chart — fixed size on its own scrollable canvas.
+           940px matches the SVG viewBox width (includes left/right padding for edge cards). */}
+       <div className="px-4 pt-5 pb-4 min-w-0 overflow-auto">
+        <div style={{ width: 940, minWidth: 940 }}>
+         <EngineeringOrgChart />
+        </div>
        </div>
 
        {/* Right: Converging signals — solid background panel */}
@@ -907,34 +912,44 @@ const NadiaHomeContent = ({ onToggleActivity, onNavigate }: { onSelectDept?: (na
       <div className="p-5 rounded-xl bg-ai-tile-foreground/[0.06]">
        <p className={cn(monoLabel, "text-ai-tile-muted mb-2")} style={monoFont}>Suggested action</p>
        <p className="text-[14px] leading-relaxed text-ai-tile-foreground/90 mb-4">{narratives["Engineering"].recommendation}</p>
-       <div className="flex items-center gap-2 flex-wrap">
-        {/* Primary CTA — bright contained button, WCAG 44px min target */}
-        <button
-         onClick={(e) => { e.stopPropagation(); handleAction("Engineering", narratives["Engineering"].action); }}
-         className="inline-flex items-center gap-2 text-[13px] font-semibold min-h-[44px] px-5 py-2.5 rounded-lg transition-all duration-200"
-         style={{ background: "hsl(var(--ai-tile-foreground))", color: "hsl(var(--ai-tile))" }}
-        >
-         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-         Schedule skip-level with Sarah
-        </button>
-        {/* Secondary actions — contextual labels when previously snoozed/dismissed */}
-        <button onClick={(e) => e.stopPropagation()} className="text-[13px] font-medium min-h-[44px] px-4 py-2.5 rounded-lg bg-ai-tile-foreground/10 text-ai-tile-foreground/90 hover:bg-ai-tile-foreground/15 transition-all duration-200">
-         Ask about this
-        </button>
-        {dismissedTiles["Engineering"] ? (
-         <button onClick={(e) => { e.stopPropagation(); handleRestore("Engineering"); }} className="text-[13px] font-medium min-h-[44px] px-4 py-2.5 rounded-lg bg-ai-tile-foreground/10 text-ai-tile-foreground/90 hover:bg-ai-tile-foreground/15 transition-all duration-200">
-          {dismissedTiles["Engineering"] === "snoozed" ? "Unsnooze" : "Restore"}
+       {/* Actions row — primary CTAs left, snooze/dismiss right */}
+       <div className="flex items-center justify-between gap-3 flex-wrap">
+        <div className="flex items-center gap-2">
+         {/* Primary CTA — bright contained button, WCAG 44px min target */}
+         <button
+          onClick={(e) => { e.stopPropagation(); handleAction("Engineering", narratives["Engineering"].action); }}
+          className="inline-flex items-center gap-2 text-[13px] font-semibold min-h-[44px] px-5 py-2.5 rounded-lg transition-all duration-200"
+          style={{ background: "hsl(var(--ai-tile-foreground))", color: "hsl(var(--ai-tile))" }}
+         >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          Schedule skip-level with Sarah
          </button>
-        ) : (
-         <>
-          <button onClick={(e) => { e.stopPropagation(); handleDismiss("Engineering", "snoozed"); }} className="text-[13px] font-medium min-h-[44px] px-4 py-2.5 rounded-lg bg-ai-tile-foreground/10 text-ai-tile-foreground/90 hover:bg-ai-tile-foreground/15 transition-all duration-200">
-           Snooze
+         {/* Share briefing — generates a leadership-ready slide for export */}
+         <button
+          onClick={(e) => { e.stopPropagation(); setBriefingModal(true); }}
+          className="inline-flex items-center gap-2 text-[13px] font-medium min-h-[44px] px-4 py-2.5 rounded-lg bg-ai-tile-foreground/10 text-ai-tile-foreground/90 hover:bg-ai-tile-foreground/15 transition-all duration-200"
+         >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+          Share briefing
+         </button>
+        </div>
+        {/* Snooze / Dismiss — right-aligned, lighter weight */}
+        <div className="flex items-center gap-1.5">
+         {dismissedTiles["Engineering"] ? (
+          <button onClick={(e) => { e.stopPropagation(); handleRestore("Engineering"); }} className="text-[12px] font-medium min-h-[36px] px-3 py-2 rounded-lg text-ai-tile-foreground/50 hover:text-ai-tile-foreground/80 hover:bg-ai-tile-foreground/[0.06] transition-all duration-200">
+           {dismissedTiles["Engineering"] === "snoozed" ? "Unsnooze" : "Restore"}
           </button>
-          <button onClick={(e) => { e.stopPropagation(); handleDismiss("Engineering", "dismissed"); }} className="text-[13px] font-medium min-h-[44px] px-4 py-2.5 rounded-lg bg-ai-tile-foreground/10 text-ai-tile-foreground/90 hover:bg-ai-tile-foreground/15 transition-all duration-200">
-           Dismiss
-          </button>
-         </>
-        )}
+         ) : (
+          <>
+           <button onClick={(e) => { e.stopPropagation(); handleDismiss("Engineering", "snoozed"); }} className="text-[12px] font-medium min-h-[36px] px-3 py-2 rounded-lg text-ai-tile-foreground/50 hover:text-ai-tile-foreground/80 hover:bg-ai-tile-foreground/[0.06] transition-all duration-200">
+            Snooze
+           </button>
+           <button onClick={(e) => { e.stopPropagation(); handleDismiss("Engineering", "dismissed"); }} className="text-[12px] font-medium min-h-[36px] px-3 py-2 rounded-lg text-ai-tile-foreground/50 hover:text-ai-tile-foreground/80 hover:bg-ai-tile-foreground/[0.06] transition-all duration-200">
+            Dismiss
+           </button>
+          </>
+         )}
+        </div>
        </div>
       </div>
      </div>
@@ -970,24 +985,21 @@ const NadiaHomeContent = ({ onToggleActivity, onNavigate }: { onSelectDept?: (na
 
     const expandedItem = expandedDept; // reuse expandedDept state for item IDs too
 
-    // CTA buttons shared by all tiles — contextual labels when previously snoozed/dismissed
+    // Snooze/Dismiss buttons — right-aligned, lighter weight to stay secondary
     const tileCTAs = (tileId: string) => {
      const prevState = dismissedTiles[tileId];
      return (
-      <div className="flex items-center gap-2 flex-wrap">
-       <button onClick={(e) => e.stopPropagation()} className="text-[13px] font-medium min-h-[44px] px-4 py-2.5 rounded-lg bg-foreground/[0.07] text-foreground hover:bg-foreground/[0.12] transition-all duration-200">
-        Ask about this
-       </button>
+      <div className="flex items-center gap-1.5 ml-auto">
        {prevState ? (
-        <button onClick={(e) => { e.stopPropagation(); handleRestore(tileId); }} className="text-[13px] font-medium min-h-[44px] px-4 py-2.5 rounded-lg bg-foreground/[0.07] text-foreground/80 hover:bg-foreground/[0.12] transition-all duration-200">
+        <button onClick={(e) => { e.stopPropagation(); handleRestore(tileId); }} className="text-[12px] font-medium min-h-[36px] px-3 py-2 rounded-lg text-muted-foreground/60 hover:text-foreground/80 hover:bg-foreground/[0.06] transition-all duration-200">
          {prevState === "snoozed" ? "Unsnooze" : "Restore"}
         </button>
        ) : (
         <>
-         <button onClick={(e) => { e.stopPropagation(); handleDismiss(tileId, "snoozed"); }} className="text-[13px] font-medium min-h-[44px] px-4 py-2.5 rounded-lg bg-foreground/[0.07] text-foreground/80 hover:bg-foreground/[0.12] transition-all duration-200">
+         <button onClick={(e) => { e.stopPropagation(); handleDismiss(tileId, "snoozed"); }} className="text-[12px] font-medium min-h-[36px] px-3 py-2 rounded-lg text-muted-foreground/60 hover:text-foreground/80 hover:bg-foreground/[0.06] transition-all duration-200">
           Snooze
          </button>
-         <button onClick={(e) => { e.stopPropagation(); handleDismiss(tileId, "dismissed"); }} className="text-[13px] font-medium min-h-[44px] px-4 py-2.5 rounded-lg bg-foreground/[0.07] text-foreground/80 hover:bg-foreground/[0.12] transition-all duration-200">
+         <button onClick={(e) => { e.stopPropagation(); handleDismiss(tileId, "dismissed"); }} className="text-[12px] font-medium min-h-[36px] px-3 py-2 rounded-lg text-muted-foreground/60 hover:text-foreground/80 hover:bg-foreground/[0.06] transition-all duration-200">
           Dismiss
          </button>
         </>
@@ -1253,24 +1265,21 @@ const NadiaHomeContent = ({ onToggleActivity, onNavigate }: { onSelectDept?: (na
          );
         }
 
-        // CTA buttons for horizon tiles — contextual labels when previously snoozed/dismissed
+        // Snooze/Dismiss for horizon tiles — right-aligned, lighter weight
         const horizonCTAs = (tileId: string) => {
          const prevState = dismissedTiles[tileId];
          return (
-          <div className="flex items-center gap-2 flex-wrap">
-           <button onClick={(e) => e.stopPropagation()} className="text-[13px] font-medium min-h-[44px] px-4 py-2.5 rounded-lg bg-foreground/[0.07] text-foreground hover:bg-foreground/[0.12] transition-all duration-200">
-            Ask about this
-           </button>
+          <div className="flex items-center gap-1.5 ml-auto">
            {prevState ? (
-            <button onClick={(e) => { e.stopPropagation(); handleRestore(tileId); }} className="text-[13px] font-medium min-h-[44px] px-4 py-2.5 rounded-lg bg-foreground/[0.07] text-foreground/80 hover:bg-foreground/[0.12] transition-all duration-200">
+            <button onClick={(e) => { e.stopPropagation(); handleRestore(tileId); }} className="text-[12px] font-medium min-h-[36px] px-3 py-2 rounded-lg text-muted-foreground/60 hover:text-foreground/80 hover:bg-foreground/[0.06] transition-all duration-200">
              {prevState === "snoozed" ? "Unsnooze" : "Restore"}
             </button>
            ) : (
             <>
-             <button onClick={(e) => { e.stopPropagation(); handleDismiss(tileId, "snoozed"); }} className="text-[13px] font-medium min-h-[44px] px-4 py-2.5 rounded-lg bg-foreground/[0.07] text-foreground/80 hover:bg-foreground/[0.12] transition-all duration-200">
+             <button onClick={(e) => { e.stopPropagation(); handleDismiss(tileId, "snoozed"); }} className="text-[12px] font-medium min-h-[36px] px-3 py-2 rounded-lg text-muted-foreground/60 hover:text-foreground/80 hover:bg-foreground/[0.06] transition-all duration-200">
               Snooze
              </button>
-             <button onClick={(e) => { e.stopPropagation(); handleDismiss(tileId, "dismissed"); }} className="text-[13px] font-medium min-h-[44px] px-4 py-2.5 rounded-lg bg-foreground/[0.07] text-foreground/80 hover:bg-foreground/[0.12] transition-all duration-200">
+             <button onClick={(e) => { e.stopPropagation(); handleDismiss(tileId, "dismissed"); }} className="text-[12px] font-medium min-h-[36px] px-3 py-2 rounded-lg text-muted-foreground/60 hover:text-foreground/80 hover:bg-foreground/[0.06] transition-all duration-200">
               Dismiss
              </button>
             </>
@@ -1885,6 +1894,261 @@ const NadiaHomeContent = ({ onToggleActivity, onNavigate }: { onSelectDept?: (na
      </div>
      <div className="px-6 pb-5 pt-2 flex justify-end">
       <button onClick={() => setScheduleModal(null)} className="text-[12px] text-muted-foreground/60 hover:text-muted-foreground transition-colors px-3 py-1.5">Cancel</button>
+     </div>
+    </div>
+   </div>
+  )}
+
+  {/* ─── Leadership Briefing Share Modal ─── */}
+  {/* This is the generative output from Lanny's 3-17 brief: "something she can
+      walk into a leadership meeting with." Styled as a presentation slide preview
+      so it reads as a deliverable, not a data screen. Export destinations are
+      the apps HR admins actually use for exec communication. */}
+  {briefingModal && (
+   <div
+    className="fixed inset-0 z-50 flex items-center justify-center"
+    style={{ animation: "fadeIn 0.15s ease" }}
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="briefing-modal-title"
+    onKeyDown={(e) => {
+     // Escape closes the modal (WCAG keyboard access)
+     if (e.key === "Escape") setBriefingModal(false);
+     // Trap focus within the modal (Tab / Shift+Tab cycling)
+     if (e.key === "Tab") {
+      const modal = e.currentTarget;
+      const focusable = modal.querySelectorAll<HTMLElement>(
+       'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+      );
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+       e.preventDefault(); last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+       e.preventDefault(); first.focus();
+      }
+     }
+    }}
+    /* Auto-focus the modal container so Escape works immediately */
+    ref={(el) => el?.focus()}
+    tabIndex={-1}
+   >
+    <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setBriefingModal(false)} aria-label="Close modal" />
+    <div className="relative bg-card rounded-2xl border border-border shadow-2xl w-[1040px] max-w-[95vw] overflow-hidden" style={{ animation: "modalUp 0.25s cubic-bezier(0.16, 1, 0.3, 1)" }}>
+
+     {/* Modal header */}
+     <div className="flex items-center justify-between px-6 pt-5 pb-3">
+      <div>
+       <p className="text-[11px] font-medium tracking-[0.15em] uppercase text-muted-foreground/70" style={monoFont}>Leadership briefing</p>
+       <p id="briefing-modal-title" className="text-[16px] font-semibold text-card-foreground mt-1">Engineering Team — Risk Summary</p>
+      </div>
+      {/* Close — 44×44px minimum touch target (WCAG 2.5.5 / Apple HIG) */}
+      <button onClick={() => setBriefingModal(false)} aria-label="Close briefing modal" className="flex items-center justify-center min-w-[44px] min-h-[44px] rounded-xl hover:bg-secondary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+       <X className="w-4 h-4 text-muted-foreground/70" />
+      </button>
+     </div>
+
+     {/* ─── The slide preview — 16:9 aspect ratio, like a real presentation slide ─── */}
+     <div className="mx-6 mb-5 rounded-xl overflow-hidden border border-border/60 shadow-sm" style={{ background: "#0C1754" }}>
+      <div className="px-7 pt-6 pb-5">
+
+       {/* Slide title */}
+       <p className="text-[18px] font-semibold text-white/95 leading-snug mb-5" style={{ fontFamily: "var(--font-editorial-wide)" }}>
+        Engineering needs attention before Q2
+       </p>
+
+       {/* Two-column: metrics left, org chart right */}
+       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }} className="mb-5">
+
+        {/* Left column: signal cards stacked */}
+        <div className="space-y-2.5">
+         {/* Three signal cards in a row */}
+         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
+          {/* Engagement — WCAG AA: labels at white/60 (≥4.5:1 on #0C1754), sublabels at white/60 */}
+          <div className="rounded-lg px-3.5 py-3" style={{ background: "rgba(255,255,255,0.07)" }}>
+           <p className="text-[10px] font-medium tracking-[0.15em] uppercase text-white/60 mb-1" style={monoFont}>Engagement</p>
+           <div className="flex items-baseline gap-1.5">
+            <span className="text-[24px] font-semibold text-white/90 leading-none tracking-tight">68</span>
+            <span className="text-[12px] font-medium text-red-400">-8pts</span>
+           </div>
+           <p className="text-[10px] text-white/60 mt-1 leading-snug">12-month decline</p>
+          </div>
+
+          {/* Turnover */}
+          <div className="rounded-lg px-3.5 py-3" style={{ background: "rgba(255,255,255,0.07)" }}>
+           <p className="text-[10px] font-medium tracking-[0.15em] uppercase text-white/60 mb-1" style={monoFont}>Turnover</p>
+           <div className="flex items-baseline gap-1.5">
+            <span className="text-[24px] font-semibold text-white/90 leading-none tracking-tight">18%</span>
+            <span className="text-[12px] font-medium text-red-400">+3pp</span>
+           </div>
+           <p className="text-[10px] text-white/60 mt-1 leading-snug">Nearly doubled YoY</p>
+          </div>
+
+          {/* Manager score */}
+          <div className="rounded-lg px-3.5 py-3" style={{ background: "rgba(255,255,255,0.07)" }}>
+           <p className="text-[10px] font-medium tracking-[0.15em] uppercase text-white/60 mb-1" style={monoFont}>Mgr. score</p>
+           <div className="flex items-baseline gap-1.5">
+            <span className="text-[24px] font-semibold text-white/90 leading-none tracking-tight">72</span>
+            <span className="text-[12px] font-medium text-red-400">-6pts</span>
+           </div>
+           <p className="text-[10px] text-white/60 mt-1 leading-snug">Frontend + Platform</p>
+          </div>
+         </div>
+
+         {/* What's happening */}
+         <div className="rounded-lg px-3.5 py-3" style={{ background: "rgba(255,255,255,0.05)" }}>
+          <p className="text-[10px] font-medium tracking-[0.15em] uppercase text-white/60 mb-1.5" style={monoFont}>What we're seeing</p>
+          <p className="text-[13px] text-white/80 leading-relaxed">
+           Three independent signals are pointing the same direction: people are less engaged, more are leaving, and the managers closest to the problem are stretched thin. Concentrated in Frontend and Platform.
+          </p>
+         </div>
+        </div>
+
+        {/* Right column: cropped org chart — shows the risk cluster */}
+        <div className="rounded-lg overflow-hidden flex items-center justify-center" style={{ background: "rgba(255,255,255,0.04)" }}>
+         <div className="px-3 py-3 w-full">
+          <p className="text-[10px] font-medium tracking-[0.15em] uppercase text-white/60 mb-2 px-1" style={monoFont}>Where the risk sits</p>
+          {/* Cropped SVG — viewBox focuses on Sarah → Amy/Kim → reports
+              Cards are 180×56 to give text plenty of room.
+              Layout: Sarah centered at x=240, Amy at x=130, Kim at x=350.
+              viewBox = 0 0 480 290 — generous fit for the 3-row cluster. */}
+          <svg
+           viewBox="0 0 480 290"
+           width="100%"
+           height="100%"
+           className="block"
+           role="img"
+           aria-label="Org chart segment showing flight risk concentration in Frontend team"
+          >
+           {/* ─── Card dimensions: 180w × 56h, avatar r=15 ─── */}
+
+           {/* Connecting lines */}
+           <path d="M 240 58 V 78 H 130 V 92" fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth="1.5" />
+           <path d="M 240 58 V 78 H 350 V 92" fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth="1.5" />
+           <path d="M 130 148 V 168 H 130 V 182" fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth="1.5" />
+           <path d="M 350 148 V 168 H 350 V 182" fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth="1.5" />
+
+           {/* Sarah Chen — VP */}
+           <rect x={240-90} y={30-28} width={180} height={56} rx={10} fill="rgba(255,255,255,0.07)" stroke="rgba(255,255,255,0.1)" strokeWidth={1} />
+           <circle cx={240-90+26} cy={30} r={15} fill="rgba(255,255,255,0.12)" />
+           <text x={240-90+26} y={31} textAnchor="middle" dominantBaseline="central" fontSize="11" fontWeight="600" fill="rgba(255,255,255,0.7)" fontFamily="Inter, system-ui, sans-serif">SC</text>
+           <text x={240-90+50} y={24} fontSize="13" fontWeight="600" fill="rgba(255,255,255,0.95)" fontFamily="Inter, system-ui, sans-serif">Sarah Chen</text>
+           <text x={240-90+50} y={40} fontSize="11" fill="rgba(255,255,255,0.7)" fontFamily="Inter, system-ui, sans-serif">VP Eng.</text>
+
+           {/* Amy L. — Frontend Lead (RISK) */}
+           <rect x={130-90} y={120-28} width={180} height={56} rx={10} fill="rgba(255,255,255,0.07)" stroke="hsl(var(--ai-tile-risk))" strokeWidth={2} />
+           <rect x={130-90} y={120-23} width={4} height={46} rx={2} fill="hsl(var(--ai-tile-risk))" />
+           <circle cx={130-90+26} cy={120} r={15} fill="rgba(255,255,255,0.12)" />
+           <text x={130-90+26} y={121} textAnchor="middle" dominantBaseline="central" fontSize="11" fontWeight="600" fill="rgba(255,255,255,0.7)" fontFamily="Inter, system-ui, sans-serif">AL</text>
+           <text x={130-90+50} y={114} fontSize="13" fontWeight="600" fill="rgba(255,255,255,0.95)" fontFamily="Inter, system-ui, sans-serif">Amy L.</text>
+           <text x={130-90+50} y={131} fontSize="11" fill="rgba(255,255,255,0.7)" fontFamily="Inter, system-ui, sans-serif">Frontend Lead</text>
+           <circle cx={130-90+180-14} cy={114} r={5} fill="hsl(var(--ai-tile-risk))" />
+
+           {/* Kim S. — Platform Lead (WATCH) */}
+           <rect x={350-90} y={120-28} width={180} height={56} rx={10} fill="rgba(255,255,255,0.07)" stroke="hsl(var(--ai-tile-watch))" strokeWidth={2} />
+           <rect x={350-90} y={120-23} width={4} height={46} rx={2} fill="hsl(var(--ai-tile-watch))" />
+           <circle cx={350-90+26} cy={120} r={15} fill="rgba(255,255,255,0.12)" />
+           <text x={350-90+26} y={121} textAnchor="middle" dominantBaseline="central" fontSize="11" fontWeight="600" fill="rgba(255,255,255,0.7)" fontFamily="Inter, system-ui, sans-serif">KS</text>
+           <text x={350-90+50} y={114} fontSize="13" fontWeight="600" fill="rgba(255,255,255,0.95)" fontFamily="Inter, system-ui, sans-serif">Kim S.</text>
+           <text x={350-90+50} y={131} fontSize="11" fill="rgba(255,255,255,0.7)" fontFamily="Inter, system-ui, sans-serif">Platform Lead</text>
+           <circle cx={350-90+180-14} cy={114} r={5} fill="hsl(var(--ai-tile-watch))" />
+
+           {/* Maya R. — under Amy's branch */}
+           <rect x={130-90} y={210-28} width={180} height={56} rx={10} fill="rgba(255,255,255,0.07)" stroke="rgba(255,255,255,0.1)" strokeWidth={1} />
+           <circle cx={130-90+26} cy={210} r={15} fill="rgba(255,255,255,0.12)" />
+           <text x={130-90+26} y={211} textAnchor="middle" dominantBaseline="central" fontSize="11" fontWeight="600" fill="rgba(255,255,255,0.7)" fontFamily="Inter, system-ui, sans-serif">MR</text>
+           <text x={130-90+50} y={204} fontSize="13" fontWeight="600" fill="rgba(255,255,255,0.95)" fontFamily="Inter, system-ui, sans-serif">Maya R.</text>
+           <text x={130-90+50} y={221} fontSize="11" fill="rgba(255,255,255,0.7)" fontFamily="Inter, system-ui, sans-serif">Sr. Backend</text>
+
+           {/* Sam K. — under Kim's branch (WATCH) */}
+           <rect x={350-90} y={210-28} width={180} height={56} rx={10} fill="rgba(255,255,255,0.07)" stroke="hsl(var(--ai-tile-watch))" strokeWidth={2} />
+           <rect x={350-90} y={210-23} width={4} height={46} rx={2} fill="hsl(var(--ai-tile-watch))" />
+           <circle cx={350-90+26} cy={210} r={15} fill="rgba(255,255,255,0.12)" />
+           <text x={350-90+26} y={211} textAnchor="middle" dominantBaseline="central" fontSize="11" fontWeight="600" fill="rgba(255,255,255,0.7)" fontFamily="Inter, system-ui, sans-serif">SK</text>
+           <text x={350-90+50} y={204} fontSize="13" fontWeight="600" fill="rgba(255,255,255,0.95)" fontFamily="Inter, system-ui, sans-serif">Sam K.</text>
+           <text x={350-90+50} y={221} fontSize="11" fill="rgba(255,255,255,0.7)" fontFamily="Inter, system-ui, sans-serif">Platform</text>
+           <circle cx={350-90+180-14} cy={204} r={5} fill="hsl(var(--ai-tile-watch))" />
+
+           {/* Legend — WCAG AA: bumped to 0.75 opacity for ≥4.5:1 on navy */}
+           <circle cx={140} cy={274} r={5} fill="hsl(var(--ai-tile-risk))" />
+           <text x={150} y={274} fontSize="11" fontFamily="Inter, system-ui, sans-serif" fill="rgba(255,255,255,0.75)" dominantBaseline="central">Flight risk</text>
+           <circle cx={240} cy={274} r={5} fill="hsl(var(--ai-tile-watch))" />
+           <text x={250} y={274} fontSize="11" fontFamily="Inter, system-ui, sans-serif" fill="rgba(255,255,255,0.75)" dominantBaseline="central">Watch</text>
+          </svg>
+         </div>
+        </div>
+       </div>
+
+       {/* Recommended action — one clear line */}
+       <div className="flex items-center gap-2.5 mt-4">
+        <div className="w-5 h-5 rounded-full flex items-center justify-center shrink-0" style={{ background: "rgba(255,255,255,0.12)" }}>
+         <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.7)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
+        </div>
+        <p className="text-[13px] text-white/80 leading-snug">
+         <span className="text-white/95 font-medium">Recommended:</span> Skip-level with Engineering lead + targeted stay conversations for at-risk team members.
+        </p>
+       </div>
+      </div>
+
+      {/* Slide footer — branding + data freshness */}
+      {/* Slide footer — WCAG AA: bumped from white/25-30 → white/50 for ≥4.5:1 */}
+      <div className="flex items-center justify-between px-7 py-2.5 border-t" style={{ borderColor: "rgba(255,255,255,0.08)", background: "rgba(255,255,255,0.02)" }}>
+       <div className="flex items-center gap-2">
+        <Leaf className="w-3 h-3 text-white/50" />
+        <span className="text-[10px] text-white/50" style={monoFont}>Workleap Intelligence</span>
+       </div>
+       <span className="text-[10px] text-white/50" style={monoFont}>Data through Mar 20, 2026</span>
+      </div>
+     </div>
+
+     {/* ─── Export destinations ─── */}
+     <div className="px-6 pb-5">
+      <p className="text-[11px] font-medium tracking-[0.15em] uppercase text-muted-foreground mb-3" style={monoFont}>Send to</p>
+      <div className="flex items-center gap-2 flex-wrap">
+
+       {/* PowerPoint */}
+       <button onClick={() => setBriefingModal(false)} className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2.5 rounded-lg border border-border hover:border-border/80 hover:bg-secondary/50 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="2" fill="#D04423"/><text x="12" y="16" textAnchor="middle" fill="white" fontSize="11" fontWeight="700" fontFamily="Arial">P</text></svg>
+        <span className="text-[13px] font-medium text-card-foreground">PowerPoint</span>
+       </button>
+
+       {/* Google Slides */}
+       <button onClick={() => setBriefingModal(false)} className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2.5 rounded-lg border border-border hover:border-border/80 hover:bg-secondary/50 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="2" fill="#F4B400"/><rect x="7" y="8" width="10" height="6" rx="1" fill="white"/></svg>
+        <span className="text-[13px] font-medium text-card-foreground">Slides</span>
+       </button>
+
+       {/* Notion */}
+       <button onClick={() => setBriefingModal(false)} className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2.5 rounded-lg border border-border hover:border-border/80 hover:bg-secondary/50 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="4" y="3" width="16" height="18" rx="2" fill="#000"/><path d="M8 7h5.5l-2 2.5L14 12l-2.5 2.5L14 17H8" stroke="white" strokeWidth="1.5" fill="none"/></svg>
+        <span className="text-[13px] font-medium text-card-foreground">Notion</span>
+       </button>
+
+       {/* Slack */}
+       <button onClick={() => setBriefingModal(false)} className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2.5 rounded-lg border border-border hover:border-border/80 hover:bg-secondary/50 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <svg width="16" height="16" viewBox="0 0 54 54" fill="none">
+         <path d="M19.712.133a5.381 5.381 0 0 0-5.376 5.387 5.381 5.381 0 0 0 5.376 5.386h5.376V5.52A5.381 5.381 0 0 0 19.712.133m0 14.365H5.376A5.381 5.381 0 0 0 0 19.884a5.381 5.381 0 0 0 5.376 5.387h14.336a5.381 5.381 0 0 0 5.376-5.387 5.381 5.381 0 0 0-5.376-5.386" fill="#E01E5A"/>
+         <path d="M53.76 19.884a5.381 5.381 0 0 0-5.376-5.386 5.381 5.381 0 0 0-5.376 5.386v5.387h5.376a5.381 5.381 0 0 0 5.376-5.387m-14.336 0V5.52A5.381 5.381 0 0 0 34.048.133a5.381 5.381 0 0 0-5.376 5.387v14.364a5.381 5.381 0 0 0 5.376 5.387 5.381 5.381 0 0 0 5.376-5.387" fill="#36C5F0"/>
+         <path d="M34.048 54a5.381 5.381 0 0 0 5.376-5.387 5.381 5.381 0 0 0-5.376-5.386h-5.376v5.386A5.381 5.381 0 0 0 34.048 54m0-14.365h14.336a5.381 5.381 0 0 0 5.376-5.386 5.381 5.381 0 0 0-5.376-5.387H34.048a5.381 5.381 0 0 0-5.376 5.387 5.381 5.381 0 0 0 5.376 5.386" fill="#2EB67D"/>
+         <path d="M0 34.249a5.381 5.381 0 0 0 5.376 5.386 5.381 5.381 0 0 0 5.376-5.386v-5.387H5.376A5.381 5.381 0 0 0 0 34.249m14.336 0v14.364A5.381 5.381 0 0 0 19.712 54a5.381 5.381 0 0 0 5.376-5.387V34.249a5.381 5.381 0 0 0-5.376-5.386 5.381 5.381 0 0 0-5.376 5.386" fill="#ECB22E"/>
+        </svg>
+        <span className="text-[13px] font-medium text-card-foreground">Slack</span>
+       </button>
+
+       {/* Email */}
+       <button onClick={() => setBriefingModal(false)} className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2.5 rounded-lg border border-border hover:border-border/80 hover:bg-secondary/50 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 6l10 7 10-7"/></svg>
+        <span className="text-[13px] font-medium text-card-foreground">Email</span>
+       </button>
+
+       {/* Copy link */}
+       <button onClick={() => setBriefingModal(false)} className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2.5 rounded-lg border border-border hover:border-border/80 hover:bg-secondary/50 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>
+        <span className="text-[13px] font-medium text-card-foreground">Copy link</span>
+       </button>
+
+      </div>
      </div>
     </div>
    </div>
