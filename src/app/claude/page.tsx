@@ -519,7 +519,7 @@ function Main({
 
   // The message currently being streamed (next assistant msg from queue)
   const currentStreamMsg =
-    streamQueue.length > 0 && streamQueue[0].role === "assistant" && !streamQueue[0].artifact
+    streamQueue.length > 0 && streamQueue[0].role === "assistant"
       ? streamQueue[0]
       : null;
 
@@ -550,14 +550,15 @@ function Main({
       if (streamTimerRef.current) clearTimeout(streamTimerRef.current);
       streamTimerRef.current = setTimeout(() => {
         streamTimerRef.current = null;
-        if (next.artifact) {
-          // This is an artifact message — open the panel, commit msg to chat, wait
+        if (next.content) {
+          // Stream the content first (even for artifact messages)
+          setStreamPhase("streaming");
+          setStreamedChars(0);
+        } else if (next.artifact) {
+          // Artifact without inline content — open panel, commit msg, wait
           onArtifactOpen(next.artifact);
           setMessages((prev) => [...prev, next]);
           setStreamPhase("waiting-artifact");
-        } else if (next.content) {
-          setStreamPhase("streaming");
-          setStreamedChars(0);
         } else {
           // Tool calls only, no content — commit and move on
           setMessages((prev) => [...prev, next]);
@@ -565,12 +566,13 @@ function Main({
           setStreamPhase("idle");
         }
       }, delay);
-    } else if (next.artifact) {
-      // Artifact without tool calls
+    } else if (next.artifact && !next.content) {
+      // Artifact without tool calls or content — open immediately
       onArtifactOpen(next.artifact);
       setMessages((prev) => [...prev, next]);
       setStreamPhase("waiting-artifact");
     } else if (next.content) {
+      // Content to stream (may also have an artifact — that opens after streaming)
       setStreamPhase("streaming");
       setStreamedChars(0);
     } else {
@@ -594,8 +596,14 @@ function Main({
     const fullLen = currentStreamMsg.content.length;
     if (streamedChars >= fullLen) {
       setMessages((prev) => [...prev, currentStreamMsg]);
-      setStreamQueue((q) => q.slice(1));
-      setStreamPhase("idle");
+      if (currentStreamMsg.artifact) {
+        // Content is done streaming — now open the artifact panel
+        onArtifactOpen(currentStreamMsg.artifact);
+        setStreamPhase("waiting-artifact");
+      } else {
+        setStreamQueue((q) => q.slice(1));
+        setStreamPhase("idle");
+      }
       setStreamedChars(0);
       return;
     }
@@ -656,31 +664,14 @@ function Main({
       {/* Top bar (shown when in chat) */}
       {hasMessages && (
         <div
-          className="flex shrink-0 items-center justify-between px-4 py-2"
-          style={{ borderBottom: `1px solid ${C.border}` }}
+          className="flex shrink-0 items-center px-4 py-2"
         >
-          <button
-            className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors"
-            style={{ color: C.text }}
-            onMouseEnter={(e) => (e.currentTarget.style.background = C.hover)}
-            onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+          <span
+            className="text-[14px] font-medium"
+            style={{ color: C.textMuted }}
           >
-            Claude 4 Sonnet
-            <ChevronDown className="h-3 w-3" style={{ color: C.textFaint }} />
-          </button>
-          <div className="flex items-center gap-1">
-            {[Share, Star].map((Icon, i) => (
-              <button
-                key={i}
-                className="rounded-lg p-2 transition-colors"
-                style={{ color: C.textMuted }}
-                onMouseEnter={(e) => (e.currentTarget.style.background = C.hover)}
-                onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
-              >
-                <Icon className="h-4 w-4" />
-              </button>
-            ))}
-          </div>
+            Writing a performance review for Jordan
+          </span>
         </div>
       )}
 
@@ -689,7 +680,7 @@ function Main({
         <>
           <MessageList
             messages={messages}
-            streamingMsg={currentStreamMsg}
+            streamingMsg={streamPhase === "streaming" || streamPhase === "tool-loading" ? currentStreamMsg : null}
             toolLoadingMsg={streamPhase === "tool-loading" ? currentToolLoadingMsg : null}
             streamPhase={streamPhase}
             streamedChars={streamedChars}
@@ -1025,11 +1016,6 @@ function AssistantMessage({
         />
       ))}
 
-      {/* Artifact card (shown inline in chat when message has artifact) */}
-      {artifact && !toolCallsLoading && (
-        <ArtifactCard title={artifact.title} onClick={onToggleArtifact} />
-      )}
-
       {/* Response text */}
       {content && (
         <div
@@ -1038,6 +1024,11 @@ function AssistantMessage({
         >
           <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
         </div>
+      )}
+
+      {/* Artifact card (shown inline in chat after content) */}
+      {artifact && !toolCallsLoading && (
+        <ArtifactCard title={artifact.title} onClick={onToggleArtifact} />
       )}
 
       {/* Action bar — only at the very end when streaming is complete */}

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Lato } from "next/font/google";
 
 export const metadata: Metadata = {
-  title: "Slack — Workleap Manager Week Ahead",
+  title: "Slack",
 };
 
 const lato = Lato({

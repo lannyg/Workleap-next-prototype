@@ -12,12 +12,7 @@ function MyTeamPageInner() {
   const { activeUser } = useUser();
   const { getCardState } = useCardState();
 
-  // Find first actionable signal to auto-open
-  const firstActSignal = activeUser.signals.find(
-    (s) => s.severity === "act" || s.cardState === "needs_review"
-  ) ?? null;
-
-  const [selectedSignal, setSelectedSignal] = useState<Signal | null>(firstActSignal);
+  const [selectedSignal, setSelectedSignal] = useState<Signal | null>(null);
 
   const handleSelect = useCallback((signal: Signal) => {
     setSelectedSignal((prev) => (prev?.id === signal.id ? null : signal));
@@ -55,12 +50,13 @@ function MyTeamPageInner() {
     });
   }, [displayOrderedSignals, getCardState]);
 
-  // Reset to first act signal on user switch
+  const handleDeselect = useCallback(() => {
+    setSelectedSignal(null);
+  }, []);
+
+  // Reset selection on user switch
   useEffect(() => {
-    const first = activeUser.signals.find(
-      (s) => s.severity === "act" || s.cardState === "needs_review"
-    ) ?? null;
-    setSelectedSignal(first);
+    setSelectedSignal(null);
   }, [activeUser.id]);
 
   return (
@@ -88,6 +84,7 @@ function MyTeamPageInner() {
               selectedSignalId={selectedSignal?.id ?? null}
               onSelectSignal={handleSelect}
               onCloseSignal={handleClose}
+              onDeselectSignal={handleDeselect}
             />
           </div>
 

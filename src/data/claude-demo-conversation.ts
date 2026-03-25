@@ -12,7 +12,7 @@ import type { ChatMessage, ToolCall } from "@/app/claude/page";
 const identifyAndLocateReview: ToolCall = {
   id: "tc-group-1",
   name: "workleap_mcp",
-  description: "Found Jordan Lee and the active review cycle",
+  description: "Finding Jordan Lee and the active review cycle",
   status: "complete",
   steps: [
     { type: "thinking", label: 'The user wants to do Jordan\'s performance review. Let me resolve the employee first, then find the active review cycle.' },
@@ -28,7 +28,7 @@ const identifyAndLocateReview: ToolCall = {
 const gatherAllReviewContext: ToolCall = {
   id: "tc-group-2",
   name: "workleap_mcp",
-  description: "Gathered review template, peer feedback, and performance data for Jordan Lee",
+  description: "Gathering review template, peer feedback, and performance data for Jordan Lee",
   status: "complete",
   steps: [
     { type: "thinking", label: "I have the Mid-Year 2026 cycle. I need to pull the review template, peer and self-reviews, Jordan's goals and achievements, and any Workleap signals. Let me make all the calls." },
@@ -175,6 +175,18 @@ export const demoPhase2: ChatMessage[] = [
 
 // ─── Phase 3: User says "push" → confirm submission with link ───
 
+const submitToWorkleap: ToolCall = {
+  id: "tc-group-3",
+  name: "workleap_mcp",
+  description: "Submitting performance review to Workleap",
+  status: "complete",
+  steps: [
+    { type: "thinking", label: "The user wants to submit the review as-is. Let me push it to Workleap via the MCP." },
+    { type: "tool", label: "Submit performance review", hasResult: true },
+    { type: "done", label: "Done" },
+  ],
+};
+
 const pushConfirmContent = `Done! I've submitted Jordan's Mid-Year 2026 Performance Review to Workleap.
 
 You can review the submitted content here: [Jordan Lee — Mid-Year 2026 Review](https://app.workleap.com/performance/reviews/jordan-lee-mid-year-2026)
@@ -186,5 +198,6 @@ export const demoPhase3: ChatMessage[] = [
     id: "msg-push",
     role: "assistant",
     content: pushConfirmContent,
+    toolCalls: [submitToWorkleap],
   },
 ];

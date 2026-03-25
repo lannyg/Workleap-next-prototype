@@ -1,85 +1,47 @@
 "use client";
 
-import Image from "next/image";
 import {
-  Users,
   CheckCircle2,
-  ChevronRight,
-  Sparkles,
+  X,
 } from "lucide-react";
 import type { Signal } from "@/data/signals";
-import { useUser } from "@/components/user-context";
 import { cn } from "@/lib/utils";
 
 interface InsightRowProps {
   signal: Signal;
   isSelected?: boolean;
   onSelect?: () => void;
+  onClose?: () => void;
   subtle?: boolean;
   cardState: string;
-}
-
-function Avatar({ signal, size = "md" }: { signal: Signal; size?: "sm" | "md" }) {
-  const { activeUser } = useUser();
-  const dim = size === "sm" ? "h-7 w-7" : "h-7 w-7";
-  const iconDim = size === "sm" ? "h-3.5 w-3.5" : "h-3.5 w-3.5";
-
-  // Agent-action signals get an agentic icon instead of a person avatar
-  if (signal.insightType === "agent-action") {
-    return (
-      <div className={cn("flex shrink-0 items-center justify-center rounded-full bg-violet-100 dark:bg-violet-500/15", dim)}>
-        <Sparkles className={cn(iconDim, "text-violet-500 dark:text-violet-400")} />
-      </div>
-    );
-  }
-
-  const primaryMember =
-    signal.scope === "individual" && signal.relatedMembers.length > 0
-      ? (() => {
-          const member = activeUser.team.find((m) => m.id === signal.relatedMembers[0]);
-          return member ? { name: member.name, avatarUrl: member.avatarUrl } : null;
-        })()
-      : null;
-
-  if (primaryMember) {
-    return (
-      <div className={cn("relative shrink-0 overflow-hidden rounded-full", dim)}>
-        <Image
-          src={primaryMember.avatarUrl}
-          alt={primaryMember.name}
-          fill
-          className="object-cover"
-          unoptimized
-        />
-      </div>
-    );
-  }
-
-  return (
-    <div className={cn("flex shrink-0 items-center justify-center rounded-full bg-secondary", dim)}>
-      <Users className={cn(iconDim, "text-muted-foreground")} />
-    </div>
-  );
 }
 
 /**
  * InsightRow — a row within a group.
  * Clicking toggles the inline detail drawer below it.
  */
-export function InsightRow({ signal, isSelected, onSelect, subtle, cardState }: InsightRowProps) {
+export function InsightRow({ signal, isSelected, onSelect, onClose, subtle, cardState }: InsightRowProps) {
   const isDismissed = cardState === "dismissed";
 
   // Shared row for both "act" and "watch" signals
   return (
     <button
-      onClick={onSelect}
+      onClick={isSelected ? undefined : onSelect}
       className={cn(
-        "w-full flex items-start gap-3 rounded-lg transition-all duration-300 cursor-pointer text-left group",
-        isSelected ? "px-3 pt-7 pb-2" : "px-3 py-3.5",
+        "w-full flex items-start gap-3 rounded-lg transition-all duration-300 text-left group relative",
+        isSelected ? "px-3 pt-7 pb-2" : "px-3 py-3.5 cursor-pointer",
         !isSelected && "hover:bg-foreground/[0.02]"
       )}
     >
-      <Avatar signal={signal} size={subtle ? "sm" : "md"} />
+      {isSelected && onClose && (
+        <div
+          role="button"
+          onClick={(e) => { e.stopPropagation(); onClose(); }}
+          className="absolute top-6 right-1 p-2 rounded-xl text-foreground/30 hover:text-foreground/60 hover:bg-foreground/[0.06] transition-colors cursor-pointer"
+        >
+          <X className="h-5 w-5" />
+        </div>
+      )}
       <div className="flex-1 min-w-0">
         <p
           className={cn(
@@ -94,29 +56,21 @@ export function InsightRow({ signal, isSelected, onSelect, subtle, cardState }: 
         >
           {signal.summary}
         </p>
+        {!isSelected && !subtle && signal.whyItMatters && (
+          <p className={cn(
+            "mt-1 text-[15px] leading-snug line-clamp-1",
+            isDismissed ? "text-foreground/20" : "text-foreground/40"
+          )}>
+            {signal.whyItMatters}
+          </p>
+        )}
       </div>
 
-      {!isSelected && (
-        isDismissed ? (
-          <span className="shrink-0 flex items-center gap-1.5 text-[12px] text-muted-foreground/35">
-            <CheckCircle2 className="h-3 w-3" />
-            Marked done
-          </span>
-        ) : (
-          <>
-            {!subtle && signal.todoLabel && (
-              <span className="shrink-0 text-[14px] text-muted-foreground/40">
-                {signal.todoLabel}
-              </span>
-            )}
-            <ChevronRight
-              className={cn(
-                "h-3.5 w-3.5 shrink-0 text-foreground/15 transition-all duration-200",
-                subtle && "opacity-0 group-hover:opacity-100"
-              )}
-            />
-          </>
-        )
+      {!isSelected && isDismissed && (
+        <span className="shrink-0 flex items-center gap-1.5 text-[12px] text-muted-foreground/35">
+          <CheckCircle2 className="h-3 w-3" />
+          Marked done
+        </span>
       )}
     </button>
   );

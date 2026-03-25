@@ -227,7 +227,87 @@ function SlackPageInner() {
           {/* Messages */}
           <div className="flex flex-1 flex-col overflow-hidden">
             <div className="flex-1 overflow-y-auto px-5 py-4">
-              {/* Date divider */}
+              {/* ═══ PAST WEEKLY REPORTS ═══ */}
+              <DateDivider label="Monday, March 9" />
+              <BotMessage time="6:00 AM">
+                <p>
+                  Good morning, {activeUser.manager.firstName}! Here&apos;s
+                  what&apos;s worth your attention this week.
+                </p>
+                <p className="mt-3 mb-1 text-[15px] font-bold">
+                  Actions to take
+                </p>
+                <ul className="m-0 list-none space-y-1 p-0">
+                  <li className="text-[15px]">
+                    • Nina hasn&apos;t received any peer recognition in 6 weeks — consider giving her a shoutout for the design system work.
+                  </li>
+                  <li className="text-[15px]">
+                    • Marcus and Priya have had no overlap on the API integration project in 8 days — worth checking alignment.
+                  </li>
+                </ul>
+                <p className="mt-3 mb-1 text-[15px] font-bold">
+                  On your radar
+                </p>
+                <ul className="m-0 list-none space-y-1 p-0">
+                  <li className="text-[15px]">
+                    • Team pulse scores are steady at 7.8 — no significant changes from last week.
+                  </li>
+                  <li className="text-[15px]">
+                    • Alex&apos;s GitHub activity picked up after a quiet week — 4 PRs merged.
+                  </li>
+                </ul>
+              </BotMessage>
+              <UserMessage
+                text="Tell me more about Marcus and Priya"
+                time="8:32 AM"
+                userName={activeUser.manager.firstName}
+                avatarUrl={activeUser.manager.avatarUrl}
+              />
+              <BotMessage time="8:32 AM">
+                <BotResponseText text={"Marcus and Priya are both contributing to the API integration project, but their work hasn't intersected recently. Marcus has been focused on the backend endpoints while Priya has been working on the client-side contracts. They last commented on the same Linear ticket 8 days ago.\n\nThis might be fine — they could be working on independent tracks. But if the pieces need to come together soon, a quick sync could save rework later."} />
+              </BotMessage>
+
+              <DateDivider label="Monday, March 16" />
+              <BotMessage time="6:00 AM">
+                <p>
+                  Good morning, {activeUser.manager.firstName}! Here&apos;s
+                  what&apos;s worth your attention this week.
+                </p>
+                <p className="mt-3 mb-1 text-[15px] font-bold">
+                  Actions to take
+                </p>
+                <ul className="m-0 list-none space-y-1 p-0">
+                  <li className="text-[15px]">
+                    • Jordan&apos;s 1:1 was cancelled last week — this is the first skip in 8 months. Consider rescheduling.
+                  </li>
+                  <li className="text-[15px]">
+                    • Sprint velocity dropped 20% — two tickets were blocked waiting on design review.
+                  </li>
+                </ul>
+                <p className="mt-3 mb-1 text-[15px] font-bold">
+                  On your radar
+                </p>
+                <ul className="m-0 list-none space-y-1 p-0">
+                  <li className="text-[15px]">
+                    • Alex committed to a stretch goal in Friday&apos;s standup — first time volunteering for one this quarter.
+                  </li>
+                  <li className="text-[15px]">
+                    • Pulse question &quot;I feel safe giving honest feedback&quot; ticked down from 8.1 to 7.4 across the team.
+                  </li>
+                </ul>
+              </BotMessage>
+              <UserMessage
+                text="What happened with the blocked tickets?"
+                time="9:15 AM"
+                userName={activeUser.manager.firstName}
+                avatarUrl={activeUser.manager.avatarUrl}
+              />
+              <BotMessage time="9:15 AM">
+                <BotResponseText text={"Two tickets — *PROD-342* (checkout flow update) and *PROD-358* (mobile nav redesign) — were marked blocked last Tuesday, both waiting on design assets from the design-eng channel.\n\nIt looks like the design team was focused on the Q1 brand refresh, which pushed these reviews back. Nina mentioned in Slack that she'd have the assets ready by Wednesday. Might be worth a quick nudge if they're still outstanding."} />
+              </BotMessage>
+
+              {/* ═══ CURRENT WEEK ═══ */}
+              <NewMessagesDivider />
               <DateDivider label="Monday, March 23" />
 
               {/* ═══ INITIAL BOT MESSAGE ═══ */}
@@ -520,6 +600,20 @@ function BotMessage({
 // ═══════════════════════════════════════════════
 // Date divider
 // ═══════════════════════════════════════════════
+
+function NewMessagesDivider() {
+  return (
+    <div className="mb-4 flex items-center gap-3">
+      <div className="flex-1 border-t" style={{ borderColor: "#E01E5A" }} />
+      <span
+        className="shrink-0 text-[12px] font-bold"
+        style={{ color: "#E01E5A" }}
+      >
+        New
+      </span>
+    </div>
+  );
+}
 
 function DateDivider({ label }: { label: string }) {
   const { S } = useSlackTheme();

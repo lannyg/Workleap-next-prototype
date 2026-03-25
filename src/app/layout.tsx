@@ -5,6 +5,7 @@ import { Sidebar } from "@/components/sidebar";
 import { CommandBarProvider } from "@/components/command-bar-context";
 import { CommandBar } from "@/components/command-bar";
 import { UserProvider } from "@/components/user-context";
+import { DynamicFavicon } from "@/components/dynamic-favicon";
 import "./globals.css";
 
 const inter = Inter({
@@ -34,6 +35,7 @@ export default function RootLayout({
       <body className={`${inter.variable} ${lora.variable} antialiased font-sans`}>
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <UserProvider>
+            <DynamicFavicon />
             <CommandBarProvider>
               <div className="flex h-screen overflow-hidden bg-atmosphere">
                 <div className="p-2 z-10 shrink-0">

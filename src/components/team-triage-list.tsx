@@ -20,6 +20,7 @@ interface TeamTriageListProps {
   selectedSignalId: string | null;
   onSelectSignal: (signal: Signal) => void;
   onCloseSignal: () => void;
+  onDeselectSignal: () => void;
 }
 
 function classifySignal(
@@ -44,6 +45,7 @@ function SignalItem({
   isSelected,
   onSelect,
   onClose,
+  onDeselect,
   cardState,
   subtle,
 }: {
@@ -51,6 +53,7 @@ function SignalItem({
   isSelected: boolean;
   onSelect: () => void;
   onClose: () => void;
+  onDeselect: () => void;
   cardState: string;
   subtle?: boolean;
 }) {
@@ -67,6 +70,7 @@ function SignalItem({
         signal={signal}
         isSelected={isSelected}
         onSelect={onSelect}
+        onClose={onDeselect}
         cardState={cardState}
         subtle={subtle}
       />
@@ -79,10 +83,7 @@ function SignalItem({
             transition={{ type: "spring", stiffness: 400, damping: 32, mass: 0.6 }}
             className="overflow-hidden"
           >
-            <div className={cn(
-              "pr-3 pb-9 pt-5",
-              subtle ? "pl-[52px]" : "pl-3"
-            )}>
+            <div className="pr-3 pb-9 pt-5 pl-3">
               <SignalDetail signal={signal} onClose={onClose} />
             </div>
           </motion.div>
@@ -92,7 +93,7 @@ function SignalItem({
   );
 }
 
-export function TeamTriageList({ selectedSignalId, onSelectSignal, onCloseSignal }: TeamTriageListProps) {
+export function TeamTriageList({ selectedSignalId, onSelectSignal, onCloseSignal, onDeselectSignal }: TeamTriageListProps) {
   const { getCardState, initializeSignals } = useCardState();
   const { activeUser } = useUser();
   const [activityOpen, setActivityOpen] = useState(false);
@@ -141,6 +142,7 @@ export function TeamTriageList({ selectedSignalId, onSelectSignal, onCloseSignal
                     isSelected={selectedSignalId === signal.id}
                     onSelect={() => onSelectSignal(signal)}
                     onClose={onCloseSignal}
+                    onDeselect={onDeselectSignal}
                     cardState={getCardState(signal.id)}
                   />
                 </div>
@@ -170,6 +172,7 @@ export function TeamTriageList({ selectedSignalId, onSelectSignal, onCloseSignal
                     isSelected={selectedSignalId === signal.id}
                     onSelect={() => onSelectSignal(signal)}
                     onClose={onCloseSignal}
+                    onDeselect={onDeselectSignal}
                     cardState={getCardState(signal.id)}
                     subtle
                   />
