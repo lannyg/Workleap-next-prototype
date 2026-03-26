@@ -1,2216 +1,4415 @@
-import { useState } from "react";
-import OrgHealth from "@/components/OrgHealth";
+import { useState, useEffect, useRef } from "react";
+import { Leaf, Sparkles, Home, Users, ArrowUp, ChevronDown, ChevronRight, HeartPulse, Activity, TrendingUp, Settings } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { ResponsiveContainer, AreaChart, Area, BarChart, Bar } from "recharts";
+import OrgHealth, { OrgHealthHeader } from "@/components/OrgHealth";
 
 // ─────────────────────────────────────────────────────────────────────────────
-// WL NEXT FLOW PROTOTYPE — high-fidelity revision
+// WL NEXT FLOW PROTOTYPE- high-fidelity revision
 //
 // Visual upgrades in this version:
-//  · Mac browser chrome wraps every screen ("live app" feel)
-//  · Ghost Slack UI (sidebar + skeleton message history) on all notification screens
-//  · Sticky dark footer replaces top flow header — just persona toggle + step nav
-//  · Slack SVG logo used for Workleap bot avatar
-//  · ShadCN-inspired spacing, shadows, and border treatments
+// · Mac browser chrome wraps every screen ("live app" feel)
+// · Ghost Slack UI (sidebar + skeleton message history) on all notification screens
+// · Sticky dark footer replaces top flow header- just persona toggle + step nav
+// · Slack SVG logo used for Workleap bot avatar
+// · ShadCN-inspired spacing, shadows, and border treatments
 // ─────────────────────────────────────────────────────────────────────────────
 
-const mono  = "'SF Mono', 'Fira Code', Menlo, monospace";
-const serif = "Georgia, 'Times New Roman', serif";
-const sans  = "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+const mono = "'SF Mono', 'Fira Code', Menlo, monospace";
+const sans = "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
 
-const token = {
-  ink:         "#111827",   // near-black
-  rule:        "#e2dbd3",   // warm light border
-  bg:          "#f4f0ea",   // warm off-white page
-  white:       "#ffffff",
-  muted:       "#9ca3af",   // secondary text
-  faint:       "#ede8e0",   // tinted surface
-  slackPurple: "#4a154b",   // Slack/Workleap brand purple
-  slackDark:   "#3f0e40",   // Slack sidebar background
-  green:       "#166534",
-  greenBg:     "#f0fdf4",
-  amber:       "#92400e",
-  amberBg:     "#fffbeb",
+// Reactive tokens- read from CSS custom properties so they respond to .dark class
+const getToken = () => {
+ const isDark = typeof document !== "undefined" && document.documentElement.classList.contains("dark");
+ return isDark ? {
+  ink:     "#e5e7eb",
+  rule:    "#2d3748",
+  bg:     "#0f172a",
+  white:    "#1a2332",
+  muted:    "#6b7280",
+  faint:    "#1e293b",
+  slackPurple: "#7c3aed",
+  slackDark:  "#1e1b2e",
+  green:    "#22c55e",
+  greenBg:   "#0f2918",
+  amber:    "#f59e0b",
+  amberBg:   "#292211",
+ } : {
+  ink:     "#111827",
+  rule:    "#e2dbd3",
+  bg:     "#f4f0ea",
+  white:    "#ffffff",
+  muted:    "#9ca3af",
+  faint:    "#ede8e0",
+  slackPurple: "#4a154b",
+  slackDark:  "#3f0e40",
+  green:    "#166534",
+  greenBg:   "#f0fdf4",
+  amber:    "#92400e",
+  amberBg:   "#fffbeb",
+ };
 };
+
+// Default for module-level usage
+let token = getToken();
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Icons
 // ─────────────────────────────────────────────────────────────────────────────
 
 // Source-attribution micro-icons (Jira, Calendar, Slack, Officevibe)
-const JiraIcon = ({ size = 12 }: { size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-    <path d="M12.005 2C6.48 2 2 6.48 2 12.005C2 17.52 6.48 22 12.005 22C17.52 22 22 17.52 22 12.005C22 6.48 17.52 2 12.005 2Z" fill="#2684FF"/>
-    <path d="M15.37 8.63H11.08C11.08 10 12.19 11.11 13.56 11.11H14.26V11.78C14.26 13.15 15.37 14.26 16.74 14.26V9.97C16.74 9.24 16.13 8.63 15.37 8.63Z" fill="#fff"/>
-    <path d="M13.21 10.82H8.92C8.92 12.19 10.03 13.3 11.4 13.3H12.1V13.97C12.1 15.34 13.21 16.45 14.58 16.45V12.16C14.58 11.43 13.97 10.82 13.21 10.82Z" fill="#fff" opacity="0.85"/>
-  </svg>
-);
-
-const CalendarIcon = ({ size = 12 }: { size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 16 16" fill="none">
-    <rect x="1" y="3" width="14" height="12" rx="2" stroke="#4285F4" strokeWidth="1.5" fill="none"/>
-    <path d="M1 7h14" stroke="#4285F4" strokeWidth="1.5"/>
-    <path d="M5 1v4M11 1v4" stroke="#4285F4" strokeWidth="1.5" strokeLinecap="round"/>
-  </svg>
-);
-
-const SlackMiniIcon = ({ size = 12 }: { size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 54 54" fill="none">
-    <path d="M19.712.133a5.381 5.381 0 0 0-5.376 5.387 5.381 5.381 0 0 0 5.376 5.386h5.376V5.52A5.381 5.381 0 0 0 19.712.133m0 14.365H5.376A5.381 5.381 0 0 0 0 19.884a5.381 5.381 0 0 0 5.376 5.387h14.336a5.381 5.381 0 0 0 5.376-5.387 5.381 5.381 0 0 0-5.376-5.386" fill="#E01E5A"/>
-    <path d="M53.76 19.884a5.381 5.381 0 0 0-5.376-5.386 5.381 5.381 0 0 0-5.376 5.386v5.387h5.376a5.381 5.381 0 0 0 5.376-5.387m-14.336 0V5.52A5.381 5.381 0 0 0 34.048.133a5.381 5.381 0 0 0-5.376 5.387v14.364a5.381 5.381 0 0 0 5.376 5.387 5.381 5.381 0 0 0 5.376-5.387" fill="#36C5F0"/>
-    <path d="M34.048 54a5.381 5.381 0 0 0 5.376-5.387 5.381 5.381 0 0 0-5.376-5.386h-5.376v5.386A5.381 5.381 0 0 0 34.048 54m0-14.365h14.336a5.381 5.381 0 0 0 5.376-5.386 5.381 5.381 0 0 0-5.376-5.387H34.048a5.381 5.381 0 0 0-5.376 5.387 5.381 5.381 0 0 0 5.376 5.386" fill="#2EB67D"/>
-    <path d="M0 34.249a5.381 5.381 0 0 0 5.376 5.386 5.381 5.381 0 0 0 5.376-5.386v-5.387H5.376A5.381 5.381 0 0 0 0 34.249m14.336 0v14.364A5.381 5.381 0 0 0 19.712 54a5.381 5.381 0 0 0 5.376-5.387V34.249a5.381 5.381 0 0 0-5.376-5.386 5.381 5.381 0 0 0-5.376 5.386" fill="#ECB22E"/>
-  </svg>
-);
 
 const OfficevibeIcon = ({ size = 12 }: { size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 16 16" fill="none">
-    <circle cx="8" cy="8" r="7" fill="#6366F1"/>
-    <path d="M5 8.5l2 2 4-4.5" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-  </svg>
+ <svg width={size} height={size} viewBox="0 0 16 16" fill="none">
+  <circle cx="8" cy="8" r="7" fill="#6366F1"/>
+  <path d="M5 8.5l2 2 4-4.5" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+ </svg>
 );
 
-// Source attribution line — small logo + label
+// Source attribution line- small logo + label
 const SourceLine = ({ sources }: { sources: { icon: React.ReactNode; label: string }[] }) => (
-  <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 4, flexWrap: "wrap" }}>
-    {sources.map((s, i) => (
-      <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 3, fontFamily: mono, fontSize: 9, color: token.muted, letterSpacing: "0.02em" }}>
-        {s.icon}
-        {s.label}
-      </span>
-    ))}
-  </div>
+ <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 4, flexWrap: "wrap" }}>
+  {sources.map((s, i) => (
+   <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 3, fontFamily: mono, fontSize: 9, color: token.muted, letterSpacing: "0.02em" }}>
+    {s.icon}
+    {s.label}
+   </span>
+  ))}
+ </div>
 );
 
 // Official Slack 4-color logo as an inline SVG
 const SlackIcon = ({ size = 20 }: { size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 54 54" fill="none">
-    <path d="M19.712.133a5.381 5.381 0 0 0-5.376 5.387 5.381 5.381 0 0 0 5.376 5.386h5.376V5.52A5.381 5.381 0 0 0 19.712.133m0 14.365H5.376A5.381 5.381 0 0 0 0 19.884a5.381 5.381 0 0 0 5.376 5.387h14.336a5.381 5.381 0 0 0 5.376-5.387 5.381 5.381 0 0 0-5.376-5.386" fill="#E01E5A" />
-    <path d="M53.76 19.884a5.381 5.381 0 0 0-5.376-5.386 5.381 5.381 0 0 0-5.376 5.386v5.387h5.376a5.381 5.381 0 0 0 5.376-5.387m-14.336 0V5.52A5.381 5.381 0 0 0 34.048.133a5.381 5.381 0 0 0-5.376 5.387v14.364a5.381 5.381 0 0 0 5.376 5.387 5.381 5.381 0 0 0 5.376-5.387" fill="#36C5F0" />
-    <path d="M34.048 54a5.381 5.381 0 0 0 5.376-5.387 5.381 5.381 0 0 0-5.376-5.386h-5.376v5.386A5.381 5.381 0 0 0 34.048 54m0-14.365h14.336a5.381 5.381 0 0 0 5.376-5.386 5.381 5.381 0 0 0-5.376-5.387H34.048a5.381 5.381 0 0 0-5.376 5.387 5.381 5.381 0 0 0 5.376 5.386" fill="#2EB67D" />
-    <path d="M0 34.249a5.381 5.381 0 0 0 5.376 5.386 5.381 5.381 0 0 0 5.376-5.386v-5.387H5.376A5.381 5.381 0 0 0 0 34.249m14.336 0v14.364A5.381 5.381 0 0 0 19.712 54a5.381 5.381 0 0 0 5.376-5.387V34.249a5.381 5.381 0 0 0-5.376-5.386 5.381 5.381 0 0 0-5.376 5.386" fill="#ECB22E" />
-  </svg>
+ <svg width={size} height={size} viewBox="0 0 54 54" fill="none">
+  <path d="M19.712.133a5.381 5.381 0 0 0-5.376 5.387 5.381 5.381 0 0 0 5.376 5.386h5.376V5.52A5.381 5.381 0 0 0 19.712.133m0 14.365H5.376A5.381 5.381 0 0 0 0 19.884a5.381 5.381 0 0 0 5.376 5.387h14.336a5.381 5.381 0 0 0 5.376-5.387 5.381 5.381 0 0 0-5.376-5.386" fill="#E01E5A" />
+  <path d="M53.76 19.884a5.381 5.381 0 0 0-5.376-5.386 5.381 5.381 0 0 0-5.376 5.386v5.387h5.376a5.381 5.381 0 0 0 5.376-5.387m-14.336 0V5.52A5.381 5.381 0 0 0 34.048.133a5.381 5.381 0 0 0-5.376 5.387v14.364a5.381 5.381 0 0 0 5.376 5.387 5.381 5.381 0 0 0 5.376-5.387" fill="#36C5F0" />
+  <path d="M34.048 54a5.381 5.381 0 0 0 5.376-5.387 5.381 5.381 0 0 0-5.376-5.386h-5.376v5.386A5.381 5.381 0 0 0 34.048 54m0-14.365h14.336a5.381 5.381 0 0 0 5.376-5.386 5.381 5.381 0 0 0-5.376-5.387H34.048a5.381 5.381 0 0 0-5.376 5.387 5.381 5.381 0 0 0 5.376 5.386" fill="#2EB67D" />
+  <path d="M0 34.249a5.381 5.381 0 0 0 5.376 5.386 5.381 5.381 0 0 0 5.376-5.386v-5.387H5.376A5.381 5.381 0 0 0 0 34.249m14.336 0v14.364A5.381 5.381 0 0 0 19.712 54a5.381 5.381 0 0 0 5.376-5.387V34.249a5.381 5.381 0 0 0-5.376-5.386 5.381 5.381 0 0 0-5.376 5.386" fill="#ECB22E" />
+ </svg>
 );
 
 // ─────────────────────────────────────────────────────────────────────────────
-// BrowserChrome — Mac-style window frame that wraps every screen
+// BrowserChrome- Mac-style window frame that wraps every screen
 // ─────────────────────────────────────────────────────────────────────────────
 
 const BrowserChrome = ({ url, children }: { url: string; children: React.ReactNode }) => (
+ <div style={{
+  borderRadius: 10,
+  overflow: "hidden",
+  // Layered shadow for the floating window effect
+  boxShadow: "0 0 0 1px rgba(0,0,0,0.08), 0 8px 24px rgba(0,0,0,0.12), 0 32px 64px rgba(0,0,0,0.16)",
+  maxWidth: 980,
+  margin: "0 auto",
+ }}>
+  {/* Title bar */}
   <div style={{
-    borderRadius: 10,
-    overflow: "hidden",
-    // Layered shadow for the floating window effect
-    boxShadow: "0 0 0 1px rgba(0,0,0,0.08), 0 8px 24px rgba(0,0,0,0.12), 0 32px 64px rgba(0,0,0,0.16)",
-    maxWidth: 980,
-    margin: "0 auto",
+   background: "#ececec",
+   borderBottom: "1px solid #d0d0d0",
+   padding: "10px 16px",
+   display: "flex",
+   alignItems: "center",
+   gap: 12,
+   userSelect: "none",
   }}>
-    {/* Title bar */}
-    <div style={{
-      background: "#ececec",
-      borderBottom: "1px solid #d0d0d0",
-      padding: "10px 16px",
-      display: "flex",
-      alignItems: "center",
-      gap: 12,
-      userSelect: "none",
-    }}>
-      {/* Traffic lights */}
-      <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
-        <div style={{ width: 12, height: 12, borderRadius: "50%", background: "#ff5f57", border: "1px solid rgba(0,0,0,0.1)" }} />
-        <div style={{ width: 12, height: 12, borderRadius: "50%", background: "#febc2e", border: "1px solid rgba(0,0,0,0.1)" }} />
-        <div style={{ width: 12, height: 12, borderRadius: "50%", background: "#28c840", border: "1px solid rgba(0,0,0,0.1)" }} />
-      </div>
-      {/* URL bar */}
-      <div style={{
-        flex: 1,
-        background: "#fff",
-        border: "1px solid #d0d0d0",
-        borderRadius: 6,
-        padding: "4px 12px",
-        fontFamily: mono,
-        fontSize: 11,
-        color: "#555",
-        textAlign: "center",
-        letterSpacing: "0.01em",
-      }}>
-        {url}
-      </div>
-      {/* Spacer to visually balance the traffic lights */}
-      <div style={{ width: 54, flexShrink: 0 }} />
-    </div>
-
-    {/* Content */}
-    <div style={{ background: token.bg }}>
-      {children}
-    </div>
+   {/* Traffic lights */}
+   <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+    <div style={{ width: 12, height: 12, borderRadius: "50%", background: "#ff5f57", border: "1px solid rgba(0,0,0,0.1)" }} />
+    <div style={{ width: 12, height: 12, borderRadius: "50%", background: "#febc2e", border: "1px solid rgba(0,0,0,0.1)" }} />
+    <div style={{ width: 12, height: 12, borderRadius: "50%", background: "#28c840", border: "1px solid rgba(0,0,0,0.1)" }} />
+   </div>
+   {/* URL bar */}
+   <div style={{
+    flex: 1,
+    background: "#fff",
+    border: "1px solid #d0d0d0",
+    borderRadius: 6,
+    padding: "4px 12px",
+    fontFamily: mono,
+    fontSize: 11,
+    color: "#555",
+    textAlign: "center",
+    letterSpacing: "0.01em",
+   }}>
+    {url}
+   </div>
+   {/* Spacer to visually balance the traffic lights */}
+   <div style={{ width: 54, flexShrink: 0 }} />
   </div>
+
+  {/* Content */}
+  <div style={{ background: token.bg }}>
+   {children}
+  </div>
+ </div>
 );
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Ghost Slack UI — used for all Slack notification / follow-up screens
+// Ghost Slack UI- used for all Slack notification / follow-up screens
 // Shows a realistic Slack layout with a ghosted sidebar and skeleton message
 // history. The actual bot message renders clearly in the foreground.
 // ─────────────────────────────────────────────────────────────────────────────
 
 // A single skeleton message row (purely decorative, represents prior chat history)
 const GhostMessageRow = ({ wide = false, lines = 2 }: { wide?: boolean; lines?: number }) => (
-  <div style={{ display: "flex", gap: 10, padding: "10px 0", opacity: 0.4 }}>
-    <div style={{ width: 36, height: 36, borderRadius: 6, background: "#c8c3bc", flexShrink: 0 }} />
-    <div style={{ flex: 1 }}>
-      <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 6 }}>
-        <div style={{ width: 72, height: 9, borderRadius: 3, background: "#bbb" }} />
-        <div style={{ width: 38, height: 7, borderRadius: 3, background: "#d0d0d0" }} />
-      </div>
-      {Array.from({ length: lines }).map((_, i) => (
-        <div key={i} style={{
-          width: i === lines - 1 ? (wide ? "70%" : "45%") : (wide ? "90%" : "75%"),
-          height: 9,
-          borderRadius: 3,
-          background: i === 0 ? "#c8c3bc" : "#d8d3cc",
-          marginBottom: 5,
-        }} />
-      ))}
-    </div>
+ <div style={{ display: "flex", gap: 10, padding: "10px 0", opacity: 0.4 }}>
+  <div style={{ width: 36, height: 36, borderRadius: 6, background: "#c8c3bc", flexShrink: 0 }} />
+  <div style={{ flex: 1 }}>
+   <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 6 }}>
+    <div style={{ width: 72, height: 9, borderRadius: 3, background: "#bbb" }} />
+    <div style={{ width: 38, height: 7, borderRadius: 3, background: "#d0d0d0" }} />
+   </div>
+   {Array.from({ length: lines }).map((_, i) => (
+    <div key={i} style={{
+     width: i === lines - 1 ? (wide ? "70%" : "45%") : (wide ? "90%" : "75%"),
+     height: 9,
+     borderRadius: 3,
+     background: i === 0 ? "#c8c3bc" : "#d8d3cc",
+     marginBottom: 5,
+    }} />
+   ))}
   </div>
+ </div>
 );
 
-// Slack sidebar — purple, with ghosted channel list and highlighted active DM
+// Slack sidebar- purple, with ghosted channel list and highlighted active DM
 const SlackSidebar = ({ person }: { person: "connie" | "doug" }) => {
-  const channels = ["general", "design", "product", "engineering"];
-  // Different DM lists depending on whose perspective we're seeing
-  const dms = person === "connie"
-    ? ["Workleap", "Doug Lim", "Sarah K.", "Jordan P."]
-    : ["Workleap", "Connie Torres", "Sarah K.", "Jordan P."];
+ const channels = ["general", "design", "product", "engineering"];
+ // Different DM lists depending on whose perspective we're seeing
+ const dms = person === "connie"
+  ? ["Workleap", "Doug Lim", "Sarah K.", "Jordan P."]
+  : ["Workleap", "Connie Torres", "Sarah K.", "Jordan P."];
 
-  return (
-    <div style={{
-      width: 232,
-      background: token.slackDark,
-      display: "flex",
-      flexDirection: "column",
-      flexShrink: 0,
-      minHeight: 580,
-    }}>
-      {/* Workspace header */}
-      <div style={{
-        padding: "14px 16px 12px",
-        borderBottom: "1px solid rgba(255,255,255,0.08)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-      }}>
-        <span style={{ fontFamily: sans, fontSize: 14, fontWeight: 700, color: "#fff", letterSpacing: "-0.01em" }}>
-          Workleap
-        </span>
-        {/* Compose icon */}
-        <div style={{ width: 26, height: 26, borderRadius: 5, background: "rgba(255,255,255,0.1)", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>
-          <span style={{ color: "rgba(255,255,255,0.65)", fontSize: 13, lineHeight: 1 }}>✏</span>
-        </div>
-      </div>
-
-      {/* Quick nav items */}
-      <div style={{ padding: "8px 0" }}>
-        {["🏠  Home", "💬  DMs", "🔔  Activity"].map(item => (
-          <div key={item} style={{
-            padding: "5px 16px",
-            fontFamily: sans, fontSize: 13,
-            color: "rgba(255,255,255,0.5)",
-            cursor: "pointer",
-          }}>
-            {item}
-          </div>
-        ))}
-      </div>
-
-      <div style={{ borderTop: "1px solid rgba(255,255,255,0.06)", margin: "4px 0" }} />
-
-      {/* Channels */}
-      <div style={{ padding: "8px 16px 4px", fontFamily: mono, fontSize: 8, letterSpacing: "0.12em", textTransform: "uppercase", color: "rgba(255,255,255,0.35)" }}>
-        Channels
-      </div>
-      {channels.map(ch => (
-        <div key={ch} style={{
-          padding: "4px 16px",
-          display: "flex", alignItems: "center", gap: 6,
-          fontFamily: sans, fontSize: 13,
-          color: "rgba(255,255,255,0.45)",
-        }}>
-          <span style={{ fontSize: 11, opacity: 0.6 }}>#</span> {ch}
-        </div>
-      ))}
-
-      <div style={{ height: 10 }} />
-
-      {/* Direct Messages */}
-      <div style={{ padding: "8px 16px 4px", fontFamily: mono, fontSize: 8, letterSpacing: "0.12em", textTransform: "uppercase", color: "rgba(255,255,255,0.35)" }}>
-        Direct Messages
-      </div>
-      {dms.map(dm => {
-        const isActive = dm === "Workleap";
-        return (
-          <div key={dm} style={{
-            padding: "5px 12px",
-            margin: "0 4px",
-            display: "flex", alignItems: "center", gap: 8,
-            borderRadius: 5,
-            background: isActive ? "rgba(255,255,255,0.13)" : "transparent",
-            color: isActive ? "#fff" : "rgba(255,255,255,0.48)",
-            fontFamily: sans, fontSize: 13,
-            cursor: "pointer",
-          }}>
-            {/* Status dot */}
-            <div style={{
-              width: 8, height: 8, borderRadius: "50%", flexShrink: 0,
-              background: isActive ? "#2bac76" : "rgba(255,255,255,0.18)",
-            }} />
-            {dm === "Workleap" ? (
-              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                <SlackIcon size={13} />
-                <span style={{ fontWeight: isActive ? 600 : 400 }}>{dm}</span>
-                {isActive && (
-                  <span style={{ fontFamily: mono, fontSize: 8, background: "rgba(255,255,255,0.15)", padding: "1px 5px", borderRadius: 3, color: "rgba(255,255,255,0.7)" }}>
-                    APP
-                  </span>
-                )}
-              </div>
-            ) : (
-              <span style={{ fontWeight: isActive ? 600 : 400 }}>{dm}</span>
-            )}
-          </div>
-        );
-      })}
+ return (
+  <div style={{
+   width: 232,
+   background: token.slackDark,
+   display: "flex",
+   flexDirection: "column",
+   flexShrink: 0,
+   minHeight: 580,
+  }}>
+   {/* Workspace header */}
+   <div style={{
+    padding: "14px 16px 12px",
+    borderBottom: "1px solid rgba(255,255,255,0.08)",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+   }}>
+    <span style={{ fontFamily: sans, fontSize: 14, fontWeight: 700, color: "#fff", letterSpacing: "-0.01em" }}>
+     Workleap
+    </span>
+    {/* Compose icon */}
+    <div style={{ width: 26, height: 26, borderRadius: 5, background: "rgba(255,255,255,0.1)", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>
+     <span style={{ color: "rgba(255,255,255,0.65)", fontSize: 13, lineHeight: 1 }}>✏</span>
     </div>
-  );
+   </div>
+
+   {/* Quick nav items */}
+   <div style={{ padding: "8px 0" }}>
+    {["🏠 Home", "💬 DMs", "🔔 Activity"].map(item => (
+     <div key={item} style={{
+      padding: "5px 16px",
+      fontFamily: sans, fontSize: 13,
+      color: "rgba(255,255,255,0.5)",
+      cursor: "pointer",
+     }}>
+      {item}
+     </div>
+    ))}
+   </div>
+
+   <div style={{ borderTop: "1px solid rgba(255,255,255,0.06)", margin: "4px 0" }} />
+
+   {/* Channels */}
+   <div style={{ padding: "8px 16px 4px", fontFamily: mono, fontSize: 8, letterSpacing: "0.12em", textTransform: "uppercase", color: "rgba(255,255,255,0.35)" }}>
+    Channels
+   </div>
+   {channels.map(ch => (
+    <div key={ch} style={{
+     padding: "4px 16px",
+     display: "flex", alignItems: "center", gap: 6,
+     fontFamily: sans, fontSize: 13,
+     color: "rgba(255,255,255,0.45)",
+    }}>
+     <span style={{ fontSize: 11, opacity: 0.6 }}>#</span> {ch}
+    </div>
+   ))}
+
+   <div style={{ height: 10 }} />
+
+   {/* Direct Messages */}
+   <div style={{ padding: "8px 16px 4px", fontFamily: mono, fontSize: 8, letterSpacing: "0.12em", textTransform: "uppercase", color: "rgba(255,255,255,0.35)" }}>
+    Direct Messages
+   </div>
+   {dms.map(dm => {
+    const isActive = dm === "Workleap";
+    return (
+     <div key={dm} style={{
+      padding: "5px 12px",
+      margin: "0 4px",
+      display: "flex", alignItems: "center", gap: 8,
+      borderRadius: 5,
+      background: isActive ? "rgba(255,255,255,0.13)" : "transparent",
+      color: isActive ? "#fff" : "rgba(255,255,255,0.48)",
+      fontFamily: sans, fontSize: 13,
+      cursor: "pointer",
+     }}>
+      {/* Status dot */}
+      <div style={{
+       width: 8, height: 8, borderRadius: "50%", flexShrink: 0,
+       background: isActive ? "#2bac76" : "rgba(255,255,255,0.18)",
+      }} />
+      {dm === "Workleap" ? (
+       <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+        <SlackIcon size={13} />
+        <span style={{ fontWeight: isActive ? 600 : 400 }}>{dm}</span>
+        {isActive && (
+         <span style={{ fontFamily: mono, fontSize: 8, background: "rgba(255,255,255,0.15)", padding: "1px 5px", borderRadius: 3, color: "rgba(255,255,255,0.7)" }}>
+          APP
+         </span>
+        )}
+       </div>
+      ) : (
+       <span style={{ fontWeight: isActive ? 600 : 400 }}>{dm}</span>
+      )}
+     </div>
+    );
+   })}
+  </div>
+ );
 };
 
-// Full ghost Slack layout — wraps the actual message content
+// Full ghost Slack layout- wraps the actual message content
 const SlackFullLayout = ({
-  person, children,
+ person, children,
 }: {
-  person: "connie" | "doug"; children: React.ReactNode;
+ person: "connie" | "doug"; children: React.ReactNode;
 }) => (
-  <div style={{ display: "flex" }}>
-    <SlackSidebar person={person} />
+ <div style={{ display: "flex" }}>
+  <SlackSidebar person={person} />
 
-    {/* Main message area */}
-    <div style={{ flex: 1, display: "flex", flexDirection: "column", background: "#fff", minHeight: 580 }}>
-      {/* DM header */}
-      <div style={{
-        padding: "12px 20px",
-        borderBottom: "1px solid #e8e3df",
-        display: "flex",
-        alignItems: "center",
-        gap: 10,
-      }}>
-        <SlackIcon size={18} />
-        <span style={{ fontFamily: sans, fontSize: 15, fontWeight: 700, color: "#1d1c1d" }}>
-          Workleap
-        </span>
-        <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#2bac76" }} />
-        <span style={{ fontFamily: sans, fontSize: 12, color: "#888" }}>App · Always active</span>
-      </div>
+  {/* Main message area */}
+  <div style={{ flex: 1, display: "flex", flexDirection: "column", background: "#fff", minHeight: 580 }}>
+   {/* DM header */}
+   <div style={{
+    padding: "12px 20px",
+    borderBottom: "1px solid #e8e3df",
+    display: "flex",
+    alignItems: "center",
+    gap: 10,
+   }}>
+    <SlackIcon size={18} />
+    <span style={{ fontFamily: sans, fontSize: 15, fontWeight: 700, color: "#1d1c1d" }}>
+     Workleap
+    </span>
+    <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#2bac76" }} />
+    <span style={{ fontFamily: sans, fontSize: 12, color: "#888" }}>App · Always active</span>
+   </div>
 
-      {/* Message list */}
-      <div style={{ flex: 1, padding: "16px 20px 8px", overflowY: "auto" }}>
-        {/* Ghost history — just visual decoration */}
-        <GhostMessageRow lines={2} />
-        <GhostMessageRow lines={3} wide />
-        <GhostMessageRow lines={1} />
-        <GhostMessageRow lines={2} wide />
+   {/* Message list */}
+   <div style={{ flex: 1, padding: "16px 20px 8px", overflowY: "auto" }}>
+    {/* Ghost history- just visual decoration */}
+    <GhostMessageRow lines={2} />
+    <GhostMessageRow lines={3} wide />
+    <GhostMessageRow lines={1} />
+    <GhostMessageRow lines={2} wide />
 
-        {/* "Today" divider */}
-        <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "18px 0 16px" }}>
-          <div style={{ flex: 1, borderTop: "1px solid #e8e3df" }} />
-          <span style={{ fontFamily: sans, fontSize: 12, color: "#888", background: "#fff", padding: "0 6px" }}>
-            Today
-          </span>
-          <div style={{ flex: 1, borderTop: "1px solid #e8e3df" }} />
-        </div>
-
-        {/* Actual message content */}
-        {children}
-      </div>
-
-      {/* Message input bar (decorative) */}
-      <div style={{ padding: "8px 16px 14px" }}>
-        <div style={{
-          border: "1px solid #d0d0d0",
-          borderRadius: 8,
-          padding: "9px 14px",
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-        }}>
-          <span style={{ fontFamily: sans, fontSize: 13, color: "#c0bab4", flex: 1 }}>
-            Message Workleap
-          </span>
-          <div style={{ display: "flex", gap: 8, color: "#c0bab4" }}>
-            <span style={{ fontSize: 16 }}>😊</span>
-            <span style={{ fontSize: 16 }}>📎</span>
-            <span style={{ fontSize: 16 }}>⚡</span>
-          </div>
-        </div>
-      </div>
+    {/* "Today" divider */}
+    <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "18px 0 16px" }}>
+     <div style={{ flex: 1, borderTop: "1px solid #e8e3df" }} />
+     <span style={{ fontFamily: sans, fontSize: 12, color: "#888", background: "#fff", padding: "0 6px" }}>
+      Today
+     </span>
+     <div style={{ flex: 1, borderTop: "1px solid #e8e3df" }} />
     </div>
+
+    {/* Actual message content */}
+    {children}
+   </div>
+
+   {/* Message input bar (decorative) */}
+   <div style={{ padding: "8px 16px 14px" }}>
+    <div style={{
+     border: "1px solid #d0d0d0",
+     borderRadius: 8,
+     padding: "9px 14px",
+     display: "flex",
+     alignItems: "center",
+     gap: 10,
+    }}>
+     <span style={{ fontFamily: sans, fontSize: 13, color: "#c0bab4", flex: 1 }}>
+      Message Workleap
+     </span>
+     <div style={{ display: "flex", gap: 8, color: "#c0bab4" }}>
+      <span style={{ fontSize: 16 }}>😊</span>
+      <span style={{ fontSize: 16 }}>📎</span>
+      <span style={{ fontSize: 16 }}>⚡</span>
+     </div>
+    </div>
+   </div>
   </div>
+ </div>
 );
 
 // ─────────────────────────────────────────────────────────────────────────────
-// WL Next app chrome — wraps the Brief, Agenda, and IC prep screens
+// WL Next app chrome- wraps the Brief, Agenda, and IC prep screens
 // ─────────────────────────────────────────────────────────────────────────────
 
-const WLNextChrome = ({ breadcrumb, children }: { breadcrumb: string; children: React.ReactNode }) => (
-  <div>
-    {/* App top nav */}
-    <div style={{
-      background: token.white,
-      borderBottom: `1px solid ${token.rule}`,
-      padding: "0 24px",
-      height: 48,
-      display: "flex",
-      alignItems: "center",
-      gap: 16,
-    }}>
-      <span style={{ fontFamily: sans, fontSize: 14, fontWeight: 700, color: token.ink, letterSpacing: "-0.01em" }}>
-        Workleap Next
-      </span>
-      <div style={{ width: 1, height: 18, background: token.rule }} />
-      <span style={{ fontFamily: sans, fontSize: 12, color: token.muted }}>
-        {breadcrumb}
-      </span>
-      {/* Spacer + avatar */}
-      <div style={{ marginLeft: "auto" }}>
-        <div style={{
-          width: 28, height: 28, borderRadius: "50%",
-          background: token.slackPurple,
-          display: "flex", alignItems: "center", justifyContent: "center",
-        }}>
-          <span style={{ fontFamily: sans, fontSize: 10, fontWeight: 700, color: "#fff" }}>CT</span>
+// ─────────────────────────────────────────────────────────────────────────────
+// Meeting Sidebar + Layout- shared chrome for "next.workleap.com" screens
+// Mirrors the OrgHealth sidebar visual language (same 220px width, same
+// typography tokens, same dark/light theming via Tailwind CSS classes)
+// ─────────────────────────────────────────────────────────────────────────────
+
+// ─── Central avatar image map ─────────────────────────────────────────────────
+// Every person in the prototype gets a consistent stock headshot.
+// Keyed by initials so any component can look up the image URL.
+const AVATARS: Record<string, string> = {
+ NR: "https://i.pravatar.cc/80?img=32",  // Nadia Rousseau
+ CT: "https://i.pravatar.cc/80?img=47",  // Connie Torres
+ DL: "https://i.pravatar.cc/80?img=33",  // Doug Lim
+ MK: "https://i.pravatar.cc/80?img=26",  // Maya Kim
+ JR: "https://i.pravatar.cc/80?img=59",  // James Reyes
+ SP: "https://i.pravatar.cc/80?img=25",  // Sara Patel
+ TN: "https://i.pravatar.cc/80?img=12",  // Tyler Nguyen
+ AW: "https://i.pravatar.cc/80?img=60",  // Alex Wong
+ RL: "https://i.pravatar.cc/80?img=5",   // Rachel Liu
+ KD: "https://i.pravatar.cc/80?img=51",  // Kai Desai
+ AK: "https://i.pravatar.cc/80?img=57",  // Alex Kim
+ SO: "https://i.pravatar.cc/80?img=68",  // Sam Okafor
+ MP: "https://i.pravatar.cc/80?img=9",   // Maya Patel
+ JL: "https://i.pravatar.cc/80?img=36",  // Jordan Lee
+ CW: "https://i.pravatar.cc/80?img=38",  // Chris Wu
+ AR: "https://i.pravatar.cc/80?img=44",  // Ana Reyes
+ MO: "https://i.pravatar.cc/80?img=53",  // Marcus Obi
+ PS: "https://i.pravatar.cc/80?img=28",  // Priya Sharma
+ JK: "https://i.pravatar.cc/80?img=21",  // Jordan Kim
+ SC: "https://i.pravatar.cc/80?img=16",  // Sarah Chen
+};
+
+// Reusable photo avatar — looks up the central map by initials
+const PhotoAvatar = ({ initials, name, size = "w-8 h-8", rounded = "rounded-full" }: {
+ initials: string; name?: string; size?: string; rounded?: string;
+}) => (
+ <img
+  src={AVATARS[initials] || `https://i.pravatar.cc/80?u=${initials}`}
+  alt={name || initials}
+  className={`${size} ${rounded} object-cover shrink-0`}
+ />
+);
+
+// ─── Persona type ────────────────────────────────────────────────────────────
+type Persona = "nadia" | "connie" | "doug";
+
+const personaUsers: Record<Persona, { initials: string; name: string; role: string; avatarBg: string; avatarColor: string }> = {
+ nadia: { initials: "NR", name: "Nadia Rousseau", role: "HR Admin", avatarBg: "#B4ABFF30", avatarColor: "#6C5CE7" },
+ connie: { initials: "CT", name: "Connie Torres", role: "Engineering Manager", avatarBg: "#B4ABFF30", avatarColor: "#6C5CE7" },
+ doug: { initials: "DL", name: "Doug Lim", role: "Software Engineer", avatarBg: "#B4ABFF30", avatarColor: "#6C5CE7" },
+};
+
+// Per-persona nav items — supports optional sub-navigation
+// Sub-items appear indented under their parent when the parent is active/expanded
+type SubNavItem = { key: string; label: string };
+type NavItem = { key: string; label: string; icon: React.ComponentType<{ className?: string }>; children?: SubNavItem[] };
+
+const personaNav: Record<Persona, NavItem[]> = {
+ // HR Admin: Org Health, Team Health, Performance, People, Settings (5 items)
+ // Org Health IS Nadia's landing page — no separate Home
+ // Team Health is her direct-report / individual-focused view
+ nadia: [
+  { key: "org-health", label: "Org Health", icon: Activity },
+  { key: "nadia-team-health", label: "Team Health", icon: HeartPulse },
+  { key: "performance", label: "Performance", icon: TrendingUp, children: [
+   { key: "performance/reviews", label: "Reviews" },
+   { key: "performance/goals", label: "Goals" },
+   { key: "performance/compensation", label: "Compensation" },
+   { key: "performance/development", label: "Development" },
+  ]},
+  { key: "people", label: "People", icon: Users, children: [
+   { key: "people/directory", label: "Directory" },
+   { key: "people/org-chart", label: "Org Chart" },
+   { key: "people/teams", label: "Teams" },
+  ]},
+  { key: "settings", label: "Settings", icon: Settings, children: [
+   { key: "settings/integrations", label: "Integrations" },
+   { key: "settings/permissions", label: "Permissions" },
+   { key: "settings/agent", label: "Agent" },
+   { key: "settings/data-privacy", label: "Data & Privacy" },
+   { key: "settings/organization", label: "Organization" },
+  ]},
+ ],
+ // Manager: Team Health, Performance, People (3 items)
+ // Team Health IS Connie's landing page — no separate Home
+ connie: [
+  { key: "team-health", label: "Team Health", icon: HeartPulse },
+  { key: "performance", label: "Performance", icon: TrendingUp, children: [
+   { key: "performance/reviews", label: "Reviews" },
+   { key: "performance/team-goals", label: "Team Goals" },
+   { key: "performance/my-goals", label: "My Goals" },
+  ]},
+  { key: "people", label: "People", icon: Users, children: [
+   { key: "people/my-team", label: "My Team" },
+   { key: "people/directory", label: "Directory" },
+   { key: "people/org-chart", label: "Org Chart" },
+  ]},
+ ],
+ // Employee: Home, Performance, Good Vibes, People (4 items)
+ doug: [
+  { key: "home", label: "Home", icon: Home },
+  { key: "performance", label: "Performance", icon: TrendingUp, children: [
+   { key: "performance/my-reviews", label: "My Reviews" },
+   { key: "performance/my-goals", label: "My Goals" },
+   { key: "performance/development", label: "My Development" },
+  ]},
+  { key: "good-vibes", label: "Good Vibes", icon: HeartPulse },
+  { key: "people", label: "People", icon: Users, children: [
+   { key: "people/directory", label: "Directory" },
+   { key: "people/org-chart", label: "Org Chart" },
+  ]},
+ ],
+};
+
+
+const MenuIcon = () => (
+ <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+  <line x1="4" y1="6" x2="20" y2="6" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="18" x2="20" y2="18" />
+ </svg>
+);
+
+const MeetingSidebar = ({ persona, activeNav = "home", onNavigate, onPersonaChange, expandedSections, setExpandedSections }: { persona: Persona; activeNav?: string; onNavigate?: (target: string) => void; onPersonaChange?: (p: Persona) => void; expandedSections: Record<string, boolean>; setExpandedSections: React.Dispatch<React.SetStateAction<Record<string, boolean>>> }) => {
+ const user = personaUsers[persona];
+ const navItems = personaNav[persona];
+
+ // Theme state: "light" | "system" | "dark"
+ const getInitialTheme = (): "light" | "system" | "dark" => {
+  const saved = localStorage.getItem("theme-preference");
+  if (saved === "light" || saved === "system" || saved === "dark") return saved;
+  return "system";
+ };
+ const [themeMode, setThemeMode] = useState<"light" | "system" | "dark">(getInitialTheme);
+ const [mobileOpen, setMobileOpen] = useState(false);
+ const [personaMenuOpen, setPersonaMenuOpen] = useState(false);
+ const personaMenuRef = useRef<HTMLDivElement>(null);
+
+ // Close persona menu on outside click
+ useEffect(() => {
+  if (!personaMenuOpen) return;
+  const handler = (e: MouseEvent) => {
+   if (personaMenuRef.current && !personaMenuRef.current.contains(e.target as Node)) {
+    setPersonaMenuOpen(false);
+   }
+  };
+  document.addEventListener("mousedown", handler);
+  return () => document.removeEventListener("mousedown", handler);
+ }, [personaMenuOpen]);
+
+ // Apply theme to <html> based on themeMode
+ useEffect(() => {
+  localStorage.setItem("theme-preference", themeMode);
+  if (themeMode === "dark") {
+   document.documentElement.classList.add("dark");
+  } else if (themeMode === "light") {
+   document.documentElement.classList.remove("dark");
+  } else {
+   // System: follow OS preference
+   const mq = window.matchMedia("(prefers-color-scheme: dark)");
+   const apply = () => {
+    if (mq.matches) document.documentElement.classList.add("dark");
+    else document.documentElement.classList.remove("dark");
+   };
+   apply();
+   mq.addEventListener("change", apply);
+   return () => mq.removeEventListener("change", apply);
+  }
+  token = getToken();
+ }, [themeMode]);
+
+ const handleNav = (key: string) => {
+  onNavigate?.(key);
+  setMobileOpen(false);
+ };
+
+ const sidebarContent = (
+  <>
+   {/* Logo */}
+   <div className="px-5 pt-7 pb-6">
+    <svg width="90" height="17" viewBox="0 0 1016 196" fill="none" xmlns="http://www.w3.org/2000/svg" className="text-sidebar-foreground">
+     <path d="M274.719 34.4487C237.552 34.4487 211.338 59.1129 211.338 97.2201C211.338 134.665 235.757 161.561 274.719 161.561C312.093 161.561 338.09 136.235 338.09 97.2201C338.09 60.9091 313.483 34.4487 274.719 34.4487ZM274.719 132.642C257.246 132.642 246.048 118.736 246.048 97.2201C246.048 76.6019 257.246 63.367 274.719 63.367C292.192 63.367 303.4 76.6019 303.4 97.2201C303.428 118.736 292.23 132.642 274.747 132.642H274.719ZM560.986 34.4487H518.631L472.733 83.0398V0H438.231V158.64H472.761V122.716L490.385 105.303L523.829 158.602H563.518L514.587 81.5272L560.986 34.4487ZM574.008 158.64H608.519V0H574.017L574.008 158.64ZM844.616 56.3147C837.415 43.1553 822.21 34.4487 803.887 34.4487C772.513 34.4487 750.098 60.2379 750.098 97.4564C750.098 135.337 772.513 161.561 804.34 161.561C820.245 161.561 833.465 155.066 841.082 144.299V158.64H875.593V37.3698H847.479L844.616 56.3147ZM813.063 133.087C796.478 133.087 785.053 118.283 785.015 97.0972C785.015 76.375 796.45 61.7883 813.053 61.7883C829.657 61.7883 841.082 76.1482 841.082 96.6434C841.082 118.046 829.628 133.077 813.063 133.087ZM962.22 34.477C943.888 34.477 928.692 43.1459 921.501 56.3241L918.666 37.4171H890.552V195.981H925.054V144.327C932.671 155.085 945.957 161.589 961.805 161.589C993.632 161.589 1016.03 135.356 1016.03 97.4753C1016 60.2662 993.604 34.477 962.22 34.477ZM953.007 133.096C936.413 133.096 924.978 118.292 924.978 97.1728C924.978 77.0084 936.403 62.8754 953.007 62.8754C969.61 62.8754 981.045 77.2259 981.045 97.6266C981.045 118.519 969.61 133.096 953.007 133.096ZM681.312 34.4487C645.26 34.4487 619.944 60.6727 619.944 98.5341C619.944 135.724 646.158 161.485 683.523 161.561C709.709 161.561 729.261 149.044 737.7 126.847L706.581 119.663C703.226 128.171 693.634 133.087 682.673 133.087C666.542 133.087 656.392 122.092 653.954 105.955H739.779L740.053 102.731C740.516 97.8424 740.516 92.9204 740.053 88.0312C736.651 54.405 712.723 34.4487 681.312 34.4487ZM655.277 85.3086C658.689 70.7786 669.14 61.7883 681.633 61.7883C694.806 61.7883 704.152 69.6441 705.957 85.3086H655.277ZM379.717 61.136L376.117 37.332H348.003V158.64H382.514V100.132C382.514 79.7216 396.859 67.6211 421.051 67.6211H426.211V34.4487H422.752C401.093 34.4487 387.939 43.0135 379.717 61.136ZM180.418 37.332L152.068 123.567L125.344 37.3698H91.6738L64.8643 144.043L36.2783 37.3698H0L43.6492 196.009H81.1371L108.542 88.8159L134.435 161.608H174.484L216.715 37.4171L180.418 37.332Z" fill="currentColor"/>
+    </svg>
+    <div className="text-[9px] font-semibold tracking-[0.2em] uppercase text-muted-foreground mt-1.5">NEXT</div>
+   </div>
+
+   {/* Nav items — supports expandable sub-navigation */}
+   <nav className="mt-6 flex flex-1 flex-col gap-0.5 px-3">
+    {navItems.map(item => {
+     // A parent is "active" if the current activeNav matches it or any of its children
+     const isParentActive = activeNav === item.key || (item.children?.some(c => activeNav === c.key) ?? false);
+     const isExpanded = !!expandedSections[item.key];
+     const hasChildren = item.children && item.children.length > 0;
+
+     return (
+      <div key={item.key}>
+       {/* Parent nav item */}
+       <div
+        onClick={() => {
+         if (hasChildren) {
+          // If already expanded, collapse it. Otherwise open it (and collapse others).
+          if (isExpanded) {
+           setExpandedSections(prev => ({ ...prev, [item.key]: false }));
+          } else {
+           // Expand this section, collapse all others
+           setExpandedSections({ [item.key]: true });
+          }
+         }
+         handleNav(item.key);
+        }}
+        className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm cursor-pointer transition-colors ${
+         isParentActive
+          ? "bg-sidebar-accent text-sidebar-foreground font-medium"
+          : "text-muted-foreground hover:bg-sidebar-accent/50 hover:text-sidebar-foreground"
+        }`}
+       >
+        <item.icon className="h-4 w-4" />
+        <span className="flex-1">{item.label}</span>
+        {/* Chevron indicator for sections with sub-items */}
+        {hasChildren && (
+         <ChevronRight className={`h-3 w-3 text-muted-foreground transition-transform duration-200 ${isExpanded ? "rotate-90" : ""}`} />
+        )}
+       </div>
+
+       {/* Sub-nav items — shown when parent is expanded */}
+       {hasChildren && isExpanded && (
+        <div className="ml-4 mt-0.5 flex flex-col gap-0.5 border-l border-sidebar-border pl-3">
+         {item.children!.map(child => {
+          const isChildActive = activeNav === child.key;
+          return (
+           <div
+            key={child.key}
+            onClick={() => handleNav(child.key)}
+            className={`rounded-md px-2 py-1.5 text-[13px] cursor-pointer transition-colors ${
+             isChildActive
+              ? "text-sidebar-foreground font-medium bg-sidebar-accent/60"
+              : "text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/30"
+            }`}
+           >
+            {child.label}
+           </div>
+          );
+         })}
         </div>
+       )}
       </div>
+     );
+    })}
+   </nav>
+
+   {/* Bottom: dark mode toggle + persona switcher */}
+   <div className="mt-auto">
+    {/* Light / System / Dark theme toggle — 3-way pill switcher */}
+    <div className="mx-3 mb-3 flex items-center rounded-lg bg-secondary/50 p-1">
+     {([
+      { value: "light" as const, label: "☀️" },
+      { value: "system" as const, label: "🖥" },
+      { value: "dark" as const, label: "🌙" },
+     ]).map((opt) => (
+      <button
+       key={opt.value}
+       onClick={() => setThemeMode(opt.value)}
+       className={`flex flex-1 items-center justify-center rounded-md py-1.5 text-xs transition-colors ${
+        themeMode === opt.value
+         ? "bg-background text-foreground shadow-sm"
+         : "text-muted-foreground hover:text-foreground"
+       }`}
+      >
+       {opt.label}
+      </button>
+     ))}
+    </div>
+    {/* Persona switcher */}
+    <div className="relative border-t border-sidebar-border" ref={personaMenuRef}>
+     <div
+      onClick={() => setPersonaMenuOpen(!personaMenuOpen)}
+      className="px-5 py-4 flex items-center gap-3 cursor-pointer hover:bg-sidebar-accent/30 transition-colors"
+     >
+      <PhotoAvatar initials={user.initials} name={user.name} size="w-8 h-8" />
+      <div className="flex-1 min-w-0">
+       <div className="text-[13px] font-medium text-sidebar-foreground leading-tight">{user.name}</div>
+       <div className="text-[12px] text-muted-foreground">{user.role}</div>
+      </div>
+      <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${personaMenuOpen ? "rotate-180" : ""}`} />
+     </div>
+     {personaMenuOpen && (
+      <div className="absolute bottom-full left-3 right-3 mb-2 rounded-lg border border-border bg-card shadow-lg z-50" style={{ animation: "fadeIn 0.15s ease" }}>
+       <div className="py-1.5">
+        <div className="px-3 py-1.5 text-[11px] font-medium text-muted-foreground/60 uppercase tracking-wider">Switch persona</div>
+        {(["nadia", "connie", "doug"] as Persona[]).map(p => {
+         const u = personaUsers[p];
+         return (
+          <button
+           key={p}
+           onClick={() => { onPersonaChange?.(p); setPersonaMenuOpen(false); }}
+           className="flex w-full items-center gap-3 px-3 py-2 text-sm hover:bg-secondary/50 transition-colors cursor-pointer"
+          >
+           <PhotoAvatar initials={u.initials} name={u.name} size="w-7 h-7" />
+           <div className="flex-1 min-w-0 text-left">
+            <div className="text-sm text-foreground">{u.name}</div>
+            <div className="text-[11px] text-muted-foreground">({u.role})</div>
+           </div>
+           {p === persona && <span className="text-primary text-sm">✓</span>}
+          </button>
+         );
+        })}
+       </div>
+      </div>
+     )}
+    </div>
+   </div>
+  </>
+ );
+
+ return (
+  <>
+   {/* Mobile menu button - visible below md */}
+   <button
+    onClick={() => setMobileOpen(true)}
+    className="md:hidden fixed top-4 left-4 z-50 flex items-center gap-2 px-3 py-2 rounded-lg bg-sidebar border border-sidebar-border text-sidebar-foreground shadow-sm hover:shadow transition-shadow"
+   >
+    <MenuIcon />
+    <span className="text-[13px] font-medium">Menu</span>
+   </button>
+
+   {/* Desktop sidebar - hidden below md */}
+   <div className="hidden md:flex w-[240px] bg-sidebar border-r border-sidebar-border flex-col shrink-0 h-screen overflow-y-auto">
+    {sidebarContent}
+   </div>
+
+   {/* Mobile overlay sidebar */}
+   {mobileOpen && (
+    <>
+     <div className="md:hidden fixed inset-0 bg-black/30 z-50" onClick={() => setMobileOpen(false)} role="presentation" />
+     <div className="md:hidden fixed inset-y-0 left-0 z-50 w-[240px] bg-sidebar border-r border-sidebar-border flex flex-col overflow-y-auto shadow-xl animate-in slide-in-from-left duration-200">
+      {/* Close button */}
+      <button onClick={() => setMobileOpen(false)} aria-label="Close menu" className="absolute top-4 right-4 p-2.5 rounded-md text-muted-foreground hover:text-sidebar-foreground transition-colors">
+       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+      {sidebarContent}
+     </div>
+    </>
+   )}
+  </>
+ );
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Team Health Dashboard- Connie's direct reports
+// Shows health signals for each team member in a card grid
+// ─────────────────────────────────────────────────────────────────────────────
+
+type DetailBlock = {
+ label: string;
+ content: string;
+ icon?: "calendar" | "slack" | "chart" | "flag" | "star" | "clock" | "note";
+};
+
+type TeamMember = {
+ initials: string;
+ name: string;
+ role: string;
+ avatarBg: string;
+ avatarColor: string;
+ signals: { label: string; value: string; color: string }[];
+ insight: string;
+ upcoming1on1?: string;
+ details?: DetailBlock[];
+};
+
+const teamMembers: TeamMember[] = [
+ {
+  initials: "DL", name: "Doug Lim", role: "Software Engineer",
+  avatarBg: "#B4ABFF30", avatarColor: "#6C5CE7",
+  signals: [
+   { label: "Participation", value: "↓ 40%", color: "#e67e22" },
+   { label: "Recognition", value: "None · 6 wks", color: "#e67e22" },
+   { label: "1:1 adherence", value: "5 of 8", color: "#f1c40f" },
+  ],
+  insight: "Quieter over the last 3 weeks. Career conversation from December still open.",
+  upcoming1on1: "Tomorrow · 10:00 AM",
+  details: [
+   { label: "What changed", content: "Slack messages dropped ~40% starting Jan 14. Two 1:1s missed without rebooking. These signals come from separate systems and converge on the same timeframe.", icon: "chart" },
+   { label: "Open thread", content: "In your Dec 12 1:1, Doug raised interest in moving toward a senior role. No follow-up has been logged since.", icon: "flag" },
+   { label: "Suggested opener", content: "\"I noticed we've missed a couple of check-ins and I wanted to understand what's going on for you.\"", icon: "note" },
+   { label: "Next 1:1", content: "Tomorrow at 10:00 AM - first meeting in 3 weeks", icon: "calendar" },
+  ],
+ },
+ {
+  initials: "MK", name: "Maya Kim", role: "Senior Engineer",
+  avatarBg: "#A8E6CF30", avatarColor: "#00B894",
+  signals: [
+   { label: "Participation", value: "Steady", color: "#27ae60" },
+   { label: "Recognition", value: "2 this month", color: "#27ae60" },
+   { label: "1:1 adherence", value: "8 of 8", color: "#27ae60" },
+  ],
+  insight: "Consistent contributor. Recently mentoring two junior engineers.",
+  upcoming1on1: "Thursday · 2:00 PM",
+  details: [
+   { label: "Mentoring load", content: "Maya has been pairing with Sara Patel and a new hire on the Platform team. Her code review volume is up 35% this quarter.", icon: "star" },
+   { label: "Growth signal", content: "She's been leading sprint retros for 4 consecutive sprints. This wasn't assigned - she volunteered.", icon: "flag" },
+   { label: "Worth discussing", content: "Her workload is sustainable now, but if the mentoring continues at this pace, it could crowd out her own project work by Q3.", icon: "note" },
+  ],
+ },
+ {
+  initials: "JR", name: "James Reyes", role: "Software Engineer",
+  avatarBg: "#FFD3B630", avatarColor: "#E17055",
+  signals: [
+   { label: "Participation", value: "Stable", color: "#27ae60" },
+   { label: "Recognition", value: "1 this month", color: "#f1c40f" },
+   { label: "1:1 adherence", value: "7 of 8", color: "#27ae60" },
+  ],
+  insight: "Solid quarter. Mentioned interest in tech lead track during last 1:1.",
+  upcoming1on1: "Friday · 11:00 AM",
+  details: [
+   { label: "Career conversation", content: "James brought up the tech lead path in your Feb 7 1:1. He asked about what the expectations look like and whether there's a timeline.", icon: "flag" },
+   { label: "Recognition gap", content: "Only 1 recognition this month despite shipping the auth refactor. His peers have noticed - Maya mentioned it in a Slack thread.", icon: "star" },
+   { label: "Suggested action", content: "Acknowledge the auth refactor work directly, and follow up on the tech lead conversation with concrete next steps.", icon: "note" },
+  ],
+ },
+ {
+  initials: "SP", name: "Sara Patel", role: "Junior Engineer",
+  avatarBg: "#FFEAA730", avatarColor: "#FDCB6E",
+  signals: [
+   { label: "Participation", value: "↑ 15%", color: "#27ae60" },
+   { label: "Recognition", value: "3 this month", color: "#27ae60" },
+   { label: "1:1 adherence", value: "8 of 8", color: "#27ae60" },
+  ],
+  insight: "Ramping up fast. High engagement in code reviews and team channels.",
+  upcoming1on1: "Next Monday · 9:30 AM",
+  details: [
+   { label: "Ramp progress", content: "Sara closed 12 PRs this month, up from 4 in her first month. Review turnaround is under 4 hours on average.", icon: "chart" },
+   { label: "Pairing relationship", content: "Maya Kim has been her primary mentor. They've had 6 pairing sessions in the last 3 weeks, mostly on the search service.", icon: "star" },
+   { label: "Check in on", content: "She hasn't brought up any concerns yet, which is typical for new hires. It might be worth proactively asking about workload and team dynamics.", icon: "note" },
+  ],
+ },
+ {
+  initials: "TN", name: "Tyler Nguyen", role: "Software Engineer",
+  avatarBg: "#DFE6E930", avatarColor: "#636E72",
+  signals: [
+   { label: "Participation", value: "↓ 10%", color: "#f1c40f" },
+   { label: "Recognition", value: "None · 3 wks", color: "#f1c40f" },
+   { label: "1:1 adherence", value: "6 of 8", color: "#f1c40f" },
+  ],
+  insight: "Slightly quieter recently - could be sprint-load related. Worth checking in.",
+  upcoming1on1: "Wednesday · 3:00 PM",
+  details: [
+   { label: "Context", content: "Tyler picked up 2 extra tickets mid-sprint when the payments integration was escalated. His quiet period overlaps with that workload spike.", icon: "clock" },
+   { label: "1:1 pattern", content: "The 2 missed 1:1s were both on weeks with production incidents. He rescheduled one but the second was dropped.", icon: "calendar" },
+   { label: "Suggested approach", content: "This looks more like a capacity issue than disengagement. Start by acknowledging the extra load before digging into the quieter signals.", icon: "note" },
+  ],
+ },
+];
+
+// Multi-team data for managers who lead more than one team
+const managerTeams = [
+ {
+  key: "product-eng",
+  label: "Product Engineering",
+  members: teamMembers, // current team
+  headcount: 5,
+  signalSources: "Slack, Calendar, Officevibe, and 1:1 notes",
+ },
+ {
+  key: "platform",
+  label: "Platform",
+  members: [
+   {
+    initials: "AW", name: "Alex Wong", role: "Platform Engineer",
+    avatarBg: "#B4D4FF30", avatarColor: "#2D7DD2",
+    signals: [
+     { label: "Participation", value: "Steady", color: "#27ae60" },
+     { label: "Recognition", value: "1 this month", color: "#27ae60" },
+     { label: "1:1 adherence", value: "7 of 8", color: "#27ae60" },
+    ],
+    insight: "Solid contributor across infra projects. Recently took on CI/CD ownership.",
+    upcoming1on1: "Thursday · 11:00 AM",
+    details: [
+     { label: "New ownership", content: "Alex volunteered to own CI/CD pipeline reliability 3 weeks ago. Deploy times are down 22% since.", icon: "chart" },
+     { label: "Worth exploring", content: "He hasn't talked about career goals in the last 2 months. Might be a good time to check in on where he sees himself heading.", icon: "note" },
+    ],
+   },
+   {
+    initials: "RL", name: "Rachel Liu", role: "Senior Platform Engineer",
+    avatarBg: "#E8D5FF30", avatarColor: "#9B59B6",
+    signals: [
+     { label: "Participation", value: "↑ 20%", color: "#27ae60" },
+     { label: "Recognition", value: "2 this month", color: "#27ae60" },
+     { label: "1:1 adherence", value: "8 of 8", color: "#27ae60" },
+    ],
+    insight: "Strong quarter. Leading the observability initiative with high engagement.",
+    upcoming1on1: "Friday · 1:00 PM",
+    details: [
+     { label: "Initiative impact", content: "The observability rollout Rachel is leading has reduced mean time to detection by 40%. Three other teams have started adopting it.", icon: "star" },
+     { label: "Visibility opportunity", content: "This work hasn't been surfaced to leadership yet. A brief write-up or demo slot could be valuable for her and the team.", icon: "flag" },
+     { label: "Pace check", content: "She's been consistently working past 6pm based on Slack activity. Engagement is high but so is the hours signal.", icon: "clock" },
+    ],
+   },
+   {
+    initials: "KD", name: "Kai Desai", role: "Platform Engineer",
+    avatarBg: "#FFE0CC30", avatarColor: "#E67E22",
+    signals: [
+     { label: "Participation", value: "↓ 15%", color: "#f1c40f" },
+     { label: "Recognition", value: "None · 4 wks", color: "#f1c40f" },
+     { label: "1:1 adherence", value: "6 of 8", color: "#f1c40f" },
+    ],
+    insight: "Recently shifted to on-call rotation. Participation dip may be workload-related.",
+    upcoming1on1: "Monday · 10:00 AM",
+    details: [
+     { label: "On-call context", content: "Kai started the on-call rotation Feb 10. He's had 3 pages in 2 weeks, including one overnight incident that took 4 hours to resolve.", icon: "clock" },
+     { label: "Pattern", content: "His Slack messages shifted from project channels to incident channels. Activity didn't drop overall - it redirected.", icon: "chart" },
+     { label: "Suggested approach", content: "The signals look like workload displacement, not disengagement. Ask how on-call is going and whether the rotation needs adjustment.", icon: "note" },
+    ],
+   },
+  ] as TeamMember[],
+  headcount: 3,
+  signalSources: "Slack, Calendar, Officevibe, and 1:1 notes",
+ },
+];
+
+const detailIconMap: Record<string, React.ReactNode> = {
+ calendar: <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>,
+ slack: <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zm1.271 0a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313z"/></svg>,
+ chart: <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>,
+ flag: <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>,
+ star: <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>,
+ clock: <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>,
+ note: <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>,
+};
+
+const getMemberSeverity = (member: TeamMember): "attention" | "watch" | "healthy" => {
+ if (member.signals.some(s => s.color === "#e67e22")) return "attention";
+ if (member.signals.some(s => s.color === "#f1c40f")) return "watch";
+ return "healthy";
+};
+
+const severityDotColor: Record<string, string> = {
+ attention: "#e67e22",
+ watch: "#f1c40f",
+ healthy: "#27ae60",
+};
+
+const TeamMemberCard = ({ member, isExpanded, isFaded, onToggle, onSchedule, isRightColumn, postMeetingMode, feedbackPhase }: {
+ member: TeamMember;
+ isExpanded: boolean;
+ isFaded: boolean;
+ onToggle: () => void;
+ onSchedule?: () => void;
+ isRightColumn?: boolean;
+ postMeetingMode?: boolean;
+ feedbackPhase?: "none" | "connie-feedback" | "both-feedback";
+}) => {
+ const isDoug = member.name === "Doug Lim";
+ const dougPostMeeting = isDoug && postMeetingMode;
+ // In post-meeting mode Doug shifts from attention to watch
+ const severity = dougPostMeeting ? "watch" as const : getMemberSeverity(member);
+ const dotColor = severityDotColor[severity];
+ const needsBorderTint = severity === "attention" || (dougPostMeeting && severity === "watch");
+ const severityBorderColor = severity === "attention" ? "#e67e22" : severity === "watch" ? "#f1c40f" : "#27ae60";
+
+ const cardContent = (
+  <>
+   {/* Compact header - always visible */}
+   <div className="flex items-center gap-3 p-4" onClick={onToggle}>
+    <PhotoAvatar initials={member.initials} name={member.name} size="w-9 h-9" />
+    <div className="min-w-0 flex-1">
+     <div className="flex items-center gap-2">
+      <span className="text-[13px] font-medium text-card-foreground leading-tight truncate">{member.name}</span>
+      <span className="text-[11px] text-muted-foreground">{member.role}</span>
+     </div>
+     <div className="text-[12px] text-muted-foreground/70 leading-relaxed mt-0.5 line-clamp-1">
+      {dougPostMeeting ? "1:1 completed - follow-up on career path still open" : member.insight}
+     </div>
+    </div>
+    <div className="flex items-center gap-2 shrink-0 ml-2">
+     <div
+      className="w-2 h-2 rounded-full"
+      style={{ background: dotColor }}
+      title={severity}
+     />
+     <svg
+      width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+      className="text-muted-foreground/65 transition-transform duration-200"
+      style={{ transform: isExpanded ? "rotate(180deg)" : "rotate(0deg)" }}
+     >
+      <polyline points="6 9 12 15 18 9" />
+     </svg>
+    </div>
+   </div>
+
+   {/* Expanded details */}
+   {isExpanded && member.details && (
+    <div className="px-4 pb-4 pt-0">
+     <div className="border-t border-border/50 pt-4 space-y-3">
+      {/* Signal pills row */}
+      <div className="flex items-center gap-2 flex-wrap mb-1">
+       {member.signals.map((s, i) => (
+        <div key={i} className="flex items-center gap-1.5 text-[10px] font-medium px-2.5 py-1 rounded-full"
+         style={{ background: s.color + "15", color: s.color }}>
+         <span className="w-1 h-1 rounded-full" style={{ background: s.color }} />
+         {s.label}: {s.value}
+        </div>
+       ))}
+      </div>
+
+      {/* Doug-specific content - changes based on pre/post meeting state */}
+      {isDoug && !dougPostMeeting && (
+       <>
+        <div className="text-[12px] leading-relaxed text-muted-foreground">
+         Slack messages dropped ~40% starting Jan 14. Two 1:1s missed without rebooking. A career conversation from December has no documented follow-up. These signals converge - but the pattern suggests disengagement, not a performance gap. This looks more like a <em>will</em> issue (motivation, connection) than a <em>skill</em> issue.
+        </div>
+        <div className="p-4 rounded-xl bg-[#e67e2210] border-l-[3px] border-[#e67e22]">
+         <p className="text-[10px] font-medium tracking-[0.15em] uppercase text-muted-foreground/70 mb-1" style={{ fontFamily: mono }}>Recommended next step</p>
+         <p className="text-[12px] leading-relaxed text-foreground/80 mb-3">Reconnect before it becomes a performance conversation. Lead with curiosity, not concern.</p>
+         <button
+          onClick={(e) => { e.stopPropagation(); onSchedule?.(); }}
+          className="inline-flex items-center gap-2 text-[12px] font-medium px-4 py-2 rounded-lg bg-foreground/[0.07] text-foreground hover:bg-foreground/[0.12] transition-all duration-200"
+         >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          Schedule 1:1 with Doug
+         </button>
+        </div>
+       </>
+      )}
+
+      {/* Doug post-meeting: evolved state */}
+      {dougPostMeeting && (
+       <>
+        <div className="text-[12px] leading-relaxed text-muted-foreground">
+         You reconnected with Doug on the career conversation and checked in on how he's doing. Recognition was shared. Doug appreciated the conversation but flagged that the career path question still feels unresolved.
+        </div>
+
+        {/* Connie's feedback strip */}
+        <div className="p-4 rounded-xl bg-healthy-bg border-l-[3px] border-healthy" style={{ transition: "all 0.4s ease" }}>
+         <div className="flex items-center gap-2 mb-1">
+          <div className="w-4 h-4 rounded-full bg-healthy/20 flex items-center justify-center shrink-0">
+           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="hsl(var(--healthy))" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <p className="text-[10px] font-medium tracking-[0.15em] uppercase text-healthy" style={{ fontFamily: mono }}>1:1 completed</p>
+         </div>
+         <p className="text-[12px] leading-relaxed text-foreground/80 mb-1">Carry forward: follow up on career path next steps</p>
+         <p className="text-[11px] text-muted-foreground">Your note: "Good energy once we got into it. He's not checked out - he's waiting for direction."</p>
+        </div>
+
+        {/* Doug's feedback strip - only shows in both-feedback phase */}
+        {feedbackPhase === "both-feedback" && (
+         <div className="p-4 rounded-xl bg-watch-bg border-l-[3px] border-watch" style={{ animation: "modalUp 0.35s ease-out" }}>
+          <div className="flex items-center gap-2 mb-1">
+           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="hsl(var(--watch))" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+           <p className="text-[10px] font-medium tracking-[0.15em] uppercase text-watch" style={{ fontFamily: mono }}>Doug's reflection</p>
+          </div>
+          <p className="text-[12px] leading-relaxed text-foreground/80 mb-1">"There's more I want to come back to"</p>
+          <p className="text-[11px] text-muted-foreground">The career path conversation was raised but not fully resolved. Doug wants to continue this thread.</p>
+         </div>
+        )}
+       </>
+      )}
+
+      {/* Contextual detail blocks */}
+      {(isDoug ? member.details.filter(d => d.label !== "Suggested opener") : member.details).map((d, i) => (
+       <div key={i} className="flex gap-3">
+        <div className="mt-0.5 text-muted-foreground/70 shrink-0">
+         {d.icon && detailIconMap[d.icon] ? detailIconMap[d.icon] : detailIconMap.note}
+        </div>
+        <div className="min-w-0">
+         <div className="text-[11px] font-medium text-foreground/70 mb-0.5">{d.label}</div>
+         <div className="text-[12px] text-muted-foreground leading-relaxed">{d.content}</div>
+        </div>
+       </div>
+      ))}
+
+      {/* Upcoming 1:1 - only if not already in details */}
+      {member.upcoming1on1 && !member.details.some(d => d.icon === "calendar") && (
+       <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground pt-1">
+        <span className="inline-block w-1.5 h-1.5 rounded-full bg-primary/40" />
+        Next 1:1: {member.upcoming1on1}
+       </div>
+      )}
+     </div>
+    </div>
+   )}
+  </>
+ );
+
+ // Expanded: overlay positioning for ALL cards
+ if (isExpanded) {
+  return (
+   <div className="relative" style={{ zIndex: 20 }}>
+    <div
+     className="absolute top-0 rounded-xl border bg-card shadow-xl cursor-pointer"
+     style={{
+      width: "calc(200% + 12px)",
+      ...(isRightColumn ? { right: 0 } : { left: 0 }),
+      borderColor: `${severityBorderColor}50`,
+     }}
+    >
+     {cardContent}
+    </div>
+    {/* Spacer to keep grid stable */}
+    <div className="invisible p-4">
+     <div className="h-9" />
+    </div>
+   </div>
+  );
+ }
+
+ return (
+  <div
+   onClick={onToggle}
+   className="rounded-xl border cursor-pointer transition-all duration-300 bg-card hover:shadow-sm"
+   style={{
+    opacity: isFaded ? 0.35 : 1,
+    borderColor: needsBorderTint ? `${dotColor}50` : undefined,
+    transition: "opacity 0.25s ease, box-shadow 0.2s ease, border-color 0.2s ease",
+   }}
+  >
+   {cardContent}
+  </div>
+ );
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Full-screen 1:1 Agenda Modal - Workleap-generated agenda with rationale
+// ─────────────────────────────────────────────────────────────────────────────
+
+const AgendaModal = ({ onClose, onConfirm, scheduledSlot, onGoToProfile }: { onClose: () => void; onConfirm: () => void; scheduledSlot?: string | null; onGoToProfile?: () => void }) => {
+ const monoFont: React.CSSProperties = { fontFamily: "'SF Mono', 'Fira Code', Menlo, Consolas, monospace" };
+ const [timelineOpen, setTimelineOpen] = useState(false);
+
+ const timelineEvents = [
+  { date: "Dec 12", label: "Career conversation", detail: "Doug raised interest in moving toward a senior role. No follow-up was documented after this." },
+  { date: "Jan 6", label: "1:1 cancelled", detail: "Connie cancelled due to scheduling conflict. Not rebooked." },
+  { date: "Jan 14", label: "Slack activity starts dropping", detail: "Daily messages went from ~15/day to ~6/day over the next two weeks." },
+  { date: "Jan 20", label: "1:1 missed again", detail: "Second consecutive 1:1 missed. No rebooking by either side." },
+  { date: "Feb 3", label: "Recognition gap hits 6 weeks", detail: "No peer or manager recognition sent to Doug since mid-December." },
+  { date: "Today", label: "Three signals converging", detail: "Participation, recognition, and follow-through have all declined in the same window." },
+ ];
+
+ const agendaItems: { title: string; rationale: string; openers: string[]; sources: string[]; tag: string | null; privateNote: string }[] = [
+  {
+   title: "Check in - how are things going?",
+   rationale: "Participation dropped 40% over 3 weeks. Two 1:1s missed without rebooking. Lead with curiosity, not concern.",
+   privateNote: "Doug's Slack activity is down 40%. He may not realize it's visible. Open gently.",
+   openers: [
+    "How have the last few weeks been for you? I'd like to hear what's on your mind.",
+    "We haven't caught up properly in a bit - what's been taking up most of your energy lately?",
+   ],
+   sources: ["Slack activity", "Calendar"],
+   tag: null,
+  },
+  {
+   title: "Follow up on the December career conversation",
+   rationale: "Doug raised interest in a senior role on Dec 12. No follow-up was documented. Returning to this signals you were listening.",
+   privateNote: "Doug mentioned in a pulse survey he feels stuck. This is likely the root.",
+   openers: [
+    "You brought up your career direction in December - I wanted to come back to that today.",
+    "I know we talked about your career path in December. I want to make sure that conversation didn't end there.",
+   ],
+   sources: ["1:1 notes", "Jira"],
+   tag: "unresolved",
+  },
+  {
+   title: "Give specific recognition",
+   rationale: "No recognition sent in 6 weeks. Recognition has been lighter across the team this month. A specific acknowledgment now carries more weight than a general compliment.",
+   privateNote: "Doug's last peer shout-out was 8 weeks ago. He may feel invisible.",
+   openers: [
+    "Before we get into anything else - I wanted to call out something specific I appreciated in your recent work.",
+    "I realized I haven't said this directly, but your work on [specific area] made a real difference.",
+   ],
+   sources: ["Officevibe"],
+   tag: "concrete action",
+  },
+  {
+   title: "Leave space for what he wants to raise",
+   rationale: "Don't fill the full 30 minutes with your agenda. What's on his mind matters as much as what's on yours.",
+   privateNote: "Doug has flagged in past surveys that he doesn't always feel heard in 1:1s.",
+   openers: [
+    "I've covered what was on my mind - what about you? Anything you want to talk through?",
+    "I want to make sure we leave room for whatever's on your side. What would be most useful to spend time on?",
+   ],
+   sources: [],
+   tag: null,
+  },
+ ];
+
+ const [expandedItems, setExpandedItems] = useState<Record<number, boolean>>({});
+ const [copiedOpener, setCopiedOpener] = useState<string | null>(null);
+
+ const toggleItem = (i: number) => {
+  setExpandedItems(prev => ({ ...prev, [i]: !prev[i] }));
+ };
+
+ return (
+  <div>
+   <div>
+    <div className="max-w-[680px] mx-auto pb-32">
+     {/* Breadcrumb */}
+     <div className="flex items-center gap-2 mb-6 text-[13px]">
+      {onGoToProfile && (
+       <>
+        <button onClick={onGoToProfile} className="text-muted-foreground hover:text-foreground transition-colors">My 1:1s</button>
+        <span className="text-muted-foreground/50">›</span>
+       </>
+      )}
+      <span className="text-foreground font-medium">Agenda</span>
+      <div className="ml-auto">
+       <button
+        onClick={onClose}
+        className="p-2 rounded-xl border border-border hover:bg-secondary transition-colors"
+        aria-label="Back to dashboard"
+       >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+       </button>
+      </div>
+     </div>
+
+     {/* Header */}
+     <div className="mb-8">
+      <p className="text-[12px] font-medium tracking-[0.2em] uppercase text-muted-foreground/70 mb-2" style={monoFont}>
+       Workleap suggested agenda
+      </p>
+      <h1 className="text-[28px] font-semibold tracking-tight text-foreground" style={{ fontFamily: "var(--font-editorial-wide)" }}>
+       1:1 with Doug Lim
+      </h1>
+      <p className="text-[13px] text-muted-foreground mt-1">{scheduledSlot || "Tomorrow · 10:00 AM"} · 30 min</p>
+     </div>
+
+     {/* Sync indicator */}
+     <div className="flex items-center gap-2 mb-6 px-1">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground/65">
+       <path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
+      </svg>
+      <span className="text-[11px] text-muted-foreground/70">Synced from <span className="font-medium text-muted-foreground/70">Notion · 1:1 with Doug</span></span>
+      <span className="text-[9px] text-muted-foreground/60 ml-auto" style={monoFont}>Export to Notion / Google Docs</span>
+     </div>
+
+     {/* The Situation — combined context + timeline */}
+     <div className="mb-8 border border-border rounded-xl bg-card overflow-hidden">
+      <div className="p-5">
+       <span className="text-[9px] font-semibold tracking-[0.2em] uppercase text-muted-foreground/70" style={monoFont}>THE SITUATION</span>
+       <p className="text-[13px] leading-relaxed text-foreground/80 mt-2">
+        This looks more like a <em>will</em> issue than a <em>skill</em> issue. The signals suggest disengagement, not a performance gap. The agenda below is sequenced to reconnect first, then address open threads.
+       </p>
+      </div>
+      <div className="border-t border-border">
+       <button
+        onClick={() => setTimelineOpen(!timelineOpen)}
+        className="w-full text-left px-5 py-3.5 flex items-center gap-3 hover:bg-secondary/30 transition-colors"
+       >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#e67e22" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span className="text-[12px] font-medium text-muted-foreground/70 flex-1">How we got here</span>
+        <svg
+         width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+         className="shrink-0 text-muted-foreground/65 transition-transform duration-200"
+         style={{ transform: timelineOpen ? "rotate(180deg)" : "rotate(0deg)" }}
+        >
+         <polyline points="6 9 12 15 18 9" />
+        </svg>
+       </button>
+       {timelineOpen && (
+        <div className="px-5 pb-5 pl-12" style={{ animation: "fadeIn 0.2s ease-out" }}>
+         <div className="relative">
+          <div className="absolute left-[5px] top-2 bottom-2 w-px bg-border" />
+          <div className="space-y-4">
+           {timelineEvents.map((evt, i) => (
+            <div key={i} className="flex items-start gap-3 relative">
+             <div className={`w-[11px] h-[11px] rounded-full border-2 shrink-0 mt-0.5 relative z-10 ${
+              i === timelineEvents.length - 1 ? "bg-[#e67e22] border-[#e67e22]" : "bg-card border-border"
+             }`} />
+             <div className="flex-1 min-w-0">
+              <div className="flex items-baseline gap-2">
+               <span className="text-[10px] font-semibold text-muted-foreground/60 shrink-0" style={monoFont}>{evt.date}</span>
+               <span className="text-[12px] font-medium text-card-foreground">{evt.label}</span>
+              </div>
+              <p className="text-[11px] leading-relaxed text-muted-foreground/60 mt-0.5">{evt.detail}</p>
+             </div>
+            </div>
+           ))}
+          </div>
+         </div>
+        </div>
+       )}
+      </div>
+     </div>
+
+     {/* Private context disclosure */}
+     <div className="flex items-center gap-2 mb-3">
+      <svg width="12" height="12" viewBox="0 0 16 16" fill="none" className="shrink-0">
+       <path d="M8 1.5a3 3 0 0 0-3 3V6h6V4.5a3 3 0 0 0-3-3Z" stroke="#5b21b6" strokeWidth="1.2" fill="none"/>
+       <rect x="3" y="6" width="10" height="8" rx="1.5" fill="#5b21b6" opacity="0.15" stroke="#5b21b6" strokeWidth="1.2"/>
+      </svg>
+      <p className="text-[10px] text-[#5b21b6]" style={monoFont}>Workleap context - visible only to you</p>
+     </div>
+
+     {/* Agenda items - progressive disclosure */}
+     <div className="space-y-3">
+      {agendaItems.map((item, i) => {
+       const isOpen = !!expandedItems[i];
+       return (
+        <div key={i} className="border border-border rounded-xl bg-card overflow-hidden transition-all duration-200">
+         {/* Collapsed header - always visible, clickable */}
+         <button
+          onClick={() => toggleItem(i)}
+          className="w-full text-left p-5 flex items-start gap-4 hover:bg-secondary/30 transition-colors"
+         >
+          <div className="w-7 h-7 rounded-full bg-secondary flex items-center justify-center text-[12px] font-semibold text-muted-foreground shrink-0 mt-0.5">
+           {i + 1}
+          </div>
+          <div className="flex-1 min-w-0">
+           <div className="flex items-center gap-2">
+            <h3 className="text-[14px] font-medium text-card-foreground">{item.title}</h3>
+            {item.tag && (
+             <span className={`text-[9px] font-medium tracking-wider uppercase px-2 py-0.5 rounded-full shrink-0 ${
+              item.tag === "unresolved" ? "bg-[#e67e2215] text-[#e67e22]" : "bg-[#27ae6015] text-[#27ae60]"
+             }`}>{item.tag}</span>
+            )}
+           </div>
+           {/* Workleap context - only visible to this user */}
+           <div className="flex items-start gap-1.5 mt-2">
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" className="shrink-0 mt-px">
+             <path d="M8 1.5a3 3 0 0 0-3 3V6h6V4.5a3 3 0 0 0-3-3Z" stroke="#5b21b6" strokeWidth="1.2" fill="none"/>
+             <rect x="3" y="6" width="10" height="8" rx="1.5" fill="#5b21b6" opacity="0.15" stroke="#5b21b6" strokeWidth="1.2"/>
+            </svg>
+            <p className="text-[11px] leading-snug text-[#5b21b6] italic">{item.privateNote}</p>
+           </div>
+          </div>
+          <svg
+           width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+           className="shrink-0 text-muted-foreground/65 mt-1 transition-transform duration-200"
+           style={{ transform: isOpen ? "rotate(180deg)" : "rotate(0deg)" }}
+          >
+           <polyline points="6 9 12 15 18 9" />
+          </svg>
+         </button>
+
+         {/* Expanded content */}
+         {isOpen && (
+          <div className="px-5 pb-5 pl-16" style={{ animation: "fadeIn 0.2s ease-out" }}>
+           <p className="text-[12px] leading-relaxed text-muted-foreground mb-4">{item.rationale}</p>
+
+           {/* Openers - progressive disclosure */}
+           <div className="space-y-2">
+            <p className="text-[10px] font-medium tracking-[0.12em] uppercase text-muted-foreground/70" style={monoFont}>How might I open this?</p>
+            {item.openers.map((opener, idx) => (
+             <div key={idx} className="bg-secondary/40 border-l-2 border-foreground/15 px-3 py-2.5 rounded-r-lg flex items-start gap-2">
+              <p className="text-[12px] italic text-foreground/60 leading-relaxed flex-1">"{opener}"</p>
+              <button
+               onClick={(e) => { e.stopPropagation(); navigator.clipboard.writeText(opener); setCopiedOpener(`${i}-${idx}`); setTimeout(() => setCopiedOpener(null), 1500); }}
+               className="shrink-0 mt-0.5 transition-colors"
+               style={{ all: "unset", cursor: "pointer", ...monoFont, fontSize: 8, letterSpacing: "0.1em", color: copiedOpener === `${i}-${idx}` ? "#27ae60" : "var(--muted-foreground)", padding: "2px 4px" }}
+              >
+               {copiedOpener === `${i}-${idx}` ? "COPIED" : "COPY"}
+              </button>
+             </div>
+            ))}
+           </div>
+
+           {item.sources.length > 0 && (
+            <div className="flex items-center gap-2 mt-3">
+             {item.sources.map(s => (
+              <span key={s} className="text-[9px] text-muted-foreground/70 bg-secondary px-2 py-0.5 rounded-full">{s}</span>
+             ))}
+            </div>
+           )}
+          </div>
+         )}
+        </div>
+       );
+      })}
+     </div>
+
+     {/* Footer CTA */}
+     <div className="mt-8 flex items-center justify-between">
+      <button
+       onClick={onClose}
+       className="text-[12px] text-muted-foreground/60 hover:text-muted-foreground transition-colors"
+      >
+       Back to team
+      </button>
+      <button
+       onClick={onConfirm}
+       className="px-6 py-3 rounded-xl text-[13px] font-semibold text-center transition-opacity hover:opacity-90"
+       style={{ background: "#111827", color: "#fff" }}
+      >
+       I'm ready for this 1:1 →
+      </button>
+     </div>
+    </div>
+   </div>
+  </div>
+ );
+};
+
+const TeamHealthDashboard = ({ onMemberClick, drawerOpen = false, autoExpandDoug = false, postMeetingMode = false, feedbackPhase = "none" as "none" | "connie-feedback" | "both-feedback", onReady, onOpenAgenda }: { onMemberClick?: (name: string) => void; drawerOpen?: boolean; autoExpandDoug?: boolean; postMeetingMode?: boolean; feedbackPhase?: "none" | "connie-feedback" | "both-feedback"; onReady?: () => void; onOpenAgenda?: () => void }) => {
+ const monoFont: React.CSSProperties = { fontFamily: "'SF Mono', 'Fira Code', Menlo, Consolas, monospace" };
+ const [activeTeamKey, setActiveTeamKey] = useState(managerTeams[0].key);
+ const [expandedMember, setExpandedMember] = useState<string | null>(autoExpandDoug ? "Doug Lim" : null);
+ const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
+ const [scheduledSlot, setScheduledSlot] = useState<string | null>(null);
+
+ useEffect(() => {
+  if (autoExpandDoug) setExpandedMember("Doug Lim");
+ }, [autoExpandDoug]);
+
+ const activeTeam = managerTeams.find(t => t.key === activeTeamKey) || managerTeams[0];
+ const members = activeTeam.members;
+
+ // Separate Doug (hero) from other members, sort rest by severity (attention → watch → healthy)
+ const doug = members.find(m => m.name === "Doug Lim");
+ const severityOrder: Record<string, number> = { attention: 0, watch: 1, healthy: 2 };
+ const otherMembers = members
+  .filter(m => m.name !== "Doug Lim")
+  .sort((a, b) => severityOrder[getMemberSeverity(a)] - severityOrder[getMemberSeverity(b)]);
+
+ const handleToggleMember = (name: string) => {
+  if (expandedMember === name) { setExpandedMember(null); }
+  else { setExpandedMember(name); onMemberClick?.(name); }
+ };
+
+ const handleTeamSwitch = (key: string) => {
+  setActiveTeamKey(key);
+  setExpandedMember(null);
+ };
+
+ /* ── Recharts data for widgets ── */
+ // eNPS scale 1-10 (weekly team pulse average)
+ const engagementData = [
+  { week: "W1", score: 8.6 }, { week: "W2", score: 8.7 }, { week: "W3", score: 8.4 },
+  { week: "W4", score: 8.2 }, { week: "W5", score: 8.0 }, { week: "W6", score: 7.7 },
+  { week: "W7", score: 7.5 }, { week: "W8", score: 8.1 },
+ ];
+
+ // Emerging themes — words are the focus, each has a frequency label
+ const feedbackThemes = [
+  { theme: "Career growth", frequency: "Trending up", emoji: "📈", color: "#6366F1" },
+  { theme: "Workload balance", frequency: "Recurring", emoji: "⚖️", color: "#F59E0B" },
+  { theme: "Manager support", frequency: "New this month", emoji: "🆕", color: "#10B981" },
+  { theme: "Recognition gaps", frequency: "Recurring", emoji: "🔄", color: "#EC4899" },
+  { theme: "Team dynamics", frequency: "Fading", emoji: "📉", color: "#8B5CF6" },
+ ];
+
+ const recognitionData = [
+  { month: "Oct", sent: 14, received: 18 },
+  { month: "Nov", sent: 16, received: 15 },
+  { month: "Dec", sent: 12, received: 11 },
+  { month: "Jan", sent: 8, received: 7 },
+  { month: "Feb", sent: 6, received: 5 },
+  { month: "Mar", sent: 9, received: 8 },
+ ];
+
+ /* ── Render a single team member tile (Nadia's "things to keep in mind" style) ── */
+ const renderMemberTile = (m: TeamMember) => {
+  const severity = (postMeetingMode && m.name === "Doug Lim") ? "watch" as const : getMemberSeverity(m);
+  const isExpanded = expandedMember === m.name;
+  const dotColor = severityDotColor[severity];
+
+  return (
+   <div key={m.initials} className={`bg-card rounded-xl overflow-hidden transition-all duration-200 ${isExpanded ? "" : "hover:shadow-md"}`}>
+    {/* Collapsed row — always visible */}
+    <button
+     onClick={() => handleToggleMember(m.name)}
+     className="w-full text-left flex items-center gap-3 py-4 px-5 cursor-pointer group"
+    >
+     <PhotoAvatar initials={m.initials} name={m.name} size="w-9 h-9" />
+     <div className="min-w-0 flex-1">
+      <div className="flex items-center gap-2">
+       <span className="text-[14px] font-medium text-foreground leading-tight">{m.name}</span>
+       <span className="text-[12px] text-muted-foreground">{m.role}</span>
+      </div>
+      <div className="text-[13px] text-muted-foreground leading-relaxed mt-0.5 line-clamp-1">{m.insight}</div>
+     </div>
+     <div className="flex items-center gap-2 shrink-0 ml-2">
+      <div className="w-2 h-2 rounded-full" style={{ background: dotColor }} title={severity} />
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+       className="text-muted-foreground/65 transition-transform duration-300 shrink-0"
+       style={{ transform: isExpanded ? "rotate(90deg)" : "rotate(0deg)" }}
+      ><polyline points="9 18 15 12 9 6" /></svg>
+     </div>
+    </button>
+
+    {/* Expanded detail — pushes content down */}
+    {isExpanded && m.details && (
+     <div className="pb-5 px-5 pt-1" style={{ animation: "fadeIn 0.25s ease-out" }}>
+      <div className="space-y-3">
+       {/* Signal pills — theme-safe with AA+ contrast in both modes */}
+       <div className="flex items-center gap-2 flex-wrap">
+        {m.signals.map((s, i) => {
+         // Map signal colors to accessible Tailwind chip classes
+         const chipClass = s.color === "#e67e22"
+          ? "bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200"
+          : s.color === "#f1c40f"
+          ? "bg-yellow-100 text-yellow-800 dark:bg-yellow-500/20 dark:text-yellow-200"
+          : s.color === "#27ae60"
+          ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200"
+          : s.color === "#3498db"
+          ? "bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-200"
+          : s.color === "#6C5CE7" || s.color === "#8B5CF6"
+          ? "bg-violet-100 text-violet-800 dark:bg-violet-500/20 dark:text-violet-200"
+          : "bg-secondary text-foreground";
+         return (
+          <div key={i} className={`flex items-center gap-1.5 text-[12px] font-medium px-2.5 py-1 rounded-full ${chipClass}`}>
+           <span className="w-1 h-1 rounded-full" style={{ background: s.color }} />
+           {s.label}: {s.value}
+          </div>
+         );
+        })}
+       </div>
+
+       {/* Detail blocks */}
+       {m.details.map((d, i) => (
+        <div key={i} className="flex gap-3">
+         <div className="mt-0.5 text-muted-foreground/70 shrink-0">
+          {d.icon && detailIconMap[d.icon] ? detailIconMap[d.icon] : detailIconMap.note}
+         </div>
+         <div className="min-w-0">
+          <div className="text-[12px] font-medium text-muted-foreground mb-0.5">{d.label}</div>
+          <div className="text-[13px] text-foreground/90 leading-relaxed">{d.content}</div>
+         </div>
+        </div>
+       ))}
+
+       {/* Upcoming 1:1 */}
+       {m.upcoming1on1 && (
+        <div className="flex items-center gap-1.5 text-[12px] text-muted-foreground pt-1">
+         <span className="inline-block w-1.5 h-1.5 rounded-full bg-primary/40" />
+         Next 1:1: {m.upcoming1on1}
+        </div>
+       )}
+      </div>
+     </div>
+    )}
+   </div>
+  );
+ };
+
+ return (
+  <div
+   style={{ maxWidth: drawerOpen ? "100%" : undefined, transition: "max-width 0.35s cubic-bezier(0.4, 0, 0.2, 1)" }}
+   className={drawerOpen ? "mx-auto" : "max-w-full lg:max-w-[85%] xl:max-w-[70%] mx-auto"}
+  >
+
+   {/* ── Header — shared OrgHealthHeader ── */}
+   <OrgHealthHeader title="Team Health" subtitle="Hi Connie, here's what needs attention:" onToggleLog={() => drawerBus.toggle()} />
+
+   {/* ── Team segmented control ── */}
+   <div className="mb-6">
+    <div className="flex items-center rounded-lg border border-border overflow-hidden w-fit" role="tablist">
+     {managerTeams.map((team) => (
+      <button key={team.key} role="tab" aria-selected={activeTeamKey === team.key}
+       onClick={() => handleTeamSwitch(team.key)}
+       className={`px-4 py-2 text-[13px] font-medium transition-all duration-150 ${
+        activeTeamKey === team.key ? "bg-primary/10 text-primary" : "bg-transparent text-muted-foreground hover:text-foreground hover:bg-muted/30"
+       }`}
+      >
+       {team.label}
+       <span className={`ml-2 text-[12px] ${activeTeamKey === team.key ? "text-primary/60" : "text-muted-foreground/70"}`}>{team.headcount}</span>
+      </button>
+     ))}
+    </div>
+   </div>
+
+   {/* ── Hero tile: Doug (attention signal) ── */}
+   {doug && (
+    <div
+     className="w-full bg-ai-tile rounded-2xl mb-6 overflow-hidden cursor-pointer group"
+     onClick={() => handleToggleMember("Doug Lim")}
+    >
+     <div className="p-8">
+      <div className="flex items-start gap-3 mb-5">
+       <p className="text-[26px] font-semibold leading-snug text-ai-tile-foreground flex-1" style={{ fontFamily: "var(--font-editorial-wide)" }}>
+        Quieter over the last 3 weeks. Career conversation from December still open.
+       </p>
+       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+        className="text-ai-tile-muted group-hover:text-ai-tile-foreground shrink-0 mt-2 transition-transform duration-300"
+        style={{ transform: expandedMember === "Doug Lim" ? "rotate(90deg)" : "rotate(0deg)" }}
+       ><polyline points="9 18 15 12 9 6" /></svg>
+      </div>
+
+      {/* Expanded detail inside hero */}
+      {expandedMember === "Doug Lim" && (
+       <div className="mb-5" style={{ animation: "fadeIn 0.25s ease-out" }}>
+        <div className="text-[14px] leading-relaxed text-ai-tile-muted mb-4">
+         Slack messages dropped ~40% starting Jan 14. Two 1:1s missed without rebooking. A career conversation from December has no documented follow-up. These signals converge — but the pattern suggests disengagement, not a performance gap.
+        </div>
+        <div className="p-4 rounded-xl border-l-[3px]" style={{ background: "rgba(230,126,34,0.08)", borderColor: "#e67e22" }}>
+         <p className="text-[12px] font-medium tracking-[0.15em] uppercase text-ai-tile-muted mb-1" style={monoFont}>Recommended next step</p>
+         <p className="text-[14px] leading-relaxed text-ai-tile-foreground/90 mb-3">Reconnect before it becomes a performance conversation. Lead with curiosity, not concern.</p>
+         <button
+          onClick={(e) => { e.stopPropagation(); setScheduleModalOpen(true); }}
+          className="inline-flex items-center gap-2 text-[13px] font-medium px-4 py-2 rounded-lg transition-all duration-200"
+          style={{ background: "rgba(255,255,255,0.1)", color: "hsl(var(--ai-tile-foreground))" }}
+         >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          Schedule 1:1 with Doug
+         </button>
+        </div>
+       </div>
+      )}
+
+      {/* Bottom row: avatar + info */}
+      <div className="flex items-center gap-3">
+       <PhotoAvatar initials="DL" name="Doug Lim" size="w-9 h-9" />
+       <div>
+        <div className="text-[15px] font-medium text-ai-tile-foreground">Doug Lim</div>
+        <div className="text-[13px] text-ai-tile-muted">Software Engineer · 1:1 tomorrow at 10:00 AM</div>
+       </div>
+       <div className="ml-auto flex items-center gap-1.5">
+        <div className="w-2 h-2 rounded-full" style={{ background: "#e67e22" }} />
+        <span className="text-[12px] font-medium text-ai-tile-muted">Needs attention</span>
+       </div>
+      </div>
+     </div>
+    </div>
+   )}
+
+   {/* ── Team members: white card style like Nadia's "things to keep in mind" ── */}
+   <div className="mb-3">
+    <span className="text-[12px] font-medium uppercase tracking-wider text-muted-foreground block mb-2" style={monoFont}>YOUR TEAM</span>
+   </div>
+   <div className="space-y-3">
+    {otherMembers.map(m => renderMemberTile(m))}
+   </div>
+
+   {/* ══════════════════════════════════════════════════════════
+       WIDGETS — Apple-style data viz cards
+       ══════════════════════════════════════════════════════════ */}
+   <div className="mt-24">
+    <span className="text-[12px] font-medium uppercase tracking-wider text-muted-foreground block mb-6" style={monoFont}>TEAM SIGNALS</span>
+
+    <div className="grid grid-cols-2 gap-4 mb-4">
+     {/* ── Engagement eNPS widget ── */}
+     <div className="bg-card rounded-2xl p-6">
+      <span className="text-[48px] font-bold text-foreground leading-none tracking-tight" style={{ fontFamily: "var(--font-editorial-wide)" }}>8.1</span>
+      <div className="flex items-center gap-2 mt-2 mb-4">
+       <span className="text-[14px] text-muted-foreground">Team eNPS</span>
+       <span className="text-[12px] font-medium text-amber-500 dark:text-amber-400">↓ 0.5 over 8 wks</span>
+      </div>
+      <div className="h-[90px]">
+       <ResponsiveContainer width="100%" height="100%">
+        <AreaChart data={engagementData} margin={{ top: 4, right: 4, bottom: 0, left: 4 }}>
+         <defs>
+          <linearGradient id="engGrad" x1="0" y1="0" x2="0" y2="1">
+           <stop offset="5%" stopColor="#6366F1" stopOpacity={0.3} />
+           <stop offset="95%" stopColor="#6366F1" stopOpacity={0} />
+          </linearGradient>
+         </defs>
+         <Area type="monotone" dataKey="score" stroke="#6366F1" strokeWidth={2} fill="url(#engGrad)" dot={false} />
+        </AreaChart>
+       </ResponsiveContainer>
+      </div>
+     </div>
+
+     {/* ── Recognition trends widget ── */}
+     <div className="bg-card rounded-2xl p-6">
+      <span className="text-[48px] font-bold text-foreground leading-none tracking-tight" style={{ fontFamily: "var(--font-editorial-wide)" }}>9</span>
+      <div className="flex items-center gap-2 mt-2 mb-4">
+       <span className="text-[14px] text-muted-foreground">Good Vibes this month</span>
+       <span className="text-[12px] font-medium text-amber-500 dark:text-amber-400">↓ from 16</span>
+      </div>
+      <div className="h-[90px]">
+       <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={recognitionData} margin={{ top: 4, right: 4, bottom: 0, left: 4 }}>
+         <Bar dataKey="sent" radius={[4, 4, 0, 0]} fill="#8B5CF6" opacity={0.85} />
+         <Bar dataKey="received" radius={[4, 4, 0, 0]} fill="#8B5CF620" stroke="#8B5CF6" strokeWidth={1} />
+        </BarChart>
+       </ResponsiveContainer>
+      </div>
+      <div className="flex items-center gap-4 mt-3">
+       <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full" style={{ background: "#8B5CF6" }} /><span className="text-[12px] text-muted-foreground">Sent</span></div>
+       <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full border border-[#8B5CF6]" style={{ background: "#8B5CF620" }} /><span className="text-[12px] text-muted-foreground">Received</span></div>
+      </div>
+     </div>
     </div>
 
-    {/* Page content */}
-    <div style={{ padding: "32px 40px 48px", background: token.bg, minHeight: 540 }}>
-      {children}
+    {/* ── Emerging Themes widget (full width, word-focused) ── */}
+    <div className="bg-card rounded-2xl p-6">
+     <span className="text-[48px] font-bold text-foreground leading-none tracking-tight" style={{ fontFamily: "var(--font-editorial-wide)" }}>5</span>
+     <div className="flex items-center gap-2 mt-2 mb-1">
+      <span className="text-[14px] text-muted-foreground">Emerging themes this quarter</span>
+     </div>
+     <p className="text-[13px] text-muted-foreground mb-6">From pulse surveys, 1:1 notes, and Good Vibes</p>
+     <div className="flex flex-wrap gap-3">
+      {feedbackThemes.map((t, i) => (
+       <div key={i} className="flex items-center gap-2.5 px-4 py-3 rounded-xl border border-border/60 bg-secondary/30 hover:bg-secondary/50 transition-colors">
+        <span className="text-[18px]">{t.emoji}</span>
+        <div>
+         <span className="text-[14px] font-semibold text-foreground block leading-tight">{t.theme}</span>
+         <span className="text-[12px] text-muted-foreground">{t.frequency}</span>
+        </div>
+       </div>
+      ))}
+     </div>
     </div>
+   </div>
+
+   {/* ─── Schedule time modal ─── */}
+   {scheduleModalOpen && (
+    <div
+     className="fixed inset-0 z-50 flex items-center justify-center"
+     style={{ background: "rgba(0,0,0,0.4)", backdropFilter: "blur(4px)", animation: "fadeIn 0.2s ease-out" }}
+     onClick={() => setScheduleModalOpen(false)}
+    >
+     <div
+      className="bg-card rounded-2xl shadow-2xl border border-border w-[420px] overflow-hidden"
+      style={{ animation: "modalUp 0.25s ease-out" }}
+      onClick={e => e.stopPropagation()}
+     >
+      <div className="px-6 pt-6 pb-4 border-b border-border">
+       <div className="flex items-center justify-between mb-1">
+        <h3 className="text-[15px] font-semibold text-card-foreground">Schedule 1:1 with Doug Lim</h3>
+        <button onClick={() => setScheduleModalOpen(false)} className="p-2.5 rounded-lg hover:bg-secondary transition-colors">
+         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground/70"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+       </div>
+       <p className="text-[12px] text-muted-foreground">Based on both your calendars, these times work.</p>
+      </div>
+      <div className="px-6 py-4 space-y-2">
+       <p className="text-[12px] font-medium tracking-[0.2em] uppercase text-muted-foreground mb-3" style={monoFont}>Suggested times</p>
+       {[
+        { day: "Tomorrow", time: "10:00 - 10:30 AM", note: "Both calendars open" },
+        { day: "Thursday", time: "2:00 - 2:30 PM", note: "After standup" },
+        { day: "Friday", time: "11:00 - 11:30 AM", note: "Quiet morning slot" },
+       ].map((slot, i) => (
+        <button key={i}
+         onClick={() => {
+          setScheduledSlot(`${slot.day} · ${slot.time}`);
+          setScheduleModalOpen(false);
+          if (onOpenAgenda) onOpenAgenda();
+         }}
+         className="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-border hover:border-foreground/12 hover:bg-foreground/[0.02] transition-all text-left group"
+        >
+         <div>
+          <span className="text-[13px] font-medium text-card-foreground">{slot.day}</span>
+          <span className="text-[13px] text-muted-foreground ml-2">{slot.time}</span>
+         </div>
+         <span className="text-[12px] text-muted-foreground group-hover:text-muted-foreground transition-colors">{slot.note}</span>
+        </button>
+       ))}
+      </div>
+      <div className="px-6 pb-5 pt-2 flex justify-end">
+       <button onClick={() => setScheduleModalOpen(false)} className="text-[12px] text-muted-foreground hover:text-foreground transition-colors px-3 py-1.5">Cancel</button>
+      </div>
+     </div>
+    </div>
+   )}
+
   </div>
+ );
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Prep Brief Drawer- slides in from the right showing the 1:1 prep brief
+// Restyled to use Tailwind/design system tokens
+// ─────────────────────────────────────────────────────────────────────────────
+
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Slack Toast- notification overlay that appears over the My Teams dashboard
+// Mimics a macOS Slack notification toast
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * SlackToast — realistic macOS Slack notification
+ * Real Slack desktop notifications show: app icon, workspace/channel name,
+ * sender name, message text, and an optional unfurled link preview (title + description).
+ * No interactive elements — just a clickable surface that opens Slack.
+ */
+const SlackToast = ({ onOpen, onDismiss, variant = "connie" }: { onOpen: () => void; onDismiss: () => void; variant?: "connie" | "doug" }) => {
+ const isDougVariant = variant === "doug";
+ return (
+ <div
+  onClick={onOpen}
+  role="button"
+  style={{
+   position: "fixed",
+   top: 24,
+   right: 24,
+   zIndex: 500,
+   width: 365,
+   borderRadius: 14,
+   overflow: "hidden",
+   fontFamily: sans,
+   cursor: "pointer",
+   animation: "slideIn 0.35s ease-out",
+   /* macOS notification style — frosted glass with subtle shadow */
+   background: "rgba(255,255,255,0.92)",
+   backdropFilter: "blur(20px)",
+   WebkitBackdropFilter: "blur(20px)",
+   boxShadow: "0 4px 24px rgba(0,0,0,0.12), 0 1px 4px rgba(0,0,0,0.06)",
+  }}
+ >
+  <div style={{ padding: "12px 14px" }}>
+   {/* Header row: Slack icon, app name, timestamp, close */}
+   <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+    <div style={{
+     width: 20, height: 20, borderRadius: 5,
+     background: "#4a154b",
+     display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
+    }}>
+     <span style={{ color: "#fff", fontSize: 12, fontWeight: 700 }}>S</span>
+    </div>
+    <span style={{ fontSize: 13, fontWeight: 600, color: "#1d1c1d", flex: 1 }}>Slack</span>
+    <span style={{ fontSize: 12, color: "#999" }}>now</span>
+    <button
+     onClick={(e) => { e.stopPropagation(); onDismiss(); }}
+     style={{
+      all: "unset", cursor: "pointer",
+      fontSize: 14, color: "#bbb", lineHeight: 1,
+      width: 18, height: 18,
+      display: "flex", alignItems: "center", justifyContent: "center",
+      borderRadius: 4,
+     }}
+    >✕</button>
+   </div>
+
+   {/* Sender + channel */}
+   <div style={{ fontSize: 13, fontWeight: 600, color: "#1d1c1d", marginBottom: 2 }}>
+    {isDougVariant ? "#workleap-nudges" : "Workleap"}
+   </div>
+
+   {/* Message body — plain text only, no unfurl card */}
+   <div style={{ fontSize: 13, color: "#444", lineHeight: 1.5 }}>
+    {isDougVariant
+     ? "You have a 1:1 with Connie tomorrow at 10 AM. Want to prep your talking points?"
+     : "Doug may be disengaging. Review 3 converging signals and schedule your 1:1."
+    }
+   </div>
+  </div>
+ </div>
+ );
+};
+
+/**
+ * SlackFeedbackToast — realistic macOS Slack notification sequence
+ * Phase 1: Post-meeting nudge from Workleap bot ("Your 1:1 just wrapped up")
+ * Phase 2: Confirmation that notes were saved (simulates Slack bot reply)
+ * Phase 3: Doug's reflection arrives as a new notification
+ *
+ * Real Slack notifications are read-only. Interactive elements (checkboxes,
+ * textareas, buttons) only exist inside the Slack app itself, not in macOS toasts.
+ */
+const SlackFeedbackToast = ({ onComplete }: { onComplete: () => void }) => {
+ const [phase, setPhase] = useState<"connie" | "submitted" | "doug-arrives">("connie");
+
+ const handleClick = () => {
+  if (phase === "connie") {
+   setPhase("submitted");
+   // Simulate Doug's reflection arriving after a short delay
+   setTimeout(() => setPhase("doug-arrives"), 2500);
+  } else if (phase === "doug-arrives") {
+   onComplete();
+  }
+ };
+
+ return (
+  <div
+   onClick={handleClick}
+   role="button"
+   style={{
+    position: "fixed", top: 24, right: 24, zIndex: 500, width: 365,
+    borderRadius: 14, overflow: "hidden", fontFamily: sans, cursor: "pointer",
+    animation: "slideIn 0.35s ease-out",
+    background: "rgba(255,255,255,0.92)",
+    backdropFilter: "blur(20px)",
+    WebkitBackdropFilter: "blur(20px)",
+    boxShadow: "0 4px 24px rgba(0,0,0,0.12), 0 1px 4px rgba(0,0,0,0.06)",
+   }}
+  >
+   <div style={{ padding: "12px 14px" }}>
+    {/* Header row */}
+    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+     <div style={{ width: 20, height: 20, borderRadius: 5, background: "#4a154b", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+      <span style={{ color: "#fff", fontSize: 12, fontWeight: 700 }}>S</span>
+     </div>
+     <span style={{ fontSize: 13, fontWeight: 600, color: "#1d1c1d", flex: 1 }}>Slack</span>
+     <span style={{ fontSize: 12, color: "#999" }}>now</span>
+    </div>
+
+    {/* Sender */}
+    <div style={{ fontSize: 13, fontWeight: 600, color: "#1d1c1d", marginBottom: 2 }}>Workleap</div>
+
+    {phase === "connie" && (
+     <>
+      <div style={{ fontSize: 13, color: "#444", lineHeight: 1.5, marginBottom: 8 }}>
+       Your 1:1 with Doug just wrapped up. I've saved "Follow up on career path next steps" to your next agenda.
+      </div>
+      <div style={{ borderLeft: "3px solid #4a154b", paddingLeft: 10, marginLeft: 2 }}>
+       <div style={{ fontSize: 13, fontWeight: 600, color: "#4a154b" }}>Post-meeting summary ready</div>
+       <div style={{ fontSize: 12, color: "#888", lineHeight: 1.45, marginTop: 2 }}>
+        Tap to add notes in Slack →
+       </div>
+      </div>
+     </>
+    )}
+
+    {phase === "submitted" && (
+     <div style={{ animation: "fadeIn 0.3s ease-out" }}>
+      <div style={{ fontSize: 13, color: "#444", lineHeight: 1.5 }}>
+       ✓ Notes saved. Career path follow-up is at the top of your next 1:1 prep with Doug.
+      </div>
+      <div style={{ fontSize: 12, color: "#999", marginTop: 6, lineHeight: 1.5 }}>
+       Waiting for Doug's reflection…
+      </div>
+     </div>
+    )}
+
+    {phase === "doug-arrives" && (
+     <div style={{ animation: "fadeIn 0.3s ease-out" }}>
+      <div style={{ fontSize: 13, color: "#444", lineHeight: 1.5, marginBottom: 8 }}>
+       Doug shared his meeting reflection.
+      </div>
+      <div style={{ borderLeft: "3px solid #f1c40f", paddingLeft: 10, marginLeft: 2 }}>
+       <div style={{ fontSize: 13, fontWeight: 600, color: "#b8960c" }}>Doug's take</div>
+       <div style={{ fontSize: 12, color: "#888", lineHeight: 1.45, marginTop: 2 }}>
+        "There's more I want to come back to" — career path raised but not resolved.
+       </div>
+      </div>
+     </div>
+    )}
+   </div>
+  </div>
+ );
+};
+
+const FloatingCommandBar = () => {
+ const [isOpen, setIsOpen] = useState(false);
+ const [input, setInput] = useState("");
+ const [messages, setMessages] = useState<{ id: string; role: "user" | "assistant"; content: string }[]>([]);
+ const [isTyping, setIsTyping] = useState(false);
+ const inputRef = useRef<HTMLInputElement>(null);
+ const barRef = useRef<HTMLDivElement>(null);
+ const messagesEndRef = useRef<HTMLDivElement>(null);
+ const ease = "cubic-bezier(0.16, 1, 0.3, 1)";
+
+ useEffect(() => {
+  if (isOpen) {
+   const timer = setTimeout(() => inputRef.current?.focus(), 350);
+   return () => clearTimeout(timer);
+  }
+ }, [isOpen]);
+
+ useEffect(() => {
+  messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+ }, [messages, isTyping]);
+
+ useEffect(() => {
+  const handler = (e: KeyboardEvent) => {
+   if ((e.metaKey || e.ctrlKey) && e.key === "k") { e.preventDefault(); setIsOpen(prev => !prev); }
+   if (e.key === "Escape" && isOpen) { e.preventDefault(); setIsOpen(false); }
+  };
+  window.addEventListener("keydown", handler);
+  return () => window.removeEventListener("keydown", handler);
+ }, [isOpen]);
+
+ useEffect(() => {
+  if (!isOpen) return;
+  const handler = (e: MouseEvent) => {
+   if (barRef.current && !barRef.current.contains(e.target as Node)) setIsOpen(false);
+  };
+  document.addEventListener("mousedown", handler);
+  return () => document.removeEventListener("mousedown", handler);
+ }, [isOpen]);
+
+ const handleSubmit = (text: string) => {
+  if (!text.trim() || isTyping) return;
+  setMessages(prev => [...prev, { id: `user-${Date.now()}`, role: "user", content: text.trim() }]);
+  setInput("");
+  setIsTyping(true);
+  setTimeout(() => {
+   setMessages(prev => [...prev, { id: `ai-${Date.now()}`, role: "assistant", content: `I found some insights about "${text.trim()}". This is a prototype response.` }]);
+   setIsTyping(false);
+  }, 800 + Math.random() * 400);
+ };
+
+ return (
+  <div className="pointer-events-none fixed inset-x-0 bottom-6 z-[60] flex justify-center px-8">
+   <div ref={barRef} className={`pointer-events-auto flex flex-col items-stretch w-full max-w-3xl ${isOpen ? "gap-2" : ""}`}>
+    {isOpen && messages.length > 0 && (
+     <div className="overflow-hidden rounded-2xl border border-foreground/[0.06] bg-card/80 dark:bg-card/60 backdrop-blur-2xl shadow-2xl">
+      <div className="max-h-[420px] overflow-y-auto px-5 py-5">
+       <div className="space-y-5">
+        {messages.map(msg => (
+         <div key={msg.id} className={`flex gap-3 ${msg.role === "user" ? "justify-end" : ""}`}>
+          {msg.role === "assistant" && (
+           <div className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#4D6BFF]/10">
+            <Sparkles className="h-4 w-4 text-[#4D6BFF]" />
+           </div>
+          )}
+          <div className={`max-w-[80%] text-[15px] leading-[1.65] rounded-2xl px-4 py-3 ${
+           msg.role === "assistant" ? "rounded-tl-md bg-secondary/70 dark:bg-white/[0.06] text-foreground/85" : "rounded-tr-md bg-[#4D6BFF] text-white"
+          }`}>{msg.content}</div>
+         </div>
+        ))}
+        {isTyping && (
+         <div className="flex items-start gap-3">
+          <div className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#4D6BFF]/10">
+           <Sparkles className="h-4 w-4 animate-pulse text-[#4D6BFF]" />
+          </div>
+          <div className="flex items-center gap-1.5 rounded-2xl rounded-tl-md bg-secondary/70 dark:bg-white/[0.06] px-4 py-4">
+           <span className="h-2 w-2 animate-bounce rounded-full bg-foreground/25" style={{ animationDelay: "0ms" }} />
+           <span className="h-2 w-2 animate-bounce rounded-full bg-foreground/25" style={{ animationDelay: "150ms" }} />
+           <span className="h-2 w-2 animate-bounce rounded-full bg-foreground/25" style={{ animationDelay: "300ms" }} />
+          </div>
+         </div>
+        )}
+        <div ref={messagesEndRef} />
+       </div>
+      </div>
+     </div>
+    )}
+    <div style={{ transition: `max-width 300ms ${ease}` }} className={`mx-auto w-full ${isOpen ? "max-w-full" : "max-w-[340px]"}`}>
+     <form
+      onSubmit={e => { e.preventDefault(); handleSubmit(input); }}
+      onClick={() => { if (!isOpen) setIsOpen(true); }}
+      style={{ borderRadius: isOpen ? "1rem" : "9999px", transition: `border-radius 300ms ${ease}, padding 300ms ${ease}, background-color 150ms ${ease}, border-color 150ms ${ease}, box-shadow 150ms ${ease}, transform 75ms ${ease}` }}
+      className={`relative flex items-center w-full h-14 border border-foreground/[0.15] bg-foreground/[0.06] dark:bg-black/[0.4] backdrop-blur-md shadow-xl shadow-black/[0.08] dark:shadow-black/30 gap-3 ${
+       isOpen ? "px-3" : "px-5 cursor-pointer hover:shadow-2xl hover:bg-foreground/[0.10] dark:hover:bg-black/[0.5] hover:border-[#4D6BFF]/30 hover:scale-[1.02]"
+      }`}
+     >
+      <div className="flex flex-1 items-center gap-3 min-w-0 px-1">
+       <Sparkles style={{ transition: `color 300ms ${ease}` }} className={`h-5 w-5 shrink-0 ${isOpen ? "text-[#4D6BFF]/50" : "text-[#4D6BFF]"}`} />
+       <input ref={inputRef} type="text" value={input} onChange={e => setInput(e.target.value)} placeholder="Ask Workleap anything..." disabled={isTyping || !isOpen}
+        style={{ transition: `color 300ms ${ease}` }}
+        className={`flex-1 min-w-0 bg-transparent text-base focus:outline-none disabled:opacity-100 ${
+         isOpen ? "text-foreground placeholder:text-foreground/30 cursor-text" : "text-foreground/70 placeholder:text-foreground/70 cursor-pointer pointer-events-none"
+        }`}
+       />
+      </div>
+      <div style={{ transition: `max-width 250ms ${ease}, opacity 200ms ${ease}` }} className={`flex items-center overflow-clip shrink-0 ${isOpen ? "max-w-0 opacity-0" : "max-w-[60px] opacity-100"}`}>
+       <kbd className="whitespace-nowrap rounded-md border border-foreground/[0.1] bg-foreground/[0.04] dark:bg-black/[0.2] px-2 py-1 text-[11px] font-medium text-muted-foreground">⌘K</kbd>
+      </div>
+      <div style={{ transition: `max-width 250ms ${ease}, opacity 200ms ${ease}` }} className={`overflow-hidden shrink-0 ${isOpen ? "max-w-[40px] opacity-100" : "max-w-0 opacity-0"}`}>
+       <button type="submit" disabled={!input.trim() || isTyping} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#4D6BFF] text-white transition-colors hover:bg-[#4D6BFF]/90 disabled:opacity-30 disabled:hover:bg-[#4D6BFF]">
+        <ArrowUp className="h-4 w-4" strokeWidth={2.5} />
+       </button>
+      </div>
+     </form>
+    </div>
+   </div>
+  </div>
+ );
+};
+
+const WLNextLayout = ({ persona, activeNav = "home", children, onNavigate, onPersonaChange, expandedSections, setExpandedSections }: { persona: Persona; activeNav?: string; children: React.ReactNode; onNavigate?: (target: string) => void; onPersonaChange?: (p: Persona) => void; expandedSections: Record<string, boolean>; setExpandedSections: React.Dispatch<React.SetStateAction<Record<string, boolean>>> }) => (
+ <div className="flex h-screen bg-background theme-transition">
+  <MeetingSidebar persona={persona} activeNav={activeNav} onNavigate={onNavigate} onPersonaChange={onPersonaChange} expandedSections={expandedSections} setExpandedSections={setExpandedSections} />
+  <div className="relative flex-1 overflow-auto pt-16 md:pt-8 pb-28 pl-4 md:pl-8 pr-4 md:pr-8 bg-atmosphere">
+   {children}
+  </div>
+ </div>
 );
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Shared components
 // ─────────────────────────────────────────────────────────────────────────────
-
-const Divider = () => (
-  <div style={{ borderTop: `1px solid ${token.rule}`, margin: "16px 0" }} />
-);
-
-const ExpandSection = ({ label, children }: { label: string; children: React.ReactNode }) => {
-  const [open, setOpen] = useState(false);
-  return (
-    <div style={{ marginTop: 10 }}>
-      <button
-        onClick={() => setOpen(o => !o)}
-        style={{ all: "unset", cursor: "pointer", display: "flex", alignItems: "center", gap: 6, fontFamily: mono, fontSize: 10, color: token.muted, letterSpacing: "0.1em" }}
-      >
-        <span style={{ fontSize: 8 }}>{open ? "▼" : "▶"}</span> {label}
-      </button>
-      {open && (
-        <div style={{ marginTop: 8, paddingLeft: 14, borderLeft: `2px solid ${token.rule}` }}>
-          {children}
-        </div>
-      )}
-    </div>
-  );
-};
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Signal Card types — 3-layer progressive disclosure
-// ─────────────────────────────────────────────────────────────────────────────
-
-type HistoryItem = {
-  date: string;
-  text: string;
-  sourceIcon: React.ReactNode;
-  status?: "active" | "resolved" | "open";
-};
-
-type ApproachOption = {
-  label: string;
-  text: string;
-};
-
-type SignalCardProps = {
-  headline: string;
-  tag: string;
-  tagColor: string;
-  sources: { icon: React.ReactNode; label: string }[];
-  rationale: string;
-  approaches: ApproachOption[];
-  history: HistoryItem[];
-  last?: boolean;
-};
-
-// ─────────────────────────────────────────────────────────────────────────────
-// SignalCard — 3-layer progressive disclosure card
-// Layer 1: headline, animated source icons, hover-only calibration sparkle
-// Layer 2: rationale, unfoldable coaching with 2 approaches, add to agenda
-// Layer 3: full history with status tags
-// ─────────────────────────────────────────────────────────────────────────────
-
-const SignalCard = ({ headline, tag: _tag, tagColor: _tagColor, sources, rationale, approaches, history, last = false }: SignalCardProps) => {
-  const [layer2Open, setLayer2Open] = useState(false);
-  const [layer3Open, setLayer3Open] = useState(false);
-  const [coachingOpen, setCoachingOpen] = useState(false);
-  const [selectedApproach, setSelectedApproach] = useState<number | null>(null);
-  const [toneAdjusted, setToneAdjusted] = useState<string | null>(null);
-  const [copiedApproach, setCopiedApproach] = useState(false);
-  const [addedToAgenda, setAddedToAgenda] = useState(false);
-  const [dismissed, setDismissed] = useState(false);
-  const [calibrationOpen, setCalibrationOpen] = useState(false);
-  const [calibrationChoice, setCalibrationChoice] = useState<string | null>(null);
-  const [calibrationText, setCalibrationText] = useState("");
-  const [calibrationSubmitted, setCalibrationSubmitted] = useState(false);
-  const [hovered, setHovered] = useState(false);
-
-  const statusColor = (s: string) =>
-    s === "active" ? token.amber : s === "resolved" ? token.green : token.muted;
-  const statusBg = (s: string) =>
-    s === "active" ? token.amberBg : s === "resolved" ? token.greenBg : token.faint;
-
-  const handleCopy = (text: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedApproach(true);
-    setTimeout(() => setCopiedApproach(false), 1500);
-  };
-
-  const displayText = toneAdjusted ?? (selectedApproach !== null ? approaches[selectedApproach].text : null);
-
-  return (
-    <div
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      style={{
-        border: `1px solid ${token.rule}`,
-        background: token.white,
-        borderRadius: 4,
-        padding: "16px 20px",
-        marginBottom: last ? 0 : 12,
-        opacity: dismissed ? 0.4 : 1,
-        transition: "opacity 0.2s ease",
-        position: "relative",
-      }}
-    >
-      {/* ── Calibration sparkle — top-right, hover-only, clear of chevron ── */}
-      {!dismissed && !calibrationOpen && !calibrationSubmitted && (
-        <button
-          onClick={(e) => { e.stopPropagation(); setCalibrationOpen(true); }}
-          style={{
-            all: "unset", cursor: "pointer",
-            position: "absolute", top: 10, right: 12,
-            opacity: hovered ? 0.6 : 0,
-            transition: "opacity 0.15s ease",
-            fontSize: 13, lineHeight: 1,
-            color: token.muted,
-          }}
-          title="Calibrate this signal"
-        >
-          ✨
-        </button>
-      )}
-
-      {/* ── Layer 1: Always visible ── */}
-      <button
-        onClick={() => !dismissed && setLayer2Open(o => !o)}
-        style={{ all: "unset", cursor: dismissed ? "default" : "pointer", width: "100%", display: "block" }}
-      >
-        <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
-          {/* Chevron — left side, inline with headline */}
-          <span style={{ fontFamily: mono, fontSize: 8, color: token.muted, flexShrink: 0, letterSpacing: "0.05em", marginTop: 4 }}>
-            {layer2Open ? "▼" : "▶"}
-          </span>
-          <div style={{ flex: 1 }}>
-            <div style={{ fontFamily: serif, fontSize: 15, fontWeight: 600, color: token.ink, lineHeight: 1.4, marginBottom: 6 }}>
-              {headline}
-            </div>
-            {/* Sources — icons animate to reveal labels when layer2 opens */}
-            <div style={{ display: "flex", alignItems: "center", gap: layer2Open ? 10 : 6, transition: "gap 0.2s ease" }}>
-              {sources.map((s, i) => (
-                <span key={i} style={{
-                  display: "inline-flex", alignItems: "center", gap: 3,
-                  opacity: layer2Open ? 0.8 : 0.55,
-                  transition: "opacity 0.2s ease",
-                }}>
-                  {s.icon}
-                  <span style={{
-                    fontFamily: mono, fontSize: 9, color: token.muted, letterSpacing: "0.02em",
-                    display: "inline-block",
-                    maxWidth: layer2Open ? 200 : 0,
-                    opacity: layer2Open ? 1 : 0,
-                    overflow: "hidden",
-                    whiteSpace: "nowrap",
-                    transition: "max-width 0.25s ease, opacity 0.2s ease",
-                  }}>
-                    {s.label}
-                  </span>
-                </span>
-              ))}
-            </div>
-          </div>
-        </div>
-      </button>
-
-      {/* ── Calibration inline thread (Workleap AI) ── */}
-      {calibrationOpen && !calibrationSubmitted && (
-        <div style={{
-          marginTop: 10, padding: "12px 14px",
-          background: token.faint, borderRadius: 4,
-          borderLeft: `2px solid ${token.slackPurple}`,
-        }}>
-          <div style={{ fontFamily: sans, fontSize: 12, color: "#555", lineHeight: 1.55, marginBottom: 10 }}>
-            Does this signal feel accurate to you?
-          </div>
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-            {[
-              { key: "keep", label: "Yes, keep tracking" },
-              { key: "dismiss", label: "Not relevant here" },
-              { key: "context", label: "Context is different" },
-            ].map(opt => (
-              <button
-                key={opt.key}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (opt.key === "keep") {
-                    setCalibrationSubmitted(true);
-                    setCalibrationOpen(false);
-                    setCalibrationChoice("keep");
-                  } else if (opt.key === "dismiss") {
-                    setCalibrationSubmitted(true);
-                    setCalibrationOpen(false);
-                    setCalibrationChoice("dismiss");
-                    setDismissed(true);
-                    setLayer2Open(false);
-                    setLayer3Open(false);
-                  } else {
-                    setCalibrationChoice("context");
-                  }
-                }}
-                style={{
-                  all: "unset", cursor: "pointer",
-                  fontFamily: sans, fontSize: 11,
-                  color: calibrationChoice === opt.key ? token.white : token.ink,
-                  background: calibrationChoice === opt.key ? token.ink : token.white,
-                  border: `1px solid ${calibrationChoice === opt.key ? token.ink : token.rule}`,
-                  padding: "5px 12px", borderRadius: 14,
-                }}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-          {calibrationChoice === "context" && (
-            <div style={{ marginTop: 10 }}>
-              <div style={{ fontFamily: sans, fontSize: 11.5, color: token.muted, marginBottom: 6 }}>
-                What’s your read? <span style={{ fontSize: 10, color: token.muted }}>(optional — helps Workleap AI calibrate)</span>
-              </div>
-              <div style={{ display: "flex", gap: 8 }}>
-                <input
-                  type="text"
-                  value={calibrationText}
-                  onChange={(e) => setCalibrationText(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === "Enter") { setCalibrationSubmitted(true); setCalibrationOpen(false); } }}
-                  placeholder="e.g., He’s been heads-down on a deadline"
-                  style={{
-                    flex: 1, fontFamily: sans, fontSize: 12,
-                    padding: "8px 12px", borderRadius: 4,
-                    border: `1px solid ${token.rule}`,
-                    background: token.white, color: token.ink,
-                    outline: "none", boxSizing: "border-box",
-                  }}
-                />
-                <button
-                  onClick={(e) => { e.stopPropagation(); setCalibrationSubmitted(true); setCalibrationOpen(false); }}
-                  style={{
-                    all: "unset", cursor: "pointer",
-                    fontFamily: mono, fontSize: 9, letterSpacing: "0.1em",
-                    color: token.muted, border: `1px solid ${token.rule}`,
-                    padding: "8px 12px", borderRadius: 4, background: token.faint,
-                  }}
-                >
-                  SEND
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-      {calibrationSubmitted && (
-        <div style={{
-          marginTop: 8, fontFamily: sans, fontSize: 12, color: "#555",
-          lineHeight: 1.55, paddingLeft: 10,
-          borderLeft: `2px solid ${token.slackPurple}`,
-        }}>
-          {calibrationChoice === "keep" && "Noted — Workleap AI will keep tracking this signal."}
-          {calibrationChoice === "dismiss" && "Got it — this signal won’t appear in future briefs for this 1:1."}
-          {calibrationChoice === "context" && "Thanks — your context helps Workleap AI read this more accurately next time."}
-        </div>
-      )}
-
-      {/* ── Layer 2: Rationale + Coaching + Actions ── */}
-      {layer2Open && !dismissed && (
-        <div style={{ marginTop: 14, paddingTop: 12, paddingLeft: 18, borderTop: `1px solid ${token.rule}` }}>
-          {/* Rationale */}
-          <div style={{ fontFamily: sans, fontSize: 12.5, color: "#555", lineHeight: 1.65, marginBottom: 14 }}>
-            {rationale}
-          </div>
-
-          {/* Coaching — unfoldable with 2 approach options */}
-          <button
-            onClick={(e) => { e.stopPropagation(); setCoachingOpen(o => !o); }}
-            style={{ all: "unset", cursor: "pointer", display: "flex", alignItems: "center", gap: 6, fontFamily: mono, fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase", color: token.muted, marginBottom: coachingOpen ? 10 : 0 }}
-          >
-            <span style={{ fontSize: 8 }}>{coachingOpen ? "▼" : "▶"}</span> How you might approach this
-          </button>
-          {coachingOpen && (
-            <div style={{ paddingLeft: 14, borderLeft: `2px solid ${token.rule}` }}>
-              {approaches.map((a, idx) => (
-                <div key={idx} style={{ marginBottom: idx === approaches.length - 1 ? 0 : 10 }}>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setSelectedApproach(idx);
-                      setToneAdjusted(null);
-                    }}
-                    style={{
-                      all: "unset", cursor: "pointer", width: "100%",
-                      display: "block", padding: "8px 12px",
-                      background: selectedApproach === idx ? token.faint : "transparent",
-                      border: `1px solid ${selectedApproach === idx ? token.ink : token.rule}`,
-                      borderRadius: 4,
-                    }}
-                  >
-                    <div style={{ fontFamily: sans, fontSize: 12, fontWeight: 600, color: token.ink, marginBottom: 3 }}>
-                      {a.label}
-                    </div>
-                    <div style={{ fontFamily: sans, fontSize: 12, fontStyle: "italic", color: "#555", lineHeight: 1.5 }}>
-                      “{a.text}”
-                    </div>
-                  </button>
-
-                  {/* Tone adjustment — only shows after selecting this approach */}
-                  {selectedApproach === idx && (
-                    <div style={{ marginTop: 8, paddingLeft: 12 }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                        <span style={{ fontFamily: mono, fontSize: 8, color: token.muted, letterSpacing: "0.06em" }}>Adjust:</span>
-                        {["More direct", "Warmer", "More curious"].map(tone => (
-                          <button
-                            key={tone}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              // Simulated tone adjustment for prototype
-                              if (tone === "More direct") setToneAdjusted(a.text.replace(/I’d like|I wanted|I’m curious/g, "I need to"));
-                              else if (tone === "Warmer") setToneAdjusted(a.text.replace(/^/, "I’ve been thinking about this — "));
-                              else setToneAdjusted(a.text.replace(/^/, "I’m curious — "));
-                            }}
-                            style={{
-                              all: "unset", cursor: "pointer",
-                              fontFamily: sans, fontSize: 10,
-                              color: token.muted, border: `1px solid ${token.rule}`,
-                              padding: "3px 8px", borderRadius: 10,
-                            }}
-                          >
-                            {tone}
-                          </button>
-                        ))}
-                        <button
-                          onClick={(e) => { e.stopPropagation(); handleCopy(displayText ?? a.text); }}
-                          style={{
-                            all: "unset", cursor: "pointer",
-                            fontFamily: mono, fontSize: 8, letterSpacing: "0.1em",
-                            color: copiedApproach ? token.green : token.muted,
-                            padding: "3px 6px",
-                          }}
-                        >
-                          {copiedApproach ? "COPIED" : "COPY"}
-                        </button>
-                      </div>
-                      {toneAdjusted && (
-                        <div style={{
-                          marginTop: 6, fontFamily: sans, fontSize: 12,
-                          fontStyle: "italic", color: "#444", lineHeight: 1.5,
-                          padding: "6px 10px", background: token.faint, borderRadius: 4,
-                        }}>
-                          “{toneAdjusted}”
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* Actions row */}
-          <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 12 }}>
-            <button
-              onClick={(e) => { e.stopPropagation(); setAddedToAgenda(true); }}
-              style={{
-                all: "unset", cursor: addedToAgenda ? "default" : "pointer",
-                fontFamily: mono, fontSize: 9, letterSpacing: "0.08em",
-                color: addedToAgenda ? token.green : token.muted,
-              }}
-            >
-              {addedToAgenda ? "Added \u2713" : "Add to agenda"}
-            </button>
-            <button
-              onClick={(e) => { e.stopPropagation(); setLayer3Open(o => !o); }}
-              style={{
-                all: "unset", cursor: "pointer",
-                fontFamily: mono, fontSize: 9, letterSpacing: "0.08em", color: token.muted,
-              }}
-            >
-              {layer3Open ? "Hide history" : "View full history \u2192"}
-            </button>
-          </div>
-
-          {/* ── Layer 3: Full History ── */}
-          {layer3Open && (
-            <div style={{ marginTop: 12, paddingLeft: 14, borderLeft: `2px solid ${token.rule}` }}>
-              <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase", color: token.muted, marginBottom: 8 }}>
-                Signal Timeline
-              </div>
-              {history.map((h, idx) => (
-                <div key={idx} style={{
-                  display: "flex", alignItems: "flex-start", gap: 8,
-                  marginBottom: idx === history.length - 1 ? 0 : 8,
-                  fontFamily: sans, fontSize: 11.5, color: token.muted, lineHeight: 1.5,
-                }}>
-                  <span style={{ flexShrink: 0, marginTop: 1 }}>{h.sourceIcon}</span>
-                  <span style={{ fontFamily: mono, fontSize: 10, color: token.ink, flexShrink: 0, minWidth: 48 }}>{h.date}</span>
-                  <span style={{ flex: 1 }}>{h.text}</span>
-                  {h.status && (
-                    <span style={{
-                      fontFamily: mono, fontSize: 7, letterSpacing: "0.12em", textTransform: "uppercase",
-                      color: statusColor(h.status), background: statusBg(h.status),
-                      padding: "1px 5px", borderRadius: 2, flexShrink: 0,
-                    }}>
-                      {h.status}
-                    </span>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-    </div>
-  );
-};
-// SignalPoint — expandable signal with optional response buttons (available for future use)
+// SignalPoint- expandable signal with optional response buttons (available for future use)
 export const SignalPoint = ({ label, detail, sources, last = false, responses }: {
-  label: string; detail: string;
-  sources?: { icon: React.ReactNode; label: string }[];
-  last?: boolean;
-  responses?: { option: string; workleapAiReply: string }[];
+ label: string; detail: string;
+ sources?: { icon: React.ReactNode; label: string }[];
+ last?: boolean;
+ responses?: { option: string; workleapAiReply: string }[];
 }) => {
-  const [open, setOpen] = useState(false);
-  const [selectedResponse, setSelectedResponse] = useState<number | null>(null);
-  return (
-    <div style={{ borderBottom: last ? "none" : `1px solid ${token.rule}`, paddingBottom: 10, marginBottom: 10 }}>
-      <button
-        onClick={() => setOpen(o => !o)}
-        style={{ all: "unset", cursor: "pointer", width: "100%", display: "flex", alignItems: "baseline", gap: 10 }}
-      >
-        <span style={{ color: token.rule, fontSize: 16, lineHeight: 1, flexShrink: 0 }}>·</span>
-        <div style={{ flex: 1, textAlign: "left" }}>
-          <span style={{ fontFamily: sans, fontSize: 13, fontWeight: 600, color: token.ink, lineHeight: 1.4 }}>
-            {label}
-          </span>
-          {sources && <SourceLine sources={sources} />}
-        </div>
-        <span style={{ fontFamily: mono, fontSize: 8, color: token.muted, flexShrink: 0, letterSpacing: "0.05em" }}>
-          {open ? "▲" : "▼"}
-        </span>
-      </button>
-      {open && (
-        <div style={{ marginTop: 7, paddingLeft: 20 }}>
-          <div style={{ fontFamily: sans, fontSize: 12.5, color: "#555", lineHeight: 1.65 }}>
-            {detail}
-          </div>
-          {responses && responses.length > 0 && (
-            <div style={{ marginTop: 10 }}>
-              {selectedResponse === null ? (
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                  {responses.map((r, idx) => (
-                    <button
-                      key={idx}
-                      onClick={(e) => { e.stopPropagation(); setSelectedResponse(idx); }}
-                      style={{
-                        all: "unset", cursor: "pointer",
-                        fontFamily: sans, fontSize: 11, color: token.ink,
-                        border: `1px solid ${token.rule}`, padding: "5px 10px",
-                        borderRadius: 14, background: token.white,
-                      }}
-                    >
-                      {r.option}
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <div>
-                  <div style={{
-                    fontFamily: sans, fontSize: 11, color: token.ink,
-                    border: `1px solid ${token.ink}`, padding: "5px 10px",
-                    borderRadius: 14, display: "inline-block",
-                    background: token.faint, marginBottom: 8,
-                  }}>
-                    {responses[selectedResponse].option}
-                  </div>
-                  <div style={{
-                    fontFamily: sans, fontSize: 12, color: "#555",
-                    lineHeight: 1.55, paddingLeft: 10, marginTop: 4,
-                    borderLeft: `2px solid ${token.slackPurple}`,
-                  }}>
-                    {responses[selectedResponse].workleapAiReply}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      )}
+ const [open, setOpen] = useState(false);
+ const [selectedResponse, setSelectedResponse] = useState<number | null>(null);
+ return (
+  <div style={{ borderBottom: last ? "none" : `1px solid ${token.rule}`, paddingBottom: 10, marginBottom: 10 }}>
+   <button
+    onClick={() => setOpen(o => !o)}
+    style={{ all: "unset", cursor: "pointer", width: "100%", display: "flex", alignItems: "baseline", gap: 10 }}
+   >
+    <span style={{ color: token.rule, fontSize: 16, lineHeight: 1, flexShrink: 0 }}>·</span>
+    <div style={{ flex: 1, textAlign: "left" }}>
+     <span style={{ fontFamily: sans, fontSize: 13, fontWeight: 600, color: token.ink, lineHeight: 1.4 }}>
+      {label}
+     </span>
+     {sources && <SourceLine sources={sources} />}
     </div>
-  );
+    <span style={{ fontFamily: mono, fontSize: 8, color: token.muted, flexShrink: 0, letterSpacing: "0.05em" }}>
+     {open ? "▲" : "▼"}
+    </span>
+   </button>
+   {open && (
+    <div style={{ marginTop: 7, paddingLeft: 20 }}>
+     <div style={{ fontFamily: sans, fontSize: 12.5, color: "#555", lineHeight: 1.65 }}>
+      {detail}
+     </div>
+     {responses && responses.length > 0 && (
+      <div style={{ marginTop: 10 }}>
+       {selectedResponse === null ? (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+         {responses.map((r, idx) => (
+          <button
+           key={idx}
+           onClick={(e) => { e.stopPropagation(); setSelectedResponse(idx); }}
+           style={{
+            all: "unset", cursor: "pointer",
+            fontFamily: sans, fontSize: 11, color: token.ink,
+            border: `1px solid ${token.rule}`, padding: "5px 10px",
+            borderRadius: 14, background: token.white,
+           }}
+          >
+           {r.option}
+          </button>
+         ))}
+        </div>
+       ) : (
+        <div>
+         <div style={{
+          fontFamily: sans, fontSize: 11, color: token.ink,
+          border: `1px solid ${token.ink}`, padding: "5px 10px",
+          borderRadius: 14, display: "inline-block",
+          background: token.faint, marginBottom: 8,
+         }}>
+          {responses[selectedResponse].option}
+         </div>
+         <div style={{
+          fontFamily: sans, fontSize: 12, color: "#555",
+          lineHeight: 1.55, paddingLeft: 10, marginTop: 4,
+          borderLeft: `2px solid ${token.slackPurple}`,
+         }}>
+          {responses[selectedResponse].workleapAiReply}
+         </div>
+        </div>
+       )}
+      </div>
+     )}
+    </div>
+   )}
+  </div>
+ );
 };
 
-// Workleap bot message row — uses Slack-style avatar and APP badge
+// Workleap bot message row- uses Slack-style avatar and APP badge
 const SlackBotRow = ({ time, children }: { time: string; children: React.ReactNode }) => (
-  <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
-    {/* Workleap avatar — purple with W */}
-    <div style={{
-      width: 36, height: 36, borderRadius: 6,
-      background: token.slackPurple,
-      flexShrink: 0,
-      display: "flex", alignItems: "center", justifyContent: "center",
+ <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
+  {/* Workleap avatar- purple with W */}
+  <div style={{
+   width: 36, height: 36, borderRadius: 6,
+   background: token.slackPurple,
+   flexShrink: 0,
+   display: "flex", alignItems: "center", justifyContent: "center",
+  }}>
+   <span style={{ fontFamily: sans, fontSize: 14, fontWeight: 700, color: "#fff" }}>W</span>
+  </div>
+  <div style={{ flex: 1 }}>
+   <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 4 }}>
+    <span style={{ fontFamily: sans, fontSize: 14, fontWeight: 700, color: "#1d1c1d" }}>Workleap</span>
+    <span style={{ fontFamily: mono, fontSize: 9, color: "#888" }}>{time}</span>
+    <span style={{
+     fontFamily: mono, fontSize: 8, letterSpacing: "0.06em",
+     color: "#2eb67d", background: "rgba(46,182,125,0.1)",
+     padding: "1px 5px", borderRadius: 3, fontWeight: 600,
     }}>
-      <span style={{ fontFamily: sans, fontSize: 14, fontWeight: 700, color: "#fff" }}>W</span>
-    </div>
-    <div style={{ flex: 1 }}>
-      <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 4 }}>
-        <span style={{ fontFamily: sans, fontSize: 14, fontWeight: 700, color: "#1d1c1d" }}>Workleap</span>
-        <span style={{ fontFamily: mono, fontSize: 9, color: "#888" }}>{time}</span>
-        <span style={{
-          fontFamily: mono, fontSize: 8, letterSpacing: "0.06em",
-          color: "#2eb67d", background: "rgba(46,182,125,0.1)",
-          padding: "1px 5px", borderRadius: 3, fontWeight: 600,
-        }}>
-          APP
-        </span>
-      </div>
-      {children}
-    </div>
+     APP
+    </span>
+   </div>
+   {children}
   </div>
+ </div>
 );
 
-const AgendaItem = ({
-  title, note, tag, tagColor, context, checked, onCheck, openers,
-}: {
-  title: string; note: string;
-  tag?: string; tagColor?: string;
-  context?: string;
-  checked: boolean; onCheck: () => void;
-  openers?: string[];
-}) => {
-  const [showOpeners, setShowOpeners] = useState(false);
-  const [copied, setCopied] = useState<number | null>(null);
-  return (
-  <div style={{ display: "flex", gap: 14, padding: "14px 0", borderBottom: `1px solid ${token.rule}`, alignItems: "flex-start" }}>
-    <button
-      onClick={onCheck}
-      style={{ all: "unset", cursor: "pointer", width: 18, height: 18, border: `2px solid ${checked ? token.ink : token.rule}`, borderRadius: 3, flexShrink: 0, marginTop: 2, display: "flex", alignItems: "center", justifyContent: "center", background: checked ? token.ink : "transparent" }}
-    >
-      {checked && <span style={{ color: token.white, fontSize: 11, lineHeight: 1 }}>✓</span>}
-    </button>
-    <div style={{ flex: 1 }}>
-      <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 4, flexWrap: "wrap" }}>
-        <span style={{ fontFamily: sans, fontSize: 13.5, fontWeight: 600, color: checked ? token.muted : token.ink, textDecoration: checked ? "line-through" : "none" }}>
-          {title}
-        </span>
-        {tag && (
-          <span style={{ fontFamily: mono, fontSize: 8, letterSpacing: "0.12em", textTransform: "uppercase", color: tagColor ?? token.muted, background: `${tagColor}18`, padding: "2px 6px", borderRadius: 2 }}>
-            {tag}
-          </span>
-        )}
-      </div>
-      <div style={{ fontFamily: sans, fontSize: 12, color: token.muted, lineHeight: 1.55, marginTop: 3 }}>
-        {note}
-      </div>
-      {context && (
-        <div style={{ fontFamily: sans, fontSize: 11, fontStyle: "italic", color: "#b0a89e", lineHeight: 1.5, marginTop: 6 }}>
-          {context}
-        </div>
+
+// Dead step components removed (_Step1Slack, _Step3Agenda, _Step4FollowUp)
+// These were replaced by SlackToast overlay, SharedAgenda, and SlackFeedbackToast
+
+// ─────────────────────────────────────────────────────────────────────────────
+// IC FLOW- DOUG'S PERSPECTIVE
+// ─────────────────────────────────────────────────────────────────────────────
+
+// IC STEP: Doug surfaces talking points (styled to match Connie's AgendaModal)
+const DStep2Surface = ({ onAdvance, onBack, onGoToProfile }: { onAdvance: () => void; onBack?: () => void; onGoToProfile?: () => void }) => {
+ const monoFont: React.CSSProperties = { fontFamily: "'SF Mono', 'Fira Code', Menlo, Consolas, monospace" };
+ const [added, setAdded] = useState([false, false, false]);
+ const add = (i: number) => setAdded(a => a.map((v, j) => j === i ? true : v));
+ const [shared, setShared] = useState([true, false, false]);
+ const toggleShare = (i: number) => setShared(s => s.map((v, j) => j === i ? !v : v));
+ const [customTopics, setCustomTopics] = useState<{ text: string; shared: boolean }[]>([]);
+ const [draftTopic, setDraftTopic] = useState("");
+
+ const addCustom = () => {
+  if (draftTopic.trim()) {
+   setCustomTopics(prev => [...prev, { text: draftTopic.trim(), shared: true }]);
+   setDraftTopic("");
+  }
+ };
+ const toggleCustomShare = (i: number) => setCustomTopics(prev => prev.map((t, j) => j === i ? { ...t, shared: !t.shared } : t));
+ const removeCustom = (i: number) => setCustomTopics(prev => prev.filter((_, j) => j !== i));
+
+ const suggestions = [
+  { text: "Follow up on the career path conversation from December", context: "You raised your career path in your Dec 3 1:1. No follow-up was documented. This might still be unresolved for you." },
+  { text: "I've been feeling like my work hasn't been getting noticed lately", context: "No recognition sent or received in 6 weeks. You're not alone - recognition is lighter across the team right now." },
+  { text: "I'd like some clarity on where I stand and what's next for me", context: "Your last career check-in was in December. Getting alignment now can help shape your next quarter." },
+ ];
+
+ const hasItems = suggestions.some((_, i) => added[i]) || customTopics.length > 0;
+
+ return (
+  <div>
+   <div>
+    <div className="max-w-[680px] mx-auto pb-32">
+     {/* Breadcrumb */}
+     <div className="flex items-center gap-2 mb-6 text-[13px]">
+      {onGoToProfile && (
+       <>
+        <button onClick={onGoToProfile} className="text-muted-foreground hover:text-foreground transition-colors">My 1:1s</button>
+        <span className="text-muted-foreground/50">›</span>
+       </>
       )}
-      {openers && openers.length > 0 && !checked && (
-        <div style={{ marginTop: 8 }}>
-          <button
-            onClick={() => setShowOpeners(o => !o)}
-            style={{ all: "unset", cursor: "pointer", fontFamily: mono, fontSize: 9, letterSpacing: "0.05em", color: token.muted, opacity: 0.75 }}
-          >
-            {showOpeners ? "Hide openers" : "How might I open this?"}
-          </button>
-          {showOpeners && (
-            <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 6 }}>
-              {openers.map((opener, idx) => (
-                <div key={idx} style={{
-                  background: token.faint, padding: "8px 12px",
-                  borderRadius: 4, fontFamily: sans, fontSize: 12,
-                  fontStyle: "italic", color: "#555", lineHeight: 1.5,
-                  display: "flex", alignItems: "flex-start", gap: 8,
-                }}>
-                  <span style={{ flex: 1 }}>{"\u201c"}{opener}{"\u201d"}</span>
-                  <button
-                    onClick={() => { navigator.clipboard.writeText(opener); setCopied(idx); setTimeout(() => setCopied(null), 1500); }}
-                    style={{ all: "unset", cursor: "pointer", fontFamily: mono, fontSize: 8, letterSpacing: "0.1em", color: copied === idx ? token.green : token.muted, flexShrink: 0, padding: "2px 4px" }}
-                  >
-                    {copied === idx ? "COPIED" : "COPY"}
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-    </div>
-  </div>
-  );
-};
-
-// ─────────────────────────────────────────────────────────────────────────────
-// STEP 1: Slack — The Card notification (Manager / Connie)
-// ─────────────────────────────────────────────────────────────────────────────
-
-const Step1Slack = ({ onAdvance }: { onAdvance: () => void }) => (
-  <SlackFullLayout person="connie">
-    <SlackBotRow time="8:07 AM">
-      <p style={{ fontFamily: sans, fontSize: 14, lineHeight: 1.65, color: "#1d1c1d", margin: 0 }}>
-        Hey Connie — your 1:1 with Doug is <strong>tomorrow at 10am</strong>.
-      </p>
-      <p style={{ fontFamily: sans, fontSize: 14, lineHeight: 1.65, color: "#1d1c1d", margin: "8px 0 14px" }}>
-        Based on recent calendar and activity data, here are a few things worth having in mind.
-      </p>
-
-      {/* The Card — the clickable attachment */}
-      <div
-        onClick={onAdvance}
-        role="button"
-        style={{
-          border: `1px solid ${token.ink}`,
-          borderLeft: `4px solid ${token.slackPurple}`,
-          background: token.faint,
-          borderRadius: 4,
-          padding: "14px 16px",
-          cursor: "pointer",
-          maxWidth: 380,
-        }}
-      >
-        <div style={{ fontFamily: mono, fontSize: 8, letterSpacing: "0.15em", textTransform: "uppercase", color: token.muted, marginBottom: 6 }}>
-          1:1 Prep Brief
-        </div>
-        <div style={{ fontFamily: serif, fontSize: 16, marginBottom: 6, color: token.ink }}>
-          1:1 with Doug
-        </div>
-        <p style={{ fontFamily: sans, fontSize: 12.5, lineHeight: 1.65, color: "#444", margin: "0 0 10px" }}>
-          Doug has been quieter over the last 3 weeks. No recognition sent in 6 weeks. A career conversation from December has no documented follow-up.
-        </p>
-        <div style={{ fontFamily: sans, fontSize: 12.5, color: token.slackPurple, fontWeight: 600 }}>
-          Open prep brief →
-        </div>
-      </div>
-
-      <div style={{ fontFamily: mono, fontSize: 9, color: token.muted, marginTop: 10, letterSpacing: "0.08em" }}>
-        tap the card to continue
-      </div>
-    </SlackBotRow>
-  </SlackFullLayout>
-);
-
-// ─────────────────────────────────────────────────────────────────────────────
-// STEP 2: WL Next — The Brief
-// ─────────────────────────────────────────────────────────────────────────────
-
-const Step2Brief = ({ onAdvance }: { onAdvance: () => void }) => {
-  const [refineOpen, setRefineOpen] = useState(false);
-  const [refineText, setRefineText] = useState("");
-  const [refineReply, setRefineReply] = useState<string | null>(null);
-
-  const defaultOpener = "\u201cI wanted to check in \u2014 it\u2019s been a few weeks since we\u2019ve had a real conversation, and I\u2019d like to hear how things are going for you.\u201d";
-
-  const handleRefine = () => {
-    if (!refineText.trim()) return;
-    setRefineReply("\u201cDoug, I want to be straightforward \u2014 we haven\u2019t connected properly in a few weeks, and I\u2019d like to change that starting today.\u201d");
-    setRefineText("");
-  };
-
-  const toneButtonStyle = { all: "unset" as const, cursor: "pointer" as const, fontFamily: mono, fontSize: 9, letterSpacing: "0.12em", color: token.muted, border: `1px solid ${token.rule}`, padding: "6px 10px", borderRadius: 3 };
-
-
-  return (
-  <WLNextChrome breadcrumb="1:1 Prep · Doug Lim">
-    <div style={{ maxWidth: 520 }}>
-      <div style={{ border: `1px solid ${token.ink}`, background: token.white, padding: "28px 32px", borderRadius: 4 }}>
-        <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: "0.18em", textTransform: "uppercase", color: token.muted, marginBottom: 16 }}>
-          Generated 6:05am
-        </div>
-        <div style={{ fontFamily: serif, fontSize: 26, fontWeight: 400, letterSpacing: "-0.02em", marginBottom: 4 }}>
-          1:1 with Doug
-        </div>
-        <div style={{ fontFamily: mono, fontSize: 9, color: token.muted, letterSpacing: "0.1em", marginBottom: 20 }}>
-          TUESDAY · 10:00AM · CONTEXT WINDOW: 90 DAYS
-        </div>
-        <Divider />
-
-        {/* ── Signal Cards — 3-layer progressive disclosure ── */}
-        <SignalCard
-          headline="Participation has been lower for 3 weeks"
-          tag="DECLINING 3 WKS"
-          tagColor={token.amber}
-          sources={[
-            { icon: <SlackMiniIcon size={11} />, label: "Slack activity" },
-            { icon: <CalendarIcon size={11} />, label: "Calendar" },
-          ]}
-          rationale="Slack message frequency dropped ~40% starting Jan 14. Two 1:1s were missed — Jan 17 and Feb 3 — with no rebooking. These data points come from separate systems and align on timing."
-          approaches={[
-            { label: "Name the pattern", text: "I noticed we\u2019ve missed a couple of check-ins and I wanted to understand what\u2019s going on." },
-            { label: "Open with curiosity", text: "How have the last few weeks been for you? I\u2019d like to hear what\u2019s on your mind." },
-          ]}
-          history={[
-            { date: "Jan 14", text: "Last meaningful Slack exchange with team channel", sourceIcon: <SlackMiniIcon size={10} />, status: "active" },
-            { date: "Jan 17", text: "1:1 on calendar, marked as no-show; no rebook from either side", sourceIcon: <CalendarIcon size={10} />, status: "active" },
-            { date: "Jan 22", text: "Slack message volume dropped below Doug\u2019s 90-day average", sourceIcon: <SlackMiniIcon size={10} /> },
-            { date: "Feb 3", text: "Second 1:1 missed; calendar shows declined, no reschedule", sourceIcon: <CalendarIcon size={10} />, status: "active" },
-            { date: "Feb 10", text: "Pattern holds \u2014 3 consecutive weeks below baseline", sourceIcon: <SlackMiniIcon size={10} /> },
-          ]}
-        />
-        <SignalCard
-          headline="No recognition given in the past 6 weeks"
-          tag="NO RECOGNITION 6 WKS"
-          tagColor={token.amber}
-          sources={[
-            { icon: <OfficevibeIcon size={11} />, label: "Officevibe" },
-          ]}
-          rationale="The last recognition sent to Doug was Dec 28. Recognition is a concrete, low-effort action available before or during the conversation."
-          approaches={[
-            { label: "Lead with specific recognition", text: "I want to call out [specific work] \u2014 it made a real difference." },
-            { label: "Invite Doug\u2019s self-reflection", text: "What\u2019s a recent piece of work you feel good about? I want to make sure I\u2019m seeing what matters to you." },
-          ]}
-          history={[
-            { date: "Dec 28", text: "Last recognition sent to Doug", sourceIcon: <OfficevibeIcon size={10} />, status: "resolved" },
-            { date: "Jan", text: "Officevibe pulse \u2014 no new recognition logged", sourceIcon: <OfficevibeIcon size={10} /> },
-            { date: "Feb 10", text: "Still no new recognition \u2014 6-week gap", sourceIcon: <OfficevibeIcon size={10} />, status: "active" },
-          ]}
-        />
-        <SignalCard
-          headline="The December career conversation is still open"
-          tag="OPEN THREAD"
-          tagColor={token.ink}
-          sources={[
-            { icon: <CalendarIcon size={11} />, label: "1:1 notes, Dec 3" },
-            { icon: <JiraIcon size={11} />, label: "No follow-up ticket" },
-          ]}
-          rationale="Doug raised his career path in the Dec 3 1:1. No follow-up was documented afterward. Returning to this shows the thread wasn\u2019t dropped."
-          approaches={[
-            { label: "Reference it directly", text: "You raised your career direction in December. I want to come back to that today." },
-            { label: "Open the floor", text: "Last time you brought up your career path. I\u2019m curious where your thinking is now." },
-          ]}
-          history={[
-            { date: "Dec 3", text: "Career path raised in 1:1 notes", sourceIcon: <CalendarIcon size={10} />, status: "open" },
-            { date: "Dec 28", text: "Last quarter end \u2014 no follow-up logged", sourceIcon: <JiraIcon size={10} /> },
-            { date: "Feb 10", text: "No documented follow-up from Jira or calendar", sourceIcon: <JiraIcon size={10} />, status: "open" },
-          ]}
-          last
-        />
-        <Divider />
-
-        <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: "0.15em", textTransform: "uppercase", color: token.muted, marginBottom: 8 }}>
-          Suggested Opening
-        </div>
-        <div style={{ background: token.faint, padding: "12px 14px", borderLeft: `3px solid ${token.ink}`, fontFamily: sans, fontSize: 13, fontStyle: "italic", lineHeight: 1.65, color: "#333" }}>
-          {refineReply ?? defaultOpener}
-        </div>
-        <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
-          <button style={toneButtonStyle}>EDIT</button>
-          <button style={toneButtonStyle}>REGENERATE</button>
-          <button
-            onClick={() => setRefineOpen(o => !o)}
-            style={{ ...toneButtonStyle, color: refineOpen ? token.ink : token.muted, border: `1px solid ${refineOpen ? token.ink : token.rule}` }}
-          >
-            Refine with Workleap AI \u2192
-          </button>
-        </div>
-        {refineOpen && (
-          <div style={{ marginTop: 10, padding: "12px 14px", background: token.faint, borderRadius: 4, borderLeft: `2px solid ${token.slackPurple}` }}>
-            <div style={{ fontFamily: sans, fontSize: 12, color: "#555", lineHeight: 1.55, marginBottom: 8 }}>
-              How would you like to adjust this opener?
-            </div>
-            <div style={{ display: "flex", gap: 8 }}>
-              <input
-                type="text"
-                value={refineText}
-                onChange={(e) => setRefineText(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleRefine()}
-                placeholder="e.g., Make this more direct / Shorter / Lead with the recognition gap"
-                style={{
-                  flex: 1, fontFamily: sans, fontSize: 12,
-                  padding: "8px 12px", borderRadius: 4,
-                  border: `1px solid ${token.rule}`,
-                  background: token.white, color: token.ink,
-                  outline: "none", boxSizing: "border-box",
-                }}
-              />
-              <button
-                onClick={handleRefine}
-                style={{
-                  all: "unset", cursor: refineText.trim() ? "pointer" : "default",
-                  fontFamily: mono, fontSize: 9, letterSpacing: "0.1em",
-                  color: token.muted, border: `1px solid ${token.rule}`,
-                  padding: "8px 12px", borderRadius: 4,
-                  background: refineText.trim() ? token.faint : "transparent",
-                }}
-              >
-                SEND
-              </button>
-            </div>
-          </div>
-        )}
-        <Divider />
-
-        <ExpandSection label="You and Doug this quarter">
-          <div style={{ display: "grid", gridTemplateColumns: "1fr auto", rowGap: 9, columnGap: 16, fontFamily: sans, fontSize: 12.5, lineHeight: 1.5, marginBottom: 4 }}>
-            <span style={{ color: token.ink }}>1:1s held</span>
-            <span style={{ color: token.ink, textAlign: "right", fontWeight: 500 }}>5 of 8 scheduled</span>
-
-            <span style={{ color: token.ink }}>Feedback given</span>
-            <span style={{ color: token.ink, textAlign: "right", fontWeight: 500 }}>2 instances · last on Jan 8</span>
-
-            <span style={{ color: token.ink }}>Recognition sent</span>
-            <span style={{ color: token.ink, textAlign: "right", fontWeight: 500 }}>1 this quarter · team avg: 2.4</span>
-
-            <span style={{ color: token.ink }}>Last deep check-in</span>
-            <span style={{ color: token.ink, textAlign: "right", fontWeight: 500 }}>Dec 3 (career path)</span>
-          </div>
-          <div style={{ fontFamily: mono, fontSize: 9, color: token.muted, letterSpacing: "0.02em", marginTop: 4 }}>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}><CalendarIcon size={10} /> Calendar</span>
-            {" · "}
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}><OfficevibeIcon size={10} /> Officevibe</span>
-          </div>
-        </ExpandSection>
-        <ExpandSection label="Team context">
-          <div style={{ fontFamily: sans, fontSize: 11.5, color: token.muted, lineHeight: 1.65, marginBottom: 4 }}>
-            Your team's meeting load has been above its quarterly average for three weeks — most of the group is carrying 15–18 hours of meetings per week. Recognition activity across the team is lower this month than last. Doug's patterns are consistent with what's happening across the team right now.
-          </div>
-          <div style={{ fontFamily: mono, fontSize: 9, color: token.muted, letterSpacing: "0.02em" }}>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}><CalendarIcon size={10} /> Calendar</span>
-            {" · "}
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}><OfficevibeIcon size={10} /> Officevibe</span>
-            {" · "}
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}><SlackMiniIcon size={10} /> Slack</span>
-          </div>
-        </ExpandSection>
-        <ExpandSection label="What changed — signals and timeline">
-          <div style={{ fontFamily: sans, fontSize: 11.5, color: token.muted, lineHeight: 1.85 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              <SlackMiniIcon size={10} />
-              <span>Jan 14 — Last meaningful Slack exchange with team channel</span>
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              <CalendarIcon size={10} />
-              <span>Jan 17 — 1:1 was on calendar, marked as no-show; no rebook from either side</span>
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              <SlackMiniIcon size={10} />
-              <span>Jan 22 — Slack message volume dropped below Doug's 90-day average</span>
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              <CalendarIcon size={10} />
-              <span>Feb 3 — Second 1:1 missed; calendar shows declined, no reschedule</span>
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              <OfficevibeIcon size={10} />
-              <span>Feb 10 — Last recognition sent to Doug: Dec 28 (from Officevibe)</span>
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              <CalendarIcon size={10} />
-              <span>Dec 3 — Career path raised in 1:1 notes; no documented follow-up from Jira or calendar</span>
-            </div>
-          </div>
-        </ExpandSection>
-        <ExpandSection label="Is my read fair? Check for bias">
-          <p style={{ fontFamily: sans, fontSize: 11.5, color: token.muted, lineHeight: 1.6, margin: 0 }}>
-            Your last three feedback items for Doug were positive. No pattern of selective criticism. The recognition data reflects frequency, not quality of work.
-          </p>
-        </ExpandSection>
-        <Divider />
-
+      <span className="text-foreground font-medium">Prep</span>
+      {onBack && (
+       <div className="ml-auto">
         <button
-          onClick={onAdvance}
-          style={{ all: "unset", cursor: "pointer", width: "100%", background: token.ink, color: token.white, fontFamily: sans, fontSize: 13, fontWeight: 600, padding: "13px 20px", textAlign: "center", borderRadius: 4, boxSizing: "border-box" }}
+         onClick={onBack}
+         className="p-2 rounded-xl border border-border hover:bg-secondary transition-colors"
+         aria-label="Back to dashboard"
         >
-          Build agenda for this 1:1 →
+         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
-      </div>
-    </div>
-  </WLNextChrome>
-  );
-};
+       </div>
+      )}
+     </div>
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STEP 3: WL Next — Generated 1:1 Agenda
-// ─────────────────────────────────────────────────────────────────────────────
-
-const Step3Agenda = ({ onAdvance }: { onAdvance: () => void }) => {
-  const [checked, setChecked] = useState([false, false, false, false]);
-  const toggle = (i: number) => setChecked(c => c.map((v, j) => j === i ? !v : v));
-  const [workleapAiQuestion, setWlaiQuestion] = useState("");
-  const [workleapAiAnswer, setWlaiAnswer] = useState<string | null>(null);
-
-  const handleAskWorkleapAi = () => {
-    if (!workleapAiQuestion.trim()) return;
-    setWlaiAnswer("Based on the signals in this brief, leading with the career conversation follow-up is likely to have the most impact \u2014 it shows Doug you were listening.");
-    setWlaiQuestion("");
-  };
-
-  const items: { title: string; note: string; tag?: string; tagColor?: string; context?: string; openers?: string[] }[] = [
-    {
-      title: "Follow up on the December career conversation",
-      note: "Doug raised his career path on Dec 3. No follow-up was documented. Leading with this signals you were listening.",
-      tag: "overdue", tagColor: "#a33d18",
-      openers: [
-        "Last time we spoke, you brought up your career direction \u2014 I wanted to come back to that today.",
-        "I know we talked about your career path in December. I want to make sure that conversation didn\u2019t end there.",
-      ],
-    },
-    {
-      title: "Check in \u2014 how are things going?",
-      note: "Participation patterns have shifted over the past few weeks. Open with curiosity, not concern. Avoid framing it as a performance issue.",
-      openers: [
-        "How have the last few weeks been for you? I\u2019d like to hear what\u2019s on your mind.",
-        "We haven\u2019t caught up properly in a bit \u2014 what\u2019s been taking up most of your energy lately?",
-      ],
-    },
-    {
-      title: "Give specific recognition for recent work",
-      note: "No recognition has been sent in 6 weeks. A specific, genuine acknowledgment now carries more weight than a general compliment.",
-      tag: "concrete action", tagColor: token.green,
-      context: "Recognition has been lighter across the team this month \u2014 a good moment to be specific with Doug.",
-      openers: [
-        "Before we get into anything else \u2014 I wanted to call out something specific I appreciated in your recent work.",
-        "I realized I haven\u2019t said this directly, but your work on [specific area] made a real difference.",
-      ],
-    },
-    {
-      title: "Leave space for what he wants to raise",
-      note: "Don\u2019t fill the full 30 minutes with your agenda. What\u2019s on his mind matters as much as what\u2019s on yours.",
-      openers: [
-        "I\u2019ve covered what was on my mind \u2014 what about you? Anything you want to talk through?",
-        "I want to make sure we leave room for whatever\u2019s on your side. What would be most useful to spend time on?",
-      ],
-    },
-  ];
-
-  return (
-    <WLNextChrome breadcrumb="1:1 Agenda · Doug Lim">
-      <div style={{ maxWidth: 520 }}>
-        <div style={{ border: `1px solid ${token.ink}`, background: token.white, padding: "28px 32px", borderRadius: 4 }}>
-          <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: "0.18em", textTransform: "uppercase", color: token.muted, marginBottom: 16 }}>
-            Built from prep brief · Prioritized
-          </div>
-          <div style={{ fontFamily: serif, fontSize: 22, fontWeight: 400, letterSpacing: "-0.02em", marginBottom: 4 }}>
-            1:1 with Doug
-          </div>
-          <div style={{ fontFamily: mono, fontSize: 9, color: token.muted, letterSpacing: "0.1em", marginBottom: 20 }}>
-            TUESDAY · 10:00AM · 30 MIN
-          </div>
-          <Divider />
-
-          {items.map((item, i) => (
-            <AgendaItem
-              key={i}
-              title={item.title}
-              note={item.note}
-              tag={item.tag}
-              tagColor={item.tagColor}
-              context={item.context}
-              checked={checked[i]}
-              onCheck={() => toggle(i)}
-              openers={item.openers}
-            />
-          ))}
-
-          <div style={{ marginTop: 20, paddingTop: 16, borderTop: `1px solid ${token.rule}` }}>
-            <div style={{ fontFamily: sans, fontSize: 12, color: token.muted, marginBottom: 8 }}>
-              Something still on your mind? <span style={{ color: token.ink, fontWeight: 500 }}>Ask Workleap AI</span>
-            </div>
-            <div style={{ display: "flex", gap: 8 }}>
-              <input
-                type="text"
-                value={workleapAiQuestion}
-                onChange={(e) => setWlaiQuestion(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleAskWorkleapAi()}
-                placeholder="e.g., How do I bring up the missed 1:1s?"
-                style={{
-                  flex: 1, fontFamily: sans, fontSize: 12,
-                  padding: "8px 12px", borderRadius: 4,
-                  border: `1px solid ${token.rule}`,
-                  background: token.white, color: token.ink,
-                  outline: "none", boxSizing: "border-box",
-                }}
-              />
-              <button
-                onClick={handleAskWorkleapAi}
-                style={{
-                  all: "unset", cursor: workleapAiQuestion.trim() ? "pointer" : "default",
-                  fontFamily: mono, fontSize: 9, letterSpacing: "0.1em",
-                  color: token.muted, border: `1px solid ${token.rule}`,
-                  padding: "8px 12px", borderRadius: 4,
-                  background: workleapAiQuestion.trim() ? token.faint : "transparent",
-                }}
-              >
-                ASK
-              </button>
-            </div>
-            {workleapAiAnswer && (
-              <div style={{
-                marginTop: 10, padding: "10px 14px",
-                borderLeft: `2px solid ${token.slackPurple}`,
-                fontFamily: sans, fontSize: 12, color: "#555",
-                lineHeight: 1.55, background: token.faint,
-                borderRadius: "0 4px 4px 0",
-              }}>
-                {workleapAiAnswer}
-              </div>
-            )}
-          </div>
-
-          <button
-            onClick={onAdvance}
-            style={{ all: "unset", cursor: "pointer", width: "100%", background: token.ink, color: token.white, fontFamily: sans, fontSize: 13, fontWeight: 600, padding: "13px 20px", textAlign: "center", borderRadius: 4, boxSizing: "border-box", marginTop: 16 }}
-          >
-            I'm ready for this 1:1 →
-          </button>
-        </div>
-      </div>
-    </WLNextChrome>
-  );
-};
-
-// ─────────────────────────────────────────────────────────────────────────────
-// STEP 4: Slack — Follow-up after the meeting (Manager / Connie)
-// ─────────────────────────────────────────────────────────────────────────────
-
-const Step4FollowUp = () => {
-  const [view, setView] = useState<"connie" | "doug">("connie");
-
-  return (
-    <div>
-      {/* Persona sub-toggle for this screen */}
-      <div style={{ display: "flex", justifyContent: "center", gap: 4, padding: "10px 0 0", background: token.bg }}>
-        {(["connie", "doug"] as const).map(p => (
-          <button
-            key={p}
-            onClick={() => setView(p)}
-            style={{
-              all: "unset", cursor: "pointer",
-              fontFamily: sans, fontSize: 11, fontWeight: 500,
-              padding: "5px 14px", borderRadius: 20,
-              border: `1px solid ${view === p ? token.ink : token.rule}`,
-              background: view === p ? token.ink : "transparent",
-              color: view === p ? token.white : token.muted,
-            }}
-          >
-            {p === "connie" ? "Connie's view" : "Doug's view"}
-          </button>
-        ))}
-      </div>
-
-      {view === "connie" ? <ConniePostMeeting /> : <DougPostMeeting />}
-    </div>
-  );
-};
-
-// Connie's post-meeting card
-const ConniePostMeeting = () => {
-  const [carryForward, setCarryForward] = useState([false, false]);
-  const [noteText, setNoteText] = useState("");
-  const [submitted, setSubmitted] = useState(false);
-
-  const carryItems = [
-    "Follow up on career path next steps — raised but not resolved",
-    "Recognition — identify a specific recent contribution to acknowledge",
-  ];
-
-  return (
-    <SlackFullLayout person="connie">
-      <SlackBotRow time="3:42 PM">
-        <p style={{ fontFamily: sans, fontSize: 14, lineHeight: 1.65, color: "#1d1c1d", margin: "0 0 14px" }}>
-          Hey Connie — your 1:1 with Doug just ended.
-        </p>
-
-        {!submitted ? (
-          <div style={{
-            border: `1px solid ${token.rule}`,
-            borderLeft: `3px solid ${token.slackPurple}`,
-            background: "#fafaf8",
-            borderRadius: 4,
-            padding: "16px 18px",
-            maxWidth: 400,
-          }}>
-            {/* Carry-forward section */}
-            <div style={{ fontFamily: mono, fontSize: 8, letterSpacing: "0.15em", textTransform: "uppercase", color: token.muted, marginBottom: 10 }}>
-              Carry to next agenda?
-            </div>
-            <div style={{ fontFamily: sans, fontSize: 12, color: "#666", lineHeight: 1.55, marginBottom: 12 }}>
-              These items were on today's agenda but weren't fully addressed.
-            </div>
-            {carryItems.map((item, i) => (
-              <div key={i} style={{ display: "flex", gap: 10, alignItems: "flex-start", marginBottom: 8 }}>
-                <button
-                  onClick={() => setCarryForward(c => c.map((v, j) => j === i ? !v : v))}
-                  style={{
-                    all: "unset", cursor: "pointer",
-                    width: 16, height: 16, border: `1.5px solid ${carryForward[i] ? token.ink : token.rule}`,
-                    borderRadius: 3, flexShrink: 0, marginTop: 1,
-                    display: "flex", alignItems: "center", justifyContent: "center",
-                    background: carryForward[i] ? token.ink : "transparent",
-                  }}
-                >
-                  {carryForward[i] && <span style={{ color: token.white, fontSize: 10, lineHeight: 1 }}>✓</span>}
-                </button>
-                <span style={{ fontFamily: sans, fontSize: 12.5, color: token.ink, lineHeight: 1.45 }}>{item}</span>
-              </div>
-            ))}
-
-            <div style={{ borderTop: `1px solid ${token.rule}`, margin: "14px 0" }} />
-
-            {/* Open reflection prompt */}
-            <div style={{ fontFamily: sans, fontSize: 12.5, color: "#555", marginBottom: 8 }}>
-              Anything to remember about how this went?
-            </div>
-            <textarea
-              value={noteText}
-              onChange={e => setNoteText(e.target.value)}
-              placeholder="Optional — a short note for next time"
-              style={{
-                width: "100%", minHeight: 48, maxHeight: 120,
-                fontFamily: sans, fontSize: 12.5, lineHeight: 1.5,
-                border: `1px solid ${token.rule}`, borderRadius: 4,
-                padding: "8px 10px", resize: "vertical",
-                color: token.ink, background: token.white,
-                boxSizing: "border-box",
-              }}
-            />
-
-            <button
-              onClick={() => setSubmitted(true)}
-              style={{
-                all: "unset", cursor: "pointer",
-                fontFamily: sans, fontSize: 12, fontWeight: 600,
-                color: token.white, background: token.ink,
-                padding: "9px 18px", borderRadius: 4,
-                marginTop: 12, display: "block", textAlign: "center",
-                width: "100%", boxSizing: "border-box",
-              }}
-            >
-              Save
-            </button>
-          </div>
-        ) : (
-          <>
-            {/* Confirmation */}
-            <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 14, marginTop: 4 }}>
-              <div style={{ background: "#e8f5ff", border: "1px solid #c8e4fa", borderRadius: "14px 14px 2px 14px", padding: "9px 15px", maxWidth: "80%" }}>
-                <p style={{ fontFamily: sans, fontSize: 13, lineHeight: 1.55, color: "#222", margin: 0 }}>
-                  {carryForward.some(Boolean) && "Carry forward checked items. "}
-                  {noteText ? `Note: "${noteText}"` : "No additional notes."}
-                </p>
-              </div>
-            </div>
-            <SlackBotRow time="3:43 PM">
-              <p style={{ fontFamily: sans, fontSize: 14, lineHeight: 1.65, color: "#1d1c1d", margin: 0 }}>
-                {carryForward.some(Boolean)
-                  ? "Got it. I'll carry those items to the top of your next 1:1 prep with Doug."
-                  : "Got it — nothing to carry forward."}
-                {noteText && " Your note will be included in the next prep brief."}
-              </p>
-            </SlackBotRow>
-
-            <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 28 }}>
-              <div style={{ flex: 1, borderTop: `1px solid ${token.rule}` }} />
-              <span style={{ fontFamily: mono, fontSize: 9, color: token.muted, letterSpacing: "0.12em", textTransform: "uppercase" }}>loop closed</span>
-              <div style={{ flex: 1, borderTop: `1px solid ${token.rule}` }} />
-            </div>
-          </>
-        )}
-      </SlackBotRow>
-    </SlackFullLayout>
-  );
-};
-
-// Doug's post-meeting card
-const DougPostMeeting = () => {
-  const [selected, setSelected] = useState<string | null>(null);
-  const [mindText, setMindText] = useState("");
-  const [submitted, setSubmitted] = useState(false);
-  const [followUpChoice, setFollowUpChoice] = useState<string | null>(null);
-
-  const options = [
-    "I got what I needed from this one",
-    "There's more I want to come back to",
-    "I'm still thinking about it",
-  ];
-
-  return (
-    <SlackFullLayout person="doug">
-      <SlackBotRow time="4:10 PM">
-        <p style={{ fontFamily: sans, fontSize: 14, lineHeight: 1.65, color: "#1d1c1d", margin: "0 0 14px" }}>
-          Hey Doug — your 1:1 with Connie just wrapped up. How are you feeling about it?
-        </p>
-
-        {!submitted ? (
-          <div style={{
-            border: `1px solid ${token.rule}`,
-            borderLeft: `3px solid ${token.slackPurple}`,
-            background: "#fafaf8",
-            borderRadius: 4,
-            padding: "16px 18px",
-            maxWidth: 400,
-          }}>
-            <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 14 }}>
-              {options.map((opt, i) => (
-                <button
-                  key={i}
-                  onClick={() => setSelected(opt)}
-                  style={{
-                    all: "unset", cursor: "pointer",
-                    fontFamily: sans, fontSize: 13,
-                    border: `1px solid ${selected === opt ? token.ink : token.rule}`,
-                    background: selected === opt ? token.faint : "transparent",
-                    padding: "9px 16px", borderRadius: 20,
-                    color: selected === opt ? token.ink : "#444",
-                    textAlign: "left",
-                    fontWeight: selected === opt ? 500 : 400,
-                  }}
-                >
-                  {opt}
-                </button>
-              ))}
-            </div>
-
-            <div style={{ borderTop: `1px solid ${token.rule}`, margin: "14px 0" }} />
-
-            <div style={{ fontFamily: sans, fontSize: 12.5, color: "#555", marginBottom: 8 }}>
-              Anything still on your mind?
-            </div>
-            <textarea
-              value={mindText}
-              onChange={e => setMindText(e.target.value)}
-              placeholder="Optional — this will be visible to you in your next 1:1 prep"
-              style={{
-                width: "100%", minHeight: 48, maxHeight: 120,
-                fontFamily: sans, fontSize: 12.5, lineHeight: 1.5,
-                border: `1px solid ${token.rule}`, borderRadius: 4,
-                padding: "8px 10px", resize: "vertical",
-                color: token.ink, background: token.white,
-                boxSizing: "border-box",
-              }}
-            />
-            <div style={{ fontFamily: mono, fontSize: 9, color: token.muted, letterSpacing: "0.02em", marginTop: 4 }}>
-              Only you can see this — it won't be shared with Connie.
-            </div>
-
-            <button
-              onClick={() => setSubmitted(true)}
-              disabled={!selected}
-              style={{
-                all: "unset",
-                cursor: selected ? "pointer" : "default",
-                fontFamily: sans, fontSize: 12, fontWeight: 600,
-                color: token.white,
-                background: selected ? token.ink : token.rule,
-                padding: "9px 18px", borderRadius: 4,
-                marginTop: 12, display: "block", textAlign: "center",
-                width: "100%", boxSizing: "border-box",
-              }}
-            >
-              Save
-            </button>
-          </div>
-        ) : (
-          <>
-            <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 14, marginTop: 4 }}>
-              <div style={{ background: "#e8f5ff", border: "1px solid #c8e4fa", borderRadius: "14px 14px 2px 14px", padding: "9px 15px", maxWidth: "80%" }}>
-                <p style={{ fontFamily: sans, fontSize: 13, lineHeight: 1.55, color: "#222", margin: 0 }}>
-                  {selected}{mindText ? ` — "${mindText}"` : ""}
-                </p>
-              </div>
-            </div>
-            <SlackBotRow time="4:11 PM">
-              {selected === "There's more I want to come back to" ? (
-                <>
-                  <p style={{ fontFamily: sans, fontSize: 14, lineHeight: 1.65, color: "#1d1c1d", margin: "0 0 6px" }}>
-                    Got it — sounds like there's still ground to cover.{mindText && " Your note will be waiting for you in your next prep."}
-                  </p>
-                  <p style={{ fontFamily: sans, fontSize: 14, lineHeight: 1.65, color: "#1d1c1d", margin: "0 0 14px" }}>
-                    A couple of things I can do from here:
-                  </p>
-                  {!followUpChoice ? (
-                    <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                      <button
-                        onClick={() => setFollowUpChoice("add-topic")}
-                        style={{ all: "unset", cursor: "pointer", fontFamily: sans, fontSize: 13, border: `1px solid ${token.rule}`, padding: "9px 16px", borderRadius: 20, color: "#444", textAlign: "left" }}
-                      >
-                        Add this to my next 1:1 with Connie
-                      </button>
-                      <button
-                        onClick={() => setFollowUpChoice("draft-dm")}
-                        style={{ all: "unset", cursor: "pointer", fontFamily: sans, fontSize: 13, border: `1px solid ${token.rule}`, padding: "9px 16px", borderRadius: 20, color: "#444", textAlign: "left" }}
-                      >
-                        Help me draft a message to Connie now
-                      </button>
-                      <button
-                        onClick={() => setFollowUpChoice("just-note")}
-                        style={{ all: "unset", cursor: "pointer", fontFamily: sans, fontSize: 13, border: `1px solid ${token.rule}`, padding: "9px 16px", borderRadius: 20, color: "#444", textAlign: "left" }}
-                      >
-                        Just keep it noted for now
-                      </button>
-                    </div>
-                  ) : (
-                    <>
-                      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 14 }}>
-                        <div style={{ background: "#e8f5ff", border: "1px solid #c8e4fa", borderRadius: "14px 14px 2px 14px", padding: "9px 15px", maxWidth: "80%" }}>
-                          <p style={{ fontFamily: sans, fontSize: 13, lineHeight: 1.55, color: "#222", margin: 0 }}>
-                            {followUpChoice === "add-topic" ? "Add this to my next 1:1 with Connie"
-                              : followUpChoice === "draft-dm" ? "Help me draft a message to Connie now"
-                              : "Just keep it noted for now"}
-                          </p>
-                        </div>
-                      </div>
-                      <SlackBotRow time="4:12 PM">
-                        <p style={{ fontFamily: sans, fontSize: 14, lineHeight: 1.65, color: "#1d1c1d", margin: 0 }}>
-                          {followUpChoice === "add-topic"
-                            ? "Done — I've added it to your next 1:1 prep with Connie. It'll be the first item you see."
-                            : followUpChoice === "draft-dm"
-                            ? "I've started a draft for you based on what came up today. You can review and send it whenever you're ready — nothing goes out without you."
-                            : "Noted. I'll keep this in your file and surface it before your next 1:1 so it doesn't slip."}
-                        </p>
-                      </SlackBotRow>
-                    </>
-                  )}
-                </>
-              ) : (
-                <p style={{ fontFamily: sans, fontSize: 14, lineHeight: 1.65, color: "#1d1c1d", margin: 0 }}>
-                  {selected === "I got what I needed from this one"
-                    ? "Good to hear. I'll have your next prep ready when the time comes."
-                    : "That's okay — no rush. I'll keep this open and check back before your next 1:1."}
-                  {mindText && " Your note will be waiting for you in your next prep."}
-                </p>
-              )}
-            </SlackBotRow>
-
-            {(selected !== "There's more I want to come back to" || followUpChoice) && (
-              <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 28 }}>
-                <div style={{ flex: 1, borderTop: `1px solid ${token.rule}` }} />
-                <span style={{ fontFamily: mono, fontSize: 9, color: token.muted, letterSpacing: "0.12em", textTransform: "uppercase" }}>loop closed</span>
-                <div style={{ flex: 1, borderTop: `1px solid ${token.rule}` }} />
-              </div>
-            )}
-          </>
-        )}
-      </SlackBotRow>
-    </SlackFullLayout>
-  );
-};
-
-// ─────────────────────────────────────────────────────────────────────────────
-// IC FLOW — DOUG'S PERSPECTIVE
-// ─────────────────────────────────────────────────────────────────────────────
-
-// IC STEP 1: Doug's Slack pre-meeting notification
-const DStep1Slack = ({ onAdvance }: { onAdvance: () => void }) => (
-  <SlackFullLayout person="doug">
-    <SlackBotRow time="8:15 AM">
-      <p style={{ fontFamily: sans, fontSize: 14, lineHeight: 1.65, color: "#1d1c1d", margin: "0 0 8px" }}>
-        Hey Doug — you have a 1:1 with Connie <strong>tomorrow at 10am</strong>.
+     {/* Header */}
+     <div className="mb-8">
+      <p className="text-[12px] font-medium tracking-[0.2em] uppercase text-muted-foreground/70 mb-2" style={monoFont}>
+       Your 1:1 prep
       </p>
-      <p style={{ fontFamily: sans, fontSize: 14, lineHeight: 1.65, color: "#1d1c1d", margin: "0 0 16px" }}>
-        Anything on your mind you'd want to make sure comes up?
+      <h1 className="text-[28px] font-semibold tracking-tight text-foreground" style={{ fontFamily: "var(--font-editorial-wide)" }}>
+       1:1 with Connie Torres
+      </h1>
+      <p className="text-[13px] text-muted-foreground mt-1">Tomorrow · 10:00 AM · 30 min</p>
+     </div>
+
+     {/* Sync indicator */}
+     <div className="flex items-center gap-2 mb-6 px-1">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground/65">
+       <path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
+      </svg>
+      <span className="text-[11px] text-muted-foreground/70">Synced from <span className="font-medium text-muted-foreground/70">Notion · 1:1 with Connie</span></span>
+     </div>
+
+     {/* Context strip - Workleap remembers */}
+     <div className="p-4 rounded-xl bg-[hsl(var(--primary)/0.06)] border-l-[3px] border-primary mb-8">
+      <p className="text-[9px] font-semibold tracking-[0.18em] uppercase text-primary mb-1.5" style={monoFont}>Workleap remembers</p>
+      <p className="text-[12px] leading-relaxed text-foreground/80">
+       You raised your career path in your Dec 3 1:1. No follow-up was documented. This might still be unresolved for you.
       </p>
-
-      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-        {[
-          "I have something I want to raise",
-          "I want to talk about my career path",
-          "I'm good — nothing to add",
-        ].map((label, i) => (
-          <button
-            key={i}
-            onClick={onAdvance}
-            style={{ all: "unset", cursor: "pointer", fontFamily: sans, fontSize: 13, border: `1px solid ${token.rule}`, padding: "9px 16px", borderRadius: 20, color: "#444", textAlign: "left" }}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      <div style={{ fontFamily: mono, fontSize: 9, color: token.muted, marginTop: 10, letterSpacing: "0.08em" }}>
-        tap any option to continue
-      </div>
-    </SlackBotRow>
-  </SlackFullLayout>
-);
-
-// IC STEP 2: Doug surfaces talking points
-const TalkingPointSuggestion = ({ text, onAdd, added }: { text: string; onAdd: () => void; added: boolean }) => (
-  <div style={{ display: "flex", gap: 10, alignItems: "center", padding: "10px 0", borderBottom: `1px solid ${token.rule}` }}>
-    <div style={{ flex: 1, fontFamily: sans, fontSize: 13, color: added ? token.muted : token.ink, lineHeight: 1.4 }}>
-      {text}
-    </div>
-    <button
-      onClick={onAdd}
-      disabled={added}
-      style={{
-        all: "unset", cursor: added ? "default" : "pointer",
-        fontFamily: mono, fontSize: 8, letterSpacing: "0.12em", textTransform: "uppercase",
-        padding: "5px 10px", borderRadius: 3,
-        border: `1px solid ${added ? token.rule : token.ink}`,
-        color: added ? token.muted : token.ink,
-        flexShrink: 0,
-      }}
-    >
-      {added ? "Added" : "+ Add"}
-    </button>
-  </div>
-);
-
-const AgendaContribution = ({ text, shared, onToggleShare }: { text: string; shared: boolean; onToggleShare: () => void }) => (
-  <div style={{ display: "flex", gap: 10, alignItems: "flex-start", padding: "10px 0", borderBottom: `1px solid ${token.rule}` }}>
-    <span style={{ color: token.rule, fontSize: 16, lineHeight: 1, flexShrink: 0, marginTop: 2 }}>·</span>
-    <div style={{ flex: 1 }}>
-      <div style={{ fontFamily: sans, fontSize: 12.5, color: token.ink, lineHeight: 1.4, marginBottom: 5 }}>{text}</div>
       <button
-        onClick={onToggleShare}
-        style={{ all: "unset", cursor: "pointer", fontFamily: mono, fontSize: 8, letterSpacing: "0.1em", textTransform: "uppercase", color: shared ? token.green : token.muted }}
+       onClick={() => add(0)}
+       disabled={added[0]}
+       className={`mt-2 text-[12px] font-semibold transition-colors ${added[0] ? "text-[#27ae60]" : "text-foreground hover:text-foreground/70"}`}
       >
-        {shared ? "✓ Sharing with Connie" : "Keep private — tap to share"}
+       {added[0] ? "Added to your list" : "Add this to your agenda →"}
       </button>
+     </div>
+
+     {/* Suggestion cards */}
+     <p className="text-[10px] font-medium tracking-[0.12em] uppercase text-muted-foreground/70 mb-3" style={monoFont}>
+      Things that might be on your mind
+     </p>
+     <div className="space-y-3 mb-8">
+      {suggestions.slice(1).map((s, i) => {
+       const idx = i + 1;
+       const isAdded = added[idx];
+       return (
+        <div key={i} className="border border-border rounded-xl bg-card overflow-hidden transition-all duration-200">
+         <div className="p-5 flex items-start gap-4">
+          <div className="flex-1 min-w-0">
+           <p className={`text-[14px] font-medium transition-colors ${isAdded ? "text-muted-foreground" : "text-card-foreground"}`}>{s.text}</p>
+           <p className="text-[11px] leading-snug text-muted-foreground/60 mt-1.5">{s.context}</p>
+          </div>
+          <button
+           onClick={() => add(idx)}
+           disabled={isAdded}
+           className={`shrink-0 text-[9px] font-medium tracking-[0.1em] uppercase px-3 py-1.5 rounded-lg border transition-all ${
+            isAdded
+             ? "border-[#27ae60]/30 text-[#27ae60] bg-[#27ae6010]"
+             : "border-border text-foreground hover:bg-secondary cursor-pointer"
+           }`}
+           style={monoFont}
+          >
+           {isAdded ? "Added" : "+ Add"}
+          </button>
+         </div>
+        </div>
+       );
+      })}
+     </div>
+
+     {/* Your agenda - assembled items */}
+     <div className="mb-8">
+      <p className="text-[10px] font-medium tracking-[0.12em] uppercase text-muted-foreground/70 mb-3" style={monoFont}>
+       Your agenda
+      </p>
+
+      <div className="space-y-3">
+       {/* Suggested items that were added */}
+       {suggestions.map((s, i) => added[i] ? (
+        <div key={`s-${i}`} className="border border-border rounded-xl bg-card p-5 flex items-start gap-4">
+         <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2">
+           <p className="text-[14px] font-medium text-card-foreground">{s.text}</p>
+           <span className="text-[9px] px-2 py-0.5 rounded-full bg-primary/10 text-primary shrink-0" style={monoFont}>
+            <Sparkles className="w-2.5 h-2.5 inline mr-0.5" style={{ verticalAlign: "-1px" }} />Suggested
+           </span>
+          </div>
+          <button
+           onClick={() => toggleShare(i)}
+           className={`mt-2 text-[9px] font-medium tracking-[0.1em] uppercase transition-colors ${shared[i] ? "text-[#27ae60]" : "text-muted-foreground/70 hover:text-muted-foreground"}`}
+           style={monoFont}
+          >
+           {shared[i] ? "Sharing with Connie" : "Private - tap to share"}
+          </button>
+         </div>
+        </div>
+       ) : null)}
+
+       {/* Custom topics written by Doug */}
+       {customTopics.map((t, i) => (
+        <div key={`c-${i}`} className="border border-border rounded-xl bg-card p-5 flex items-start gap-4">
+         <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2">
+           <p className="text-[14px] font-medium text-card-foreground">{t.text}</p>
+           <span className="text-[9px] px-2 py-0.5 rounded-full bg-secondary text-muted-foreground shrink-0" style={monoFont}>
+            You
+           </span>
+          </div>
+          <div className="flex items-center gap-3 mt-2">
+           <button
+            onClick={() => toggleCustomShare(i)}
+            className={`text-[9px] font-medium tracking-[0.1em] uppercase transition-colors ${t.shared ? "text-[#27ae60]" : "text-muted-foreground/70 hover:text-muted-foreground"}`}
+            style={monoFont}
+           >
+            {t.shared ? "Sharing with Connie" : "Private - tap to share"}
+           </button>
+           <button
+            onClick={() => removeCustom(i)}
+            className="text-[9px] font-medium tracking-[0.1em] uppercase text-muted-foreground/60 hover:text-risk transition-colors"
+            style={monoFont}
+           >
+            Remove
+           </button>
+          </div>
+         </div>
+        </div>
+       ))}
+
+       {/* Free-text input to add your own */}
+       <div className="border border-dashed border-border rounded-xl bg-card/50 p-4">
+        <div className="flex gap-3">
+         <input
+          value={draftTopic}
+          onChange={e => setDraftTopic(e.target.value)}
+          onKeyDown={e => e.key === "Enter" && addCustom()}
+          placeholder="Add your own topic..."
+          className="flex-1 text-[13px] bg-transparent text-card-foreground placeholder:text-muted-foreground/65 outline-none"
+         />
+         <button
+          onClick={addCustom}
+          disabled={!draftTopic.trim()}
+          className={`text-[9px] font-medium tracking-[0.1em] uppercase px-3 py-1.5 rounded-lg border transition-all ${
+           draftTopic.trim() ? "border-foreground/20 text-foreground hover:bg-secondary cursor-pointer" : "border-transparent text-muted-foreground/60"
+          }`}
+          style={monoFont}
+         >
+          + Add
+         </button>
+        </div>
+       </div>
+      </div>
+
+      {hasItems && (
+       <p className="text-[10px] text-muted-foreground/65 mt-3 leading-relaxed" style={monoFont}>
+        Shared items appear in Connie's agenda. Private items are just for you.
+       </p>
+      )}
+     </div>
+
+     {/* Footer CTA */}
+     <div className="mt-8 flex items-center justify-between">
+      <div />
+      <button
+       onClick={onAdvance}
+       className="px-6 py-3 rounded-xl text-[13px] font-semibold text-center transition-opacity hover:opacity-90"
+       style={{ background: "#111827", color: "#fff" }}
+      >
+       {hasItems ? "I'm ready for this 1:1 →" : "Continue without adding items →"}
+      </button>
+     </div>
     </div>
+   </div>
   </div>
+ );
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────
+// PersonProfile — clean, minimal employee profile with tabs
+// Inspired by Pingboard / GoProfiles: header with identity → tabbed content
+// Tabs: Overview (placeholder) | 1:1s (agenda) | Activity (placeholder)
+// ─────────────────────────────────────────────────────────────────────────────
+
+type WorkHistoryEntry = { role: string; company: string; period: string; current?: boolean };
+
+type ProfileData = {
+ name: string;
+ initials: string;
+ pronouns: string;
+ role: string;
+ department: string;
+ location: string;
+ timezone: string;
+ localTime: string;
+ avatarBg: string;
+ avatarColor: string;
+ reportsTo?: string;
+ startDate?: string;
+ employmentType: string; // "Full-time", "Part-time", "Contractor"
+ // Contact & availability
+ email: string;
+ slackHandle: string;
+ officeNumber?: string;
+ workHours: string;
+ preferredContact: string;
+ // Skills & work
+ skills: string[];
+ // Work history — enriched from LinkedIn during onboarding
+ workHistory: WorkHistoryEntry[];
+ education?: string;
+ // Team — direct reports (managers) or teammates (ICs)
+ directReports?: { name: string; initials: string; role: string; avatarBg: string; avatarColor: string }[];
+ teammates?: { name: string; initials: string; role: string; avatarBg: string; avatarColor: string }[];
+ // Previous role at this company (career growth)
+ previousRole?: { title: string; period: string };
+ // Working with me — user-written communication guide
+ workingWithMe?: string;
+ // Social
+ bio: string;
+ interests: string[];
+ linkedin?: string;
+ github?: string;
+ // Private notes the viewer keeps about this person
+ privateMemos: string[];
+ // AI-surfaced signals
+ aiSignals: string[];
+ // Recognition / accolades
+ accolades: { text: string; from: string; date: string }[];
+ // Connections / things in common
+ connections: string[];
+};
+
+const profileDirectory: Record<string, ProfileData> = {
+ "connie": {
+  name: "Connie Torres", initials: "CT", pronouns: "she/her", role: "Engineering Manager", department: "Engineering",
+  location: "Toronto, ON", timezone: "EST", localTime: "4:45 PM",
+  avatarBg: "#B4ABFF20", avatarColor: "#6C5CE7", reportsTo: "Sarah Chen", startDate: "Mar 2021",
+  employmentType: "Full-time",
+  email: "connie.torres@urbanwonders.co", slackHandle: "@connie.torres", officeNumber: "T-412",
+  workHours: "9 AM – 5:30 PM EST", preferredContact: "Slack",
+  skills: ["People Management", "Sprint Planning", "React", "System Design", "Mentorship"],
+  workHistory: [
+   { role: "Engineering Manager", company: "Urban Wonders", period: "Mar 2021 – Present", current: true },
+   { role: "Senior Software Engineer", company: "Shopify", period: "Jun 2018 – Feb 2021" },
+   { role: "Software Engineer", company: "Shopify", period: "Jan 2016 – May 2018" },
+  ],
+  education: "B.Sc. Computer Science, University of Toronto",
+  previousRole: { title: "Senior Software Engineer", period: "Mar 2021 – Nov 2022" },
+  directReports: [
+   { name: "Doug Lim", initials: "DL", role: "Software Engineer", avatarBg: "#e67e2218", avatarColor: "#e67e22" },
+   { name: "Alex Kim", initials: "AK", role: "Software Engineer", avatarBg: "#27ae6018", avatarColor: "#27ae60" },
+   { name: "Sam Okafor", initials: "SO", role: "Software Engineer", avatarBg: "#3498db18", avatarColor: "#3498db" },
+   { name: "Maya Patel", initials: "MP", role: "QA Engineer", avatarBg: "#e74c3c18", avatarColor: "#e74c3c" },
+   { name: "Jordan Lee", initials: "JL", role: "Jr. Developer", avatarBg: "#f39c1218", avatarColor: "#f39c12" },
+   { name: "Chris Wu", initials: "CW", role: "DevOps", avatarBg: "#9b59b618", avatarColor: "#9b59b6" },
+  ],
+  workingWithMe: "I'm a morning person — my best thinking happens before noon. I prefer Slack for quick things and docs for anything that needs a paper trail. If I'm slow to respond, it's not personal — I batch my messages. I value directness and appreciate when people flag blockers early rather than waiting for standup.",
+  bio: "Engineering manager who believes the best code comes from teams that actually talk to each other. Previously at Shopify. Trail runner, amateur ceramicist, and the person who always brings banana bread to offsites.",
+  interests: ["Trail running", "Ceramics", "Board games", "Sci-fi novels"],
+  linkedin: "https://linkedin.com/in/connietorres", github: "https://github.com/connietorres",
+  privateMemos: [
+   "Connie prefers async check-ins over video calls on Mondays",
+   "She's been exploring a senior director path — raised it in our last skip-level",
+   "Her daughter started kindergarten in September, mornings can be hectic"
+  ],
+  aiSignals: [
+   "Manager effectiveness score trending up (+4pts in 6 months)",
+   "Team engagement under Connie is 2nd highest in the org",
+   "Has had consistent 1:1 cadence with all 6 direct reports"
+  ],
+  accolades: [
+   { text: "Exceptional mentorship during the Q3 onboarding sprint", from: "Sarah Chen", date: "Feb 2026" },
+   { text: "Good Vibe: Always makes time for skip-levels even when swamped", from: "Doug Lim", date: "Jan 2026" },
+   { text: "Team MVP for shipping the Platform migration on schedule", from: "Engineering", date: "Dec 2025" },
+  ],
+  connections: ["Both joined in 2021", "Both on the Engineering org", "Both based in Eastern timezone"],
+ },
+ "doug": {
+  name: "Doug Lim", initials: "DL", pronouns: "he/him", role: "Software Engineer", department: "Engineering",
+  location: "Montreal, QC", timezone: "EST", localTime: "4:45 PM",
+  avatarBg: "#e67e2218", avatarColor: "#e67e22", reportsTo: "Connie Torres", startDate: "Sep 2022",
+  employmentType: "Full-time",
+  email: "doug.lim@urbanwonders.co", slackHandle: "@doug.lim", officeNumber: "M-208",
+  workHours: "10 AM – 6 PM EST", preferredContact: "Slack DM",
+  skills: ["TypeScript", "React", "Node.js", "GraphQL", "Testing"],
+  workHistory: [
+   { role: "Software Engineer", company: "Urban Wonders", period: "Sep 2022 – Present", current: true },
+   { role: "Junior Developer", company: "Lightspeed Commerce", period: "May 2020 – Aug 2022" },
+  ],
+  education: "B.Eng. Software Engineering, McGill University",
+  teammates: [
+   { name: "Alex Kim", initials: "AK", role: "Software Engineer", avatarBg: "#27ae6018", avatarColor: "#27ae60" },
+   { name: "Sam Okafor", initials: "SO", role: "Software Engineer", avatarBg: "#3498db18", avatarColor: "#3498db" },
+   { name: "Maya Patel", initials: "MP", role: "QA Engineer", avatarBg: "#e74c3c18", avatarColor: "#e74c3c" },
+   { name: "Jordan Lee", initials: "JL", role: "Jr. Developer", avatarBg: "#f39c1218", avatarColor: "#f39c12" },
+   { name: "Chris Wu", initials: "CW", role: "DevOps", avatarBg: "#9b59b618", avatarColor: "#9b59b6" },
+  ],
+  workingWithMe: "I work best with headphones on — if I'm in flow, a Slack DM is better than a tap on the shoulder. I like written feedback because I process things better on my own time. I'm always happy to pair-program though, just give me a heads-up so I can context-switch.",
+  bio: "Full-stack engineer who gets excited about performance optimization and clean APIs. I play bass in a terrible cover band and my dog Pippin is the real star of my Slack profile.",
+  interests: ["Bass guitar", "Rock climbing", "Dog parks", "Mechanical keyboards"],
+  linkedin: "https://linkedin.com/in/douglim",
+  privateMemos: [
+   "Doug has a new dog named Pippin — he's very excited about it",
+   "He raised interest in a senior role during the Dec 12 conversation — no follow-up documented yet",
+   "Prefers written feedback over verbal; takes time to process before responding",
+   "His anniversary is coming up in September — 3 years"
+  ],
+  aiSignals: [
+   "Career conversation from Dec 12 has no documented follow-up",
+   "Recognition received has dropped — none in 6 weeks",
+   "Slack activity declining for 3 consecutive weeks",
+   "Jira velocity down 15% from baseline"
+  ],
+  accolades: [
+   { text: "Good Vibe: Stayed late to help QA with the release blocker", from: "Priya Patel", date: "Jan 2026" },
+   { text: "Solid code review on the authentication refactor", from: "Connie Torres", date: "Dec 2025" },
+  ],
+  connections: ["Both on the Engineering org", "Both based in Eastern timezone", "Both enjoy board games"],
+ },
+};
+
+// ── Kebab menu with overflow actions ──
+const KebabMenu = ({ personKey }: { personKey: string }) => {
+ const [open, setOpen] = useState(false);
+ const [memoOpen, setMemoOpen] = useState(false);
+ const [memoText, setMemoText] = useState("");
+ const ref = useRef<HTMLDivElement>(null);
+
+ useEffect(() => {
+  if (!open) return;
+  const handler = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
+  document.addEventListener("mousedown", handler);
+  return () => document.removeEventListener("mousedown", handler);
+ }, [open]);
+
+ return (
+  <div className="relative" ref={ref}>
+   <button
+    onClick={() => setOpen(!open)}
+    className="flex items-center justify-center min-h-[36px] min-w-[36px] rounded-lg border border-border hover:bg-secondary transition-colors"
+    aria-label="More actions"
+   >
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+   </button>
+   {open && (
+    <div className="absolute right-0 top-full mt-1 w-56 bg-card border border-border rounded-xl shadow-lg z-30 overflow-hidden">
+     <button
+      onClick={() => { setOpen(false); /* Good Vibe action placeholder */ }}
+      className="w-full flex items-center gap-3 px-4 py-3 text-[13px] text-foreground hover:bg-secondary transition-colors text-left min-h-[44px]"
+     >
+      <span className="text-[16px]">✨</span> Send Good Vibe
+     </button>
+     <button
+      onClick={() => { setOpen(false); setMemoOpen(true); }}
+      className="w-full flex items-center gap-3 px-4 py-3 text-[13px] text-foreground hover:bg-secondary transition-colors text-left min-h-[44px] border-t border-border/50"
+     >
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      <div>
+       <span>Add private note</span>
+       <p className="text-[10px] text-muted-foreground mt-0.5">Only visible to you</p>
+      </div>
+     </button>
+    </div>
+   )}
+   {/* Private note modal */}
+   {memoOpen && (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm" onClick={() => setMemoOpen(false)}>
+     <div className="bg-card border border-border rounded-2xl shadow-2xl w-full max-w-md p-6" onClick={e => e.stopPropagation()} data-modal>
+      <div className="flex items-center gap-2 mb-1">
+       <h3 className="text-[15px] font-semibold text-foreground">Private note</h3>
+       <span className="text-[10px] font-medium text-muted-foreground bg-secondary px-2 py-0.5 rounded-full">Only you</span>
+      </div>
+      <p className="text-[12px] text-muted-foreground mb-4">This note is private to you and won't be shared with {profileDirectory[personKey]?.name?.split(" ")[0] || "them"}.</p>
+      <textarea
+       value={memoText}
+       onChange={e => setMemoText(e.target.value)}
+       placeholder="e.g., Doug mentioned wanting to learn GraphQL..."
+       className="w-full text-[13px] bg-secondary/50 border border-border rounded-xl px-4 py-3 min-h-[80px] outline-none focus:ring-1 focus:ring-ring text-foreground placeholder:text-muted-foreground resize-none"
+      />
+      <div className="flex justify-end gap-2 mt-4">
+       <button onClick={() => setMemoOpen(false)} className="text-[13px] text-muted-foreground hover:text-foreground transition-colors px-4 py-2 min-h-[36px]">Cancel</button>
+       <button onClick={() => { setMemoOpen(false); setMemoText(""); }} className="text-[13px] font-medium bg-primary text-primary-foreground px-4 py-2 rounded-lg min-h-[36px] hover:opacity-90 transition-opacity">Save memo</button>
+      </div>
+     </div>
+    </div>
+   )}
+  </div>
+ );
+};
+
+// ── Social link icon ──
+const SocialIcon = ({ type, url }: { type: "linkedin" | "github"; url: string }) => (
+ <a href={url} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center w-8 h-8 rounded-lg border border-border hover:bg-secondary transition-colors text-muted-foreground hover:text-foreground">
+  {type === "linkedin" ? (
+   <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+  ) : (
+   <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+  )}
+ </a>
 );
 
-const DStep2Surface = ({ onAdvance }: { onAdvance: () => void }) => {
-  const [added, setAdded] = useState([false, false, false]);
-  const add = (i: number) => setAdded(a => a.map((v, j) => j === i ? true : v));
-  const [shared, setShared] = useState([true, false, false]);
-  const toggleShare = (i: number) => setShared(s => s.map((v, j) => j === i ? !v : v));
+const PersonProfile = ({ personKey, viewer: _viewer, onBack, breadcrumbLabel, children }: {
+ personKey: string;
+ viewer: "connie" | "doug"; // kept for potential "viewing as" feature
+ onBack?: () => void;
+ breadcrumbLabel?: string; // e.g. "Directory" — replaces generic "Back"
+ children?: React.ReactNode; // The 1:1 agenda content passed here
+}) => {
+ const person = profileDirectory[personKey];
+ const [activeTab, setActiveTab] = useState<"details" | "about" | "one-on-ones" | "recognition">("one-on-ones");
 
-  const suggestions = [
-    "Follow up on the career path conversation from December",
-    "I've been feeling like my work hasn't been getting noticed lately",
-    "I'd like some clarity on where I stand and what's next for me",
-  ];
+ if (!person) return <div className="p-8 text-muted-foreground">Profile not found</div>;
 
-  const hasItems = suggestions.some((_, i) => added[i]);
+ // Tab order follows user interaction flow: reach them → know them → work together → track record
+ const tabs = [
+  { key: "details" as const, label: "Details" },
+  { key: "about" as const, label: "About" },
+  { key: "one-on-ones" as const, label: "1:1s" },
+  { key: "recognition" as const, label: "Recognition" },
+ ];
 
-  return (
-    <WLNextChrome breadcrumb="1:1 Prep · Connie Torres">
-      <div style={{ maxWidth: 480 }}>
-        <div style={{ border: `1px solid ${token.ink}`, background: token.white, padding: "24px 28px", borderRadius: 4 }}>
-          <div style={{ fontFamily: serif, fontSize: 20, fontWeight: 400, marginBottom: 4 }}>
-            What do you want to bring to this 1:1?
-          </div>
-          <div style={{ fontFamily: mono, fontSize: 9, color: token.muted, letterSpacing: "0.1em", marginBottom: 20 }}>
-            TOMORROW · CONNIE · 10:00AM
-          </div>
-          <Divider />
+ const monoFont: React.CSSProperties = { fontFamily: "'SF Mono', 'Fira Code', Menlo, Consolas, monospace" };
 
-          {/* Proactive "Workleap remembers" card */}
-          <div style={{ background: token.faint, border: `1px solid ${token.rule}`, borderLeft: `3px solid ${token.ink}`, padding: "12px 14px", marginBottom: 16, borderRadius: 3 }}>
-            <div style={{ fontFamily: mono, fontSize: 8, letterSpacing: "0.15em", textTransform: "uppercase", color: token.muted, marginBottom: 6 }}>
-              Workleap remembers
-            </div>
-            <p style={{ fontFamily: sans, fontSize: 13, lineHeight: 1.6, color: token.ink, margin: "0 0 10px" }}>
-              You raised your career path in your December 3rd 1:1. There's no record of a follow-up. This might still be unresolved for you.
-            </p>
-            <button
-              onClick={() => add(0)}
-              disabled={added[0]}
-              style={{ all: "unset", cursor: added[0] ? "default" : "pointer", fontFamily: sans, fontSize: 12, fontWeight: 600, color: added[0] ? token.muted : token.ink }}
-            >
-              {added[0] ? "✓ Added to your list" : "Add this to your agenda →"}
-            </button>
-          </div>
+ return (
+  <div className="max-w-full lg:max-w-[85%] xl:max-w-[70%] mx-auto pb-24">
+   {/* Back link / breadcrumb */}
+   {onBack && (
+    <button onClick={onBack} className="flex items-center gap-1.5 text-[13px] text-muted-foreground hover:text-foreground transition-colors mb-6 min-h-[36px]">
+     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+     {breadcrumbLabel || "Back"}
+    </button>
+   )}
 
-          <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: "0.15em", textTransform: "uppercase", color: token.muted, marginBottom: 2 }}>
-            Other things that might be on your mind
-          </div>
-          <div style={{ marginBottom: 16 }}>
-            {suggestions.slice(1).map((s, i) => (
-              <TalkingPointSuggestion key={i} text={s} added={added[i + 1]} onAdd={() => add(i + 1)} />
-            ))}
-          </div>
+   {/* ── Profile Header ── */}
+   <div className="flex items-start gap-6 mb-8">
+    <PhotoAvatar initials={person.initials} name={person.name} size="w-20 h-20" rounded="rounded-2xl" />
 
-          {hasItems && (
-            <>
-              <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: "0.15em", textTransform: "uppercase", color: token.muted, marginBottom: 4, marginTop: 4 }}>
-                What you're bringing to this 1:1
-              </div>
-              <div style={{ marginBottom: 12 }}>
-                {suggestions.map((s, i) => added[i] ? (
-                  <AgendaContribution key={i} text={s} shared={shared[i]} onToggleShare={() => toggleShare(i)} />
-                ) : null)}
-              </div>
-              <div style={{ fontFamily: mono, fontSize: 9, color: token.muted, letterSpacing: "0.08em", lineHeight: 1.65, marginBottom: 16 }}>
-                Items shared with Connie will appear in her agenda. Private items are just for you.
-              </div>
-            </>
-          )}
+    <div className="flex-1 min-w-0">
+     {/* Name + pronouns */}
+     <div className="flex items-baseline gap-2">
+      <h1 className="text-[28px] font-semibold tracking-tight text-foreground leading-tight">{person.name}</h1>
+      <span className="text-[12px] text-muted-foreground">{person.pronouns}</span>
+     </div>
+     {/* Role · Department */}
+     <p className="text-[15px] text-muted-foreground mt-0.5">{person.role} · {person.department}</p>
+     {/* Reports to — own line */}
+     {person.reportsTo && (
+      <p className="text-[13px] text-muted-foreground mt-0.5">Reports to <span className="text-foreground font-medium">{person.reportsTo}</span></p>
+     )}
+     {/* Metadata row */}
+     <div className="flex items-center gap-4 mt-3 flex-wrap">
+      <span className="text-[12px] text-muted-foreground flex items-center gap-1.5">
+       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+       {person.location}
+      </span>
+      <span className="text-[12px] text-muted-foreground flex items-center gap-1.5">
+       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+       {person.localTime} local time ({person.timezone})
+      </span>
+      {person.startDate && (
+       <span className="text-[12px] text-muted-foreground flex items-center gap-1.5">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        Joined {person.startDate}
+       </span>
+      )}
+     </div>
+    </div>
 
-          <Divider />
-          <button
-            onClick={onAdvance}
-            style={{
-              all: "unset", cursor: "pointer",
-              width: "100%", background: token.ink,
-              color: token.white, fontFamily: sans, fontSize: 13, fontWeight: 600,
-              padding: "13px 20px", textAlign: "center", borderRadius: 4, boxSizing: "border-box",
-            }}
-          >
-            {hasItems ? "I'm ready for this 1:1 →" : "Continue without adding items →"}
-          </button>
+    {/* Kebab menu */}
+    <KebabMenu personKey={personKey} />
+   </div>
+
+   {/* ── Tabs ── */}
+   <div className="border-b border-border mb-6">
+    <div className="flex gap-0">
+     {tabs.map(tab => (
+      <button
+       key={tab.key}
+       onClick={() => setActiveTab(tab.key)}
+       className={`px-5 py-3 text-[13px] font-medium transition-colors relative min-h-[44px] ${
+        activeTab === tab.key ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+       }`}
+      >
+       {tab.label}
+       {activeTab === tab.key && <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-primary rounded-full" />}
+      </button>
+     ))}
+    </div>
+   </div>
+
+   {/* ══ DETAILS TAB ══ */}
+   {activeTab === "details" && (
+    <div className="space-y-6">
+     {/* Row 1: Contact & Availability + Work Style */}
+     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      {/* Contact & Availability */}
+      <div className="border border-border rounded-xl bg-card p-6">
+       <div className="flex items-center justify-between mb-4">
+        <h3 className="text-[14px] font-semibold text-foreground">Contact & Availability</h3>
+        <span className="text-[10px] font-medium text-primary bg-primary/8 px-2 py-0.5 rounded-full">{person.preferredContact} preferred</span>
+       </div>
+       <div className="space-y-3">
+        <div className="flex items-center gap-3">
+         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground shrink-0"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+         <span className="text-[13px] text-foreground">{person.email}</span>
         </div>
+        <div className="flex items-center gap-3">
+         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground shrink-0"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+         <span className="text-[13px] text-foreground">{person.slackHandle}</span>
+        </div>
+        {person.officeNumber && (
+         <div className="flex items-center gap-3">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground shrink-0"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+          <span className="text-[13px] text-foreground">Office {person.officeNumber}</span>
+         </div>
+        )}
+        <div className="flex items-center gap-3">
+         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground shrink-0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+         <span className="text-[13px] text-foreground">{person.workHours}</span>
+        </div>
+        <div className="flex items-center gap-3">
+         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground shrink-0"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+         <span className="text-[13px] text-muted-foreground">{person.employmentType} · Joined {person.startDate}</span>
+        </div>
+       </div>
       </div>
-    </WLNextChrome>
-  );
+
+      {/* Skills & Proficiencies */}
+      <div className="border border-border rounded-xl bg-card p-6">
+       <h3 className="text-[14px] font-semibold text-foreground mb-4">Skills & Proficiencies</h3>
+       <div className="flex flex-wrap gap-1.5 mb-4">
+        {person.skills.map(s => <span key={s} className="text-[11px] font-medium text-foreground/80 bg-secondary px-2.5 py-1 rounded-full">{s}</span>)}
+       </div>
+       {person.education && (
+        <div className="pt-3 border-t border-border/50">
+         <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider mb-1" style={monoFont}>Education</p>
+         <p className="text-[13px] text-foreground">{person.education}</p>
+        </div>
+       )}
+       {person.previousRole && (
+        <div className="pt-3 mt-3 border-t border-border/50">
+         <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider mb-1" style={monoFont}>Previous role here</p>
+         <p className="text-[13px] text-foreground">{person.previousRole.title}</p>
+         <p className="text-[11px] text-muted-foreground">{person.previousRole.period}</p>
+        </div>
+       )}
+      </div>
+     </div>
+
+     {/* Row 2: Work History (LinkedIn-synced) + Team */}
+     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      {/* Work History — LinkedIn enrichment showcase */}
+      <div className="border border-border rounded-xl bg-card p-6">
+       <div className="flex items-center justify-between mb-4">
+        <h3 className="text-[14px] font-semibold text-foreground">Work History</h3>
+        <span className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+         <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" className="text-[#0A66C2]"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+         Synced from LinkedIn
+        </span>
+       </div>
+       <div className="space-y-0">
+        {person.workHistory.map((w, i) => (
+         <div key={i} className="flex gap-3 pb-4 last:pb-0">
+          {/* Timeline dot + line */}
+          <div className="flex flex-col items-center pt-1.5">
+           <div className={`w-2 h-2 rounded-full shrink-0 ${w.current ? "bg-primary" : "bg-border"}`} />
+           {i < person.workHistory.length - 1 && <div className="w-px flex-1 bg-border mt-1" />}
+          </div>
+          <div className="flex-1 min-w-0 pb-1">
+           <p className="text-[13px] font-medium text-foreground">{w.role}</p>
+           <p className="text-[12px] text-muted-foreground">{w.company} · {w.period}</p>
+          </div>
+         </div>
+        ))}
+       </div>
+      </div>
+
+      {/* Team card — direct reports for managers, teammates for ICs */}
+      <div className="border border-border rounded-xl bg-card p-6">
+       <h3 className="text-[14px] font-semibold text-foreground mb-4">
+        {person.directReports ? "Direct Reports" : "Team"}
+       </h3>
+       <div className="space-y-2.5">
+        {(person.directReports || person.teammates || []).map((t, i) => (
+         <div key={i} className="flex items-center gap-3">
+          <PhotoAvatar initials={t.initials} name={t.name} size="w-7 h-7" />
+          <div className="flex-1 min-w-0">
+           <p className="text-[13px] font-medium text-foreground leading-tight">{t.name}</p>
+           <p className="text-[11px] text-muted-foreground">{t.role}</p>
+          </div>
+         </div>
+        ))}
+       </div>
+      </div>
+     </div>
+
+     {/* Row 3: Working With Me — user-authored communication guide */}
+     {person.workingWithMe && (
+      <div className="border border-border rounded-xl bg-card p-6">
+       <div className="flex items-center gap-2 mb-3">
+        <h3 className="text-[14px] font-semibold text-foreground">Working with me</h3>
+        <span className="text-[10px] text-muted-foreground">Written by {person.name.split(" ")[0]}</span>
+       </div>
+       <p className="text-[13px] leading-relaxed text-muted-foreground">{person.workingWithMe}</p>
+      </div>
+     )}
+    </div>
+   )}
+
+   {/* ══ ABOUT TAB ══ */}
+   {activeTab === "about" && (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+     {/* Bio + interests + socials */}
+     <div className="space-y-6">
+      <div className="border border-border rounded-xl bg-card p-6">
+       <h3 className="text-[14px] font-semibold text-foreground mb-3">Bio</h3>
+       <p className="text-[13px] leading-relaxed text-muted-foreground">{person.bio}</p>
+       <div className="mt-4">
+        <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider mb-2" style={monoFont}>Interests</p>
+        <div className="flex flex-wrap gap-1.5">
+         {person.interests.map(i => <span key={i} className="text-[11px] font-medium text-foreground/80 bg-secondary px-2.5 py-1 rounded-full">{i}</span>)}
+        </div>
+       </div>
+       {/* Social links — icon-only */}
+       <div className="flex items-center gap-2 mt-4 pt-4 border-t border-border/50">
+        {person.linkedin && <SocialIcon type="linkedin" url={person.linkedin} />}
+        {person.github && <SocialIcon type="github" url={person.github} />}
+       </div>
+      </div>
+     </div>
+     {/* Connections — things in common (Pingboard-style) */}
+     <div className="border border-border rounded-xl bg-card p-6">
+      <h3 className="text-[14px] font-semibold text-foreground mb-3">What you have in common</h3>
+      <div className="space-y-3">
+       {person.connections.map((c, i) => (
+        <div key={i} className="flex items-center gap-3 text-[13px] text-foreground">
+         <div className="w-1.5 h-1.5 rounded-full bg-primary/40 shrink-0" />
+         {c}
+        </div>
+       ))}
+      </div>
+     </div>
+    </div>
+   )}
+
+   {/* ══ 1:1s TAB — full-width with right sidebar ══ */}
+   {activeTab === "one-on-ones" && (
+    <div className="flex gap-6 items-start">
+     {/* Main agenda area */}
+     <div className="flex-1 min-w-0">{children}</div>
+     {/* Right sidebar — private memos + AI signals */}
+     <div className="w-[280px] shrink-0 space-y-4 hidden lg:block">
+      {/* Private notes — industry-standard term (Fellow, Lattice, 15Five all use "Private notes") */}
+      <div className="border border-border rounded-xl bg-card p-5">
+       <div className="flex items-center justify-between mb-3">
+        <h3 className="text-[13px] font-semibold text-foreground">Private notes</h3>
+        <span className="flex items-center gap-1 text-[10px] font-medium text-muted-foreground bg-secondary px-2 py-0.5 rounded-full">
+         <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+         Only visible to you
+        </span>
+       </div>
+       <div className="space-y-2.5">
+        {person.privateMemos.map((memo, i) => (
+         <div key={i} className="text-[12px] leading-relaxed text-muted-foreground pl-3 border-l-2 border-border">
+          {memo}
+         </div>
+        ))}
+       </div>
+       <button className="mt-3 text-[11px] font-medium text-primary hover:text-primary/80 transition-colors min-h-[36px]">+ Add note</button>
+      </div>
+      {/* AI signals — visually distinct */}
+      <div className="rounded-xl bg-ai-tile p-5">
+       <div className="flex items-center gap-2 mb-3">
+        <Sparkles className="w-3.5 h-3.5 text-ai-tile-muted" />
+        <h3 className="text-[13px] font-semibold text-ai-tile-foreground">Signals</h3>
+       </div>
+       <div className="space-y-2.5">
+        {person.aiSignals.map((signal, i) => (
+         <div key={i} className="text-[12px] leading-relaxed text-ai-tile-foreground/80 pl-3 border-l-2 border-ai-tile-foreground/15">
+          {signal}
+         </div>
+        ))}
+       </div>
+      </div>
+     </div>
+    </div>
+   )}
+
+   {/* ══ RECOGNITION TAB ══ */}
+   {activeTab === "recognition" && (
+    <div className="max-w-2xl">
+     <div className="border border-border rounded-xl bg-card overflow-hidden">
+      {person.accolades.map((a, i) => (
+       <div key={i} className={`p-5 flex items-start gap-4 ${i > 0 ? "border-t border-border/50" : ""}`}>
+        <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center shrink-0 mt-0.5">
+         <span className="text-[14px]">✨</span>
+        </div>
+        <div className="flex-1 min-w-0">
+         <p className="text-[13px] text-foreground leading-relaxed">{a.text}</p>
+         <p className="text-[11px] text-muted-foreground mt-1">From <span className="font-medium text-foreground/80">{a.from}</span> · {a.date}</p>
+        </div>
+       </div>
+      ))}
+     </div>
+    </div>
+   )}
+  </div>
+ );
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Shared 1:1 Agenda - collaborative view reached from both Connie + Doug
+// Shows the merged agenda with lightweight attribution (who added what)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * SharedAgenda — Two-phase 1:1 agenda that lives inside the profile's 1:1 tab
+ *
+ * Phase 1 ("prep"): Sparse view with AI suggestions the viewer can add.
+ *   Header: "1:1 with [other person]" · CTA: "Save agenda"
+ *   Clicking "Save agenda" transitions to phase 2.
+ *
+ * Phase 2 ("agenda"): Full shared view with items from Connie, Doug, and the agent.
+ *   Header: "1:1 with [other person]" · CTA: "Mark this 1:1 done"
+ */
+const SharedAgenda = ({ viewer, onWrapUp }: { viewer: "connie" | "doug"; onWrapUp: () => void }) => {
+ const monoFont: React.CSSProperties = { fontFamily: "'SF Mono', 'Fira Code', Menlo, Consolas, monospace" };
+ const [phase, setPhase] = useState<"prep" | "agenda">("prep");
+ const [noteText, setNoteText] = useState("");
+ const [liveNotes, setLiveNotes] = useState<string[]>([]);
+ const [showHistory, setShowHistory] = useState(false);
+
+ // The other person's name (shown in header)
+ const otherName = viewer === "connie" ? "Doug Lim" : "Connie Torres";
+
+ const addNote = () => { if (noteText.trim()) { setLiveNotes(n => [...n, noteText.trim()]); setNoteText(""); } };
+
+ // ── Prep phase: suggestions the user can add to their agenda ──
+ const connieSuggestions = [
+  { text: "Check in — how have the last few weeks been?", context: "Participation dropped 40% over 3 weeks. Two 1:1s missed without rebooking. Lead with curiosity, not concern." },
+  { text: "Follow up on the December career conversation", context: "Doug raised interest in a senior role on Dec 12. No follow-up was documented." },
+  { text: "Give specific recognition for recent work", context: "No recognition sent in 6 weeks. A specific acknowledgment now carries more weight than a general compliment." },
+  { text: "Leave space for what he wants to raise", context: "Don't fill the full 30 minutes with your agenda. What's on his mind matters as much as what's on yours." },
+ ];
+
+ const dougSuggestions = [
+  { text: "Follow up on the career path conversation from December", context: "You raised your career path in your Dec 3 1:1. No follow-up was documented. This might still be unresolved for you." },
+  { text: "I've been feeling like my work hasn't been getting noticed", context: "No recognition sent or received in 6 weeks. Getting this on the table can help." },
+  { text: "I'd like some clarity on where I stand and what's next", context: "Your last career check-in was in December. Getting alignment now can help shape your next quarter." },
+ ];
+
+ const suggestions = viewer === "connie" ? connieSuggestions : dougSuggestions;
+ const [added, setAdded] = useState<boolean[]>(suggestions.map(() => false));
+ const [customTopics, setCustomTopics] = useState<string[]>([]);
+ const [draftTopic, setDraftTopic] = useState("");
+
+ const addSuggestion = (i: number) => setAdded(a => a.map((v, j) => j === i ? true : v));
+ const addCustom = () => { if (draftTopic.trim()) { setCustomTopics(prev => [...prev, draftTopic.trim()]); setDraftTopic(""); } };
+
+ const hasItems = suggestions.some((_, i) => added[i]) || customTopics.length > 0;
+
+ // ── Agenda phase: merged view with all contributors ──
+ type AgendaEntry = { text: string; author: "connie" | "doug" | "ai"; authorLabel: string; tag?: string };
+
+ const agendaItems: AgendaEntry[] = [
+  { text: "Check in — how have the last few weeks been?", author: "connie", authorLabel: "CT", tag: "edited" },
+  { text: "Follow up on the December career conversation", author: "ai", authorLabel: "AI", tag: "suggested" },
+  { text: "I've been feeling like my work hasn't been getting noticed", author: "doug", authorLabel: "DL" },
+  { text: "Give specific recognition for recent work", author: "connie", authorLabel: "CT" },
+  { text: "Where I stand and what's next", author: "doug", authorLabel: "DL" },
+  { text: "Open floor — anything else on your mind?", author: "connie", authorLabel: "CT" },
+ ];
+
+ const historyLog = [
+  { time: "8:41 AM", person: "Workleap", action: "Generated suggested agenda based on recent signals" },
+  { time: "9:12 AM", person: "Connie", action: "Reviewed and confirmed 4 talking points" },
+  { time: "9:15 AM", person: "Connie", action: "Edited \"Check in\" item to soften opening" },
+  { time: "9:30 AM", person: "Doug", action: "Added \"work hasn't been getting noticed\"" },
+  { time: "9:32 AM", person: "Doug", action: "Added \"where I stand and what's next\"" },
+  { time: "9:33 AM", person: "Doug", action: "Shared 2 items with Connie" },
+ ];
+
+ const authorColor = (a: "connie" | "doug" | "ai") =>
+  a === "connie" ? "#6C5CE7" : a === "doug" ? "#e67e22" : "var(--primary)";
+ const authorBg = (a: "connie" | "doug" | "ai") =>
+  a === "connie" ? "#6C5CE710" : a === "doug" ? "#e67e2210" : "hsl(var(--primary) / 0.08)";
+
+ return (
+  <div>
+   <div className="max-w-[680px] mx-auto">
+    {/* Meeting header — shared between both phases */}
+    <div className="flex items-center justify-between mb-6 pb-4 border-b border-border">
+     <div>
+      <h2 className="text-[18px] font-semibold tracking-tight text-foreground">1:1 with {otherName}</h2>
+      <p className="text-[13px] text-muted-foreground mt-0.5">Tomorrow · 10:00 AM · 30 min</p>
+     </div>
+     {phase === "prep" ? (
+      <button
+       onClick={() => setPhase("agenda")}
+       disabled={!hasItems}
+       className={cn(
+        "text-[13px] font-medium min-h-[36px] px-4 py-2 rounded-lg transition-all",
+        hasItems
+         ? "bg-primary text-primary-foreground hover:opacity-90"
+         : "bg-muted text-muted-foreground cursor-not-allowed"
+       )}
+      >
+       Save agenda
+      </button>
+     ) : (
+      <button
+       onClick={onWrapUp}
+       className="text-[13px] font-medium bg-primary text-primary-foreground hover:opacity-90 transition-opacity min-h-[36px] px-4 py-2 rounded-lg"
+      >
+       Mark this 1:1 done
+      </button>
+     )}
+    </div>
+
+    {/* ════════════════════════════════════════════════════════════
+        PHASE 1: PREP — sparse suggestions to build your agenda
+        ════════════════════════════════════════════════════════════ */}
+    {phase === "prep" && (
+     <div style={{ animation: "fadeIn 0.25s ease-out" }}>
+      {/* Context strip — AI-detected signals */}
+      <div className="p-4 rounded-xl bg-[hsl(var(--primary)/0.06)] border-l-[3px] border-primary mb-8">
+       <div className="flex items-center gap-2 mb-1.5">
+        <Sparkles className="w-3.5 h-3.5 text-primary" />
+        <p className="text-[12px] font-semibold text-primary" style={monoFont}>Workleap sees something</p>
+       </div>
+       <p className="text-[13px] leading-relaxed text-foreground/80">
+        {viewer === "connie"
+         ? "3 signals are converging for Doug — Slack activity down 40%, 2 missed 1:1s, and a career conversation still open from December."
+         : "You raised your career path in your Dec 3 1:1. No follow-up was documented. This might still be unresolved for you."
+        }
+       </p>
+      </div>
+
+      {/* Suggestions */}
+      <p className="text-[12px] font-medium tracking-[0.12em] uppercase text-muted-foreground mb-3" style={monoFont}>
+       {viewer === "connie" ? "Suggested talking points" : "Things that might be on your mind"}
+      </p>
+      <div className="space-y-3 mb-8">
+       {suggestions.map((s, i) => (
+        <div key={i} className="border border-border rounded-xl bg-card p-4">
+         <div className="flex items-start justify-between gap-3">
+          <div className="flex-1 min-w-0">
+           <p className="text-[14px] font-medium text-foreground mb-1">{s.text}</p>
+           <p className="text-[12px] text-muted-foreground leading-relaxed">{s.context}</p>
+          </div>
+          <button
+           onClick={() => addSuggestion(i)}
+           disabled={added[i]}
+           className={cn(
+            "text-[12px] font-semibold shrink-0 transition-colors mt-0.5",
+            added[i] ? "text-[#27ae60]" : "text-primary hover:text-primary/70"
+           )}
+          >
+           {added[i] ? "✓ Added" : "+ Add"}
+          </button>
+         </div>
+        </div>
+       ))}
+      </div>
+
+      {/* Custom topic input */}
+      <p className="text-[12px] font-medium tracking-[0.12em] uppercase text-muted-foreground mb-3" style={monoFont}>
+       Add your own
+      </p>
+      <div className="border border-dashed border-border rounded-xl bg-card/50 p-4 mb-3">
+       <div className="flex gap-3">
+        <input
+         value={draftTopic}
+         onChange={e => setDraftTopic(e.target.value)}
+         onKeyDown={e => e.key === "Enter" && addCustom()}
+         placeholder="Type a topic and press Enter…"
+         className="flex-1 text-[13px] bg-transparent text-card-foreground placeholder:text-muted-foreground/50 outline-none"
+        />
+        {draftTopic.trim() && (
+         <button onClick={addCustom} className="text-[12px] font-semibold text-primary shrink-0">+ Add</button>
+        )}
+       </div>
+      </div>
+      {customTopics.length > 0 && (
+       <div className="space-y-2 mb-6">
+        {customTopics.map((t, i) => (
+         <div key={i} className="flex items-center gap-3 px-4 py-3 border border-border rounded-xl bg-card">
+          <p className="text-[14px] text-foreground flex-1">{t}</p>
+          <button onClick={() => setCustomTopics(prev => prev.filter((_, j) => j !== i))} className="text-[12px] text-muted-foreground hover:text-destructive transition-colors shrink-0">Remove</button>
+         </div>
+        ))}
+       </div>
+      )}
+
+      {/* Your agenda preview — items you've added so far */}
+      {hasItems && (
+       <div className="mt-8 pt-6 border-t border-border">
+        <p className="text-[12px] font-medium tracking-[0.12em] uppercase text-muted-foreground mb-3" style={monoFont}>
+         Your agenda so far
+        </p>
+        <div className="space-y-2">
+         {suggestions.filter((_, i) => added[i]).map((s, i) => (
+          <div key={`s-${i}`} className="flex items-center gap-3 px-4 py-3 rounded-xl bg-secondary/30">
+           <div className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
+           <p className="text-[13px] text-foreground">{s.text}</p>
+          </div>
+         ))}
+         {customTopics.map((t, i) => (
+          <div key={`c-${i}`} className="flex items-center gap-3 px-4 py-3 rounded-xl bg-secondary/30">
+           <div className="w-1.5 h-1.5 rounded-full bg-foreground/40 shrink-0" />
+           <p className="text-[13px] text-foreground">{t}</p>
+          </div>
+         ))}
+        </div>
+       </div>
+      )}
+     </div>
+    )}
+
+    {/* ════════════════════════════════════════════════════════════
+        PHASE 2: AGENDA — full shared view with all contributors
+        ════════════════════════════════════════════════════════════ */}
+    {phase === "agenda" && (
+     <div style={{ animation: "fadeIn 0.3s ease-out" }}>
+      {/* Presence + sync bar */}
+      <div className="flex items-center justify-between mb-8 mt-2">
+       <div className="flex items-center gap-2">
+        <PhotoAvatar initials="CT" name="Connie Torres" size="w-6 h-6" />
+        <PhotoAvatar initials="DL" name="Doug Lim" size="w-6 h-6" />
+        <div className="w-6 h-6 rounded-full flex items-center justify-center" style={{ background: "hsl(var(--primary) / 0.1)" }}>
+         <Sparkles className="w-3 h-3 text-primary" />
+        </div>
+        <span className="text-[12px] text-muted-foreground ml-1">3 contributors · Viewing as {viewer === "connie" ? "Connie" : "Doug"}</span>
+       </div>
+       <div className="flex items-center gap-3">
+        <button
+         onClick={() => setShowHistory(!showHistory)}
+         className={`text-[12px] font-medium transition-colors ${showHistory ? "text-foreground" : "text-muted-foreground/70 hover:text-muted-foreground"}`}
+         style={monoFont}
+        >
+         {showHistory ? "Hide history" : "View history"}
+        </button>
+        <div className="flex items-center gap-1.5 text-muted-foreground/65">
+         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
+         </svg>
+         <span className="text-[12px]" style={monoFont}>Notion</span>
+        </div>
+       </div>
+      </div>
+
+      {/* History panel */}
+      {showHistory && (
+       <div className="mb-6 border border-border rounded-xl bg-card p-5" style={{ animation: "fadeIn 0.2s ease-out" }}>
+        <p className="text-[12px] font-medium tracking-[0.12em] uppercase text-muted-foreground/70 mb-3" style={monoFont}>History</p>
+        <div className="space-y-2.5">
+         {historyLog.map((h, i) => (
+          <div key={i} className="flex items-start gap-3">
+           <span className="text-[12px] text-muted-foreground/65 shrink-0 w-14 pt-px" style={monoFont}>{h.time}</span>
+           <span className="text-[12px] text-muted-foreground/70"><span className="font-medium text-card-foreground">{h.person}</span> {h.action}</span>
+          </div>
+         ))}
+        </div>
+       </div>
+      )}
+
+      {/* Agenda items with attribution */}
+      <div className="space-y-2">
+       {agendaItems.map((item, i) => (
+        <div key={i} className="border border-border rounded-xl bg-card p-4 flex items-start gap-3 group">
+         {item.author === "ai" ? (
+          <div className="w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5" style={{ background: authorBg("ai"), color: authorColor("ai") }}>
+           <Sparkles className="w-3 h-3" />
+          </div>
+         ) : (
+          <PhotoAvatar initials={item.authorLabel} size="w-6 h-6" />
+         )}
+         <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2">
+           <p className="text-[14px] text-card-foreground">{item.text}</p>
+           {item.tag && (
+            <span className="text-[12px] font-medium tracking-wider uppercase px-1.5 py-0.5 rounded-full shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
+             style={{ background: authorBg(item.author), color: authorColor(item.author), ...monoFont }}
+            >{item.tag}</span>
+           )}
+          </div>
+         </div>
+        </div>
+       ))}
+      </div>
+
+      {/* Live notes section */}
+      <div className="mt-8">
+       <p className="text-[12px] font-medium tracking-[0.12em] uppercase text-muted-foreground/70 mb-3" style={monoFont}>
+        Notes
+       </p>
+       <div className="space-y-2 mb-3">
+        {liveNotes.map((n, i) => (
+         <div key={i} className="flex items-start gap-2 px-1">
+          <span className="text-[12px] text-muted-foreground/65 mt-px">•</span>
+          <p className="text-[13px] text-card-foreground leading-relaxed">{n}</p>
+         </div>
+        ))}
+       </div>
+       <div className="border border-dashed border-border rounded-xl bg-card/50 p-4">
+        <div className="flex gap-3">
+         <input
+          value={noteText}
+          onChange={e => setNoteText(e.target.value)}
+          onKeyDown={e => e.key === "Enter" && addNote()}
+          placeholder="Add a note during the meeting…"
+          className="flex-1 text-[13px] bg-transparent text-card-foreground placeholder:text-muted-foreground/50 outline-none"
+         />
+        </div>
+       </div>
+      </div>
+
+      {/* Footer note */}
+      <div className="mt-8 pt-4 border-t border-border">
+       <p className="text-[12px] text-muted-foreground">Both participants will be asked for a quick check-in after the meeting.</p>
+      </div>
+     </div>
+    )}
+   </div>
+  </div>
+ );
 };
 
 // IC STEP 3: Doug's follow-up
 const DStep3FollowUp = () => {
-  const [replied, setReply] = useState<string | null>(null);
-  const [followUpChoice, setFollowUpChoice] = useState<string | null>(null);
+ const [replied, setReply] = useState<string | null>(null);
+ const [followUpChoice, setFollowUpChoice] = useState<string | null>(null);
 
-  const replies = [
-    { label: "We made real progress", followup: "Really glad to hear it. I'll note that the career conversation was addressed. If anything else comes up before the next 1:1, you can always add it here." },
-    { label: "We touched on it — there's more to discuss", followup: null },
-    { label: "We didn't get to it", followup: "That's okay. I'll flag it as still open and make sure it's the first item in your next 1:1 prep — for both you and Connie." },
-  ];
+ const replies = [
+  { label: "We made real progress", followup: "Really glad to hear it. I'll note that the career conversation was addressed. If anything else comes up before the next 1:1, you can always add it here." },
+  { label: "We touched on it- there's more to discuss", followup: null },
+  { label: "We didn't get to it", followup: "That's okay. I'll flag it as still open and make sure it's the first item in your next 1:1 prep- for both you and Connie." },
+ ];
 
-  const needsFollowUp = replied === "We touched on it — there's more to discuss";
+ const needsFollowUp = replied === "We touched on it- there's more to discuss";
 
-  return (
-    <SlackFullLayout person="doug">
-      <SlackBotRow time="4:10 PM">
-        <p style={{ fontFamily: sans, fontSize: 14, lineHeight: 1.65, color: "#1d1c1d", margin: "0 0 6px" }}>
-          Hey Doug — how did the 1:1 go today?
-        </p>
-        <p style={{ fontFamily: sans, fontSize: 14, lineHeight: 1.65, color: "#1d1c1d", margin: "0 0 16px" }}>
-          Did the career path conversation get the follow-up it needed?
-        </p>
+ return (
+  <SlackFullLayout person="doug">
+   <SlackBotRow time="4:10 PM">
+    <p style={{ fontFamily: sans, fontSize: 14, lineHeight: 1.65, color: "#1d1c1d", margin: "0 0 6px" }}>
+     Hey Doug- how did the 1:1 go today?
+    </p>
+    <p style={{ fontFamily: sans, fontSize: 14, lineHeight: 1.65, color: "#1d1c1d", margin: "0 0 16px" }}>
+     Did the career path conversation get the follow-up it needed?
+    </p>
 
-        {!replied && (
-          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-            {replies.map((r, i) => (
-              <button
-                key={i}
-                onClick={() => setReply(r.label)}
-                style={{ all: "unset", cursor: "pointer", fontFamily: sans, fontSize: 13, border: `1px solid ${token.rule}`, padding: "9px 16px", borderRadius: 20, color: "#444", textAlign: "left" }}
-              >
-                {r.label}
-              </button>
-            ))}
+    {!replied && (
+     <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+      {replies.map((r, i) => (
+       <button
+        key={i}
+        onClick={() => setReply(r.label)}
+        style={{ all: "unset", cursor: "pointer", fontFamily: sans, fontSize: 13, border: `1px solid ${token.rule}`, padding: "9px 16px", borderRadius: 20, color: "#444", textAlign: "left" }}
+       >
+        {r.label}
+       </button>
+      ))}
+     </div>
+    )}
+   </SlackBotRow>
+
+   {replied && (
+    <div style={{ marginTop: 16 }}>
+     <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 14 }}>
+      <div style={{ background: "#e8f5ff", border: "1px solid #c8e4fa", borderRadius: "14px 14px 2px 14px", padding: "9px 15px", maxWidth: "80%" }}>
+       <p style={{ fontFamily: sans, fontSize: 13, lineHeight: 1.55, color: "#222", margin: 0 }}>{replied}</p>
+      </div>
+     </div>
+
+     {needsFollowUp ? (
+      <SlackBotRow time="4:11 PM">
+       <p style={{ fontFamily: sans, fontSize: 14, lineHeight: 1.65, color: "#1d1c1d", margin: "0 0 6px" }}>
+        Got it- sounds like there's still ground to cover.
+       </p>
+       <p style={{ fontFamily: sans, fontSize: 14, lineHeight: 1.65, color: "#1d1c1d", margin: "0 0 14px" }}>
+        A couple of things I can do from here:
+       </p>
+       {!followUpChoice ? (
+        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+         <button
+          onClick={() => setFollowUpChoice("add-topic")}
+          style={{ all: "unset", cursor: "pointer", fontFamily: sans, fontSize: 13, border: `1px solid ${token.rule}`, padding: "9px 16px", borderRadius: 20, color: "#444", textAlign: "left" }}
+         >
+          Add this to my next 1:1 with Connie
+         </button>
+         <button
+          onClick={() => setFollowUpChoice("draft-dm")}
+          style={{ all: "unset", cursor: "pointer", fontFamily: sans, fontSize: 13, border: `1px solid ${token.rule}`, padding: "9px 16px", borderRadius: 20, color: "#444", textAlign: "left" }}
+         >
+          Help me draft a message to Connie now
+         </button>
+         <button
+          onClick={() => setFollowUpChoice("just-note")}
+          style={{ all: "unset", cursor: "pointer", fontFamily: sans, fontSize: 13, border: `1px solid ${token.rule}`, padding: "9px 16px", borderRadius: 20, color: "#444", textAlign: "left" }}
+         >
+          Just keep it noted for now
+         </button>
+        </div>
+       ) : (
+        <>
+         <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 14 }}>
+          <div style={{ background: "#e8f5ff", border: "1px solid #c8e4fa", borderRadius: "14px 14px 2px 14px", padding: "9px 15px", maxWidth: "80%" }}>
+           <p style={{ fontFamily: sans, fontSize: 13, lineHeight: 1.55, color: "#222", margin: 0 }}>
+            {followUpChoice === "add-topic" ? "Add this to my next 1:1 with Connie"
+             : followUpChoice === "draft-dm" ? "Help me draft a message to Connie now"
+             : "Just keep it noted for now"}
+           </p>
           </div>
-        )}
+         </div>
+         <SlackBotRow time="4:12 PM">
+          <p style={{ fontFamily: sans, fontSize: 14, lineHeight: 1.65, color: "#1d1c1d", margin: 0 }}>
+           {followUpChoice === "add-topic"
+            ? "Done- I've added it to your next 1:1 prep with Connie. It'll be the first item you see."
+            : followUpChoice === "draft-dm"
+            ? "I've started a draft for you based on what came up today. You can review and send it whenever you're ready- nothing goes out without you."
+            : "Noted. I'll keep this in your file and surface it before your next 1:1 so it doesn't slip."}
+          </p>
+         </SlackBotRow>
+        </>
+       )}
       </SlackBotRow>
+     ) : (
+      <SlackBotRow time="4:11 PM">
+       <p style={{ fontFamily: sans, fontSize: 14, lineHeight: 1.65, color: "#1d1c1d", margin: 0 }}>
+        {replies.find(r => r.label === replied)?.followup}
+       </p>
+      </SlackBotRow>
+     )}
+    </div>
+   )}
 
-      {replied && (
-        <div style={{ marginTop: 16 }}>
-          <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 14 }}>
-            <div style={{ background: "#e8f5ff", border: "1px solid #c8e4fa", borderRadius: "14px 14px 2px 14px", padding: "9px 15px", maxWidth: "80%" }}>
-              <p style={{ fontFamily: sans, fontSize: 13, lineHeight: 1.55, color: "#222", margin: 0 }}>{replied}</p>
-            </div>
-          </div>
-
-          {needsFollowUp ? (
-            <SlackBotRow time="4:11 PM">
-              <p style={{ fontFamily: sans, fontSize: 14, lineHeight: 1.65, color: "#1d1c1d", margin: "0 0 6px" }}>
-                Got it — sounds like there's still ground to cover.
-              </p>
-              <p style={{ fontFamily: sans, fontSize: 14, lineHeight: 1.65, color: "#1d1c1d", margin: "0 0 14px" }}>
-                A couple of things I can do from here:
-              </p>
-              {!followUpChoice ? (
-                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                  <button
-                    onClick={() => setFollowUpChoice("add-topic")}
-                    style={{ all: "unset", cursor: "pointer", fontFamily: sans, fontSize: 13, border: `1px solid ${token.rule}`, padding: "9px 16px", borderRadius: 20, color: "#444", textAlign: "left" }}
-                  >
-                    Add this to my next 1:1 with Connie
-                  </button>
-                  <button
-                    onClick={() => setFollowUpChoice("draft-dm")}
-                    style={{ all: "unset", cursor: "pointer", fontFamily: sans, fontSize: 13, border: `1px solid ${token.rule}`, padding: "9px 16px", borderRadius: 20, color: "#444", textAlign: "left" }}
-                  >
-                    Help me draft a message to Connie now
-                  </button>
-                  <button
-                    onClick={() => setFollowUpChoice("just-note")}
-                    style={{ all: "unset", cursor: "pointer", fontFamily: sans, fontSize: 13, border: `1px solid ${token.rule}`, padding: "9px 16px", borderRadius: 20, color: "#444", textAlign: "left" }}
-                  >
-                    Just keep it noted for now
-                  </button>
-                </div>
-              ) : (
-                <>
-                  <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 14 }}>
-                    <div style={{ background: "#e8f5ff", border: "1px solid #c8e4fa", borderRadius: "14px 14px 2px 14px", padding: "9px 15px", maxWidth: "80%" }}>
-                      <p style={{ fontFamily: sans, fontSize: 13, lineHeight: 1.55, color: "#222", margin: 0 }}>
-                        {followUpChoice === "add-topic" ? "Add this to my next 1:1 with Connie"
-                          : followUpChoice === "draft-dm" ? "Help me draft a message to Connie now"
-                          : "Just keep it noted for now"}
-                      </p>
-                    </div>
-                  </div>
-                  <SlackBotRow time="4:12 PM">
-                    <p style={{ fontFamily: sans, fontSize: 14, lineHeight: 1.65, color: "#1d1c1d", margin: 0 }}>
-                      {followUpChoice === "add-topic"
-                        ? "Done — I've added it to your next 1:1 prep with Connie. It'll be the first item you see."
-                        : followUpChoice === "draft-dm"
-                        ? "I've started a draft for you based on what came up today. You can review and send it whenever you're ready — nothing goes out without you."
-                        : "Noted. I'll keep this in your file and surface it before your next 1:1 so it doesn't slip."}
-                    </p>
-                  </SlackBotRow>
-                </>
-              )}
-            </SlackBotRow>
-          ) : (
-            <SlackBotRow time="4:11 PM">
-              <p style={{ fontFamily: sans, fontSize: 14, lineHeight: 1.65, color: "#1d1c1d", margin: 0 }}>
-                {replies.find(r => r.label === replied)?.followup}
-              </p>
-            </SlackBotRow>
-          )}
-        </div>
-      )}
-
-      {replied && (!needsFollowUp || followUpChoice) && (
-        <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 28 }}>
-          <div style={{ flex: 1, borderTop: `1px solid ${token.rule}` }} />
-          <span style={{ fontFamily: mono, fontSize: 9, color: token.muted, letterSpacing: "0.12em", textTransform: "uppercase" }}>loop closed</span>
-          <div style={{ flex: 1, borderTop: `1px solid ${token.rule}` }} />
-        </div>
-      )}
-    </SlackFullLayout>
-  );
+   {replied && (!needsFollowUp || followUpChoice) && (
+    <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 28 }}>
+     <div style={{ flex: 1, borderTop: `1px solid ${token.rule}` }} />
+     <span style={{ fontFamily: mono, fontSize: 9, color: token.muted, letterSpacing: "0.12em", textTransform: "uppercase" }}>loop closed</span>
+     <div style={{ flex: 1, borderTop: `1px solid ${token.rule}` }} />
+    </div>
+   )}
+  </SlackFullLayout>
+ );
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Sticky footer — dark-themed navigation strip
+// Sticky footer- dark-themed navigation strip
 // Replaces the old top header. Persona toggle + step counter + back/next.
 // ─────────────────────────────────────────────────────────────────────────────
 
-// Shared scenario toggle — used in both footers
-const ScenarioToggle = ({
-  scenario, onSwitch,
-}: {
-  scenario: "meeting" | "hr";
-  onSwitch: (s: "meeting" | "hr") => void;
-}) => (
-  <div style={{ display: "flex", gap: 2, background: "#1a1a1a", padding: "3px 4px", borderRadius: 6 }}>
-    {([["meeting", "Meeting"], ["hr", "HR View"]] as const).map(([s, label]) => (
-      <button
-        key={s}
-        onClick={() => onSwitch(s)}
-        style={{
-          all: "unset", cursor: "pointer",
-          fontFamily: sans, fontSize: 11, fontWeight: 500,
-          padding: "4px 12px", borderRadius: 5,
-          background: scenario === s ? "rgba(255,255,255,0.12)" : "transparent",
-          color: scenario === s ? "#fff" : "rgba(255,255,255,0.3)",
-          transition: "all 0.15s ease",
-        }}
-      >
-        {label}
-      </button>
-    ))}
-  </div>
-);
+// ─────────────────────────────────────────────────────────────────────────────
+// Shared Page Header - consistent across all pages
+// Logo | Page name | Date | Log button (right)
+// ─────────────────────────────────────────────────────────────────────────────
 
-const StickyFooter = ({
-  persona, onPersonaChange,
-  step, maxStep,
-  onBack, onNext,
-  scenario, onScenarioSwitch,
-}: {
-  persona: "manager" | "ic";
-  onPersonaChange: (p: "manager" | "ic") => void;
-  step: number; maxStep: number;
-  onBack: () => void; onNext: () => void;
-  scenario: "meeting" | "hr";
-  onScenarioSwitch: (s: "meeting" | "hr") => void;
-}) => (
-  <div style={{
-    position: "fixed",
-    bottom: 0, left: 0, right: 0,
-    background: "#0d0d0d",
-    borderTop: "1px solid #282828",
-    padding: "10px 28px",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    zIndex: 200,
-    gap: 16,
-  }}>
-    {/* Left: persona toggle */}
-    <div style={{ display: "flex", gap: 4 }}>
-      {(["manager", "ic"] as const).map(p => (
-        <button
-          key={p}
-          onClick={() => onPersonaChange(p)}
-          style={{
-            all: "unset", cursor: "pointer",
-            fontFamily: sans, fontSize: 12, fontWeight: 500,
-            padding: "6px 14px",
-            borderRadius: 6,
-            border: `1px solid ${persona === p ? "rgba(255,255,255,0.8)" : "#333"}`,
-            background: persona === p ? "rgba(255,255,255,0.1)" : "transparent",
-            color: persona === p ? "#fff" : "rgba(255,255,255,0.35)",
-          }}
-        >
-          {p === "manager" ? "Connie (Manager)" : "Doug (IC)"}
-        </button>
-      ))}
+// ─────────────────────────────────────────────────────────────────────────────
+// Agent Activity Log — persona-specific automated actions
+// ─────────────────────────────────────────────────────────────────────────────
+
+const activityLogsByPersona: Record<Persona, { action: string; dept: string; time: string }[]> = {
+ nadia: [
+  { action: "Sent 1:1 cadence reminder to Tom Williams via Slack", dept: "Finance", time: "2h ago" },
+  { action: "Pulled latest pulse engagement data for all departments", dept: "Org-wide", time: "6h ago" },
+  { action: "Generated skip-level meeting agenda from open feedback themes", dept: "Engineering", time: "1d ago" },
+  { action: "Sent comp cycle preparation reminder to Marcus Johnson", dept: "Sales", time: "1d ago" },
+  { action: "Dispatched 3-week post-offsite pulse survey to team", dept: "Marketing", time: "2d ago" },
+  { action: "Auto-archived 4 completed Q3 action items", dept: "People Ops", time: "3d ago" },
+  { action: "Refreshed engagement trend dashboard with latest data", dept: "Customer Success", time: "3d ago" },
+  { action: "Flagged 3 missed tenure milestones for recognition follow-up", dept: "Engineering", time: "4d ago" },
+ ],
+ connie: [
+  { action: "Prepared 1:1 agenda for Doug based on recent signals", dept: "Your team", time: "1h ago" },
+  { action: "Flagged Doug's declining Slack activity (3 weeks)", dept: "Your team", time: "4h ago" },
+  { action: "Sent sprint retro reminder to the team", dept: "Your team", time: "1d ago" },
+  { action: "Updated team health dashboard with latest pulse data", dept: "Your team", time: "1d ago" },
+  { action: "Detected no follow-up on Doug's career conversation from Dec 12", dept: "Your team", time: "2d ago" },
+  { action: "Auto-completed 2 resolved action items from last cycle", dept: "Your team", time: "3d ago" },
+ ],
+ doug: [
+  { action: "Added career conversation to your 1:1 agenda with Connie", dept: "You", time: "2h ago" },
+  { action: "Reminded you about quarterly pulse survey (due Friday)", dept: "You", time: "6h ago" },
+  { action: "Updated your skills profile from recent project contributions", dept: "You", time: "1d ago" },
+  { action: "Noted your 3-year anniversary is coming up in September", dept: "You", time: "2d ago" },
+  { action: "Flagged that you haven't received recognition in 6 weeks", dept: "You", time: "3d ago" },
+ ],
+};
+
+const ActivityLogDrawer = ({ persona, onClose }: { persona: Persona; onClose: () => void }) => {
+ const actions = activityLogsByPersona[persona] || [];
+ return (
+  <div className="h-full bg-card border-l border-border flex flex-col overflow-hidden rounded-l-xl">
+   <div className="flex items-center justify-between px-6 py-6 border-b border-border">
+    <div className="flex items-center gap-2.5">
+     <Sparkles className="w-4 h-4 text-muted-foreground/70" />
+     <h2 className="text-[17px] font-semibold tracking-tight text-card-foreground">Agent Activity Log</h2>
     </div>
-
-    {/* Center: step label */}
-    <div style={{ fontFamily: mono, fontSize: 10, color: "rgba(255,255,255,0.25)", letterSpacing: "0.1em" }}>
-      STEP {step} OF {maxStep}
-    </div>
-
-    {/* Right: nav arrows + scenario toggle */}
-    <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <button
-          onClick={onBack}
-          disabled={step <= 1}
-          style={{
-            all: "unset",
-            cursor: step <= 1 ? "default" : "pointer",
-            width: 34, height: 34,
-            borderRadius: 6,
-            border: `1px solid ${step <= 1 ? "#252525" : "#3a3a3a"}`,
-            display: "flex", alignItems: "center", justifyContent: "center",
-            color: step <= 1 ? "#333" : "rgba(255,255,255,0.55)",
-            fontSize: 16,
-          }}
-        >
-          ←
-        </button>
-        <button
-          onClick={onNext}
-          disabled={step >= maxStep}
-          style={{
-            all: "unset",
-            cursor: step >= maxStep ? "default" : "pointer",
-            width: 34, height: 34,
-            borderRadius: 6,
-            border: `1px solid ${step >= maxStep ? "#252525" : "rgba(255,255,255,0.6)"}`,
-            background: step >= maxStep ? "transparent" : "rgba(255,255,255,0.07)",
-            display: "flex", alignItems: "center", justifyContent: "center",
-            color: step >= maxStep ? "#333" : "#fff",
-            fontSize: 16,
-          }}
-        >
-          →
-        </button>
+    <button onClick={onClose} aria-label="Close activity drawer" className="p-2.5 rounded-xl hover:bg-secondary transition-colors min-h-[36px] min-w-[36px]">
+     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+   </div>
+   <div className="flex-1 overflow-y-auto px-6 py-4">
+    <p className="text-[12px] text-muted-foreground/70 mb-4">Automated actions taken by Workleap AI on your behalf.</p>
+    <div className="space-y-0">
+     {actions.map((a, i) => (
+      <div key={i} className={cn("py-4 flex items-start gap-3", i > 0 && "border-t border-border/50")}>
+       <div className="w-1.5 h-1.5 rounded-full bg-primary/40 mt-[7px] shrink-0" />
+       <div className="flex-1 min-w-0">
+        <p className="text-[13px] leading-relaxed text-card-foreground">{a.action}</p>
+        <div className="flex items-center gap-2 mt-1.5">
+         <span className="text-[10px] text-muted-foreground/70 bg-secondary px-2 py-0.5 rounded-full">{a.dept}</span>
+         <span className="text-[10px] text-muted-foreground/70">{a.time}</span>
+        </div>
+       </div>
       </div>
-      {/* Subtle separator */}
-      <div style={{ width: 1, height: 24, background: "#333" }} />
-      <ScenarioToggle scenario={scenario} onSwitch={onScenarioSwitch} />
+     ))}
     </div>
+   </div>
   </div>
+ );
+};
+
+// Simple event bus for the activity log drawer — single source of truth.
+// Both App and AppWithCommandBar subscribe to it. No duplicated local state.
+const drawerBus = {
+ _listeners: new Set<() => void>(),
+ persona: "nadia" as Persona,
+ open: false,
+ toggle() { this.open = !this.open; this._notify(); },
+ close() { this.open = false; this._notify(); },
+ setPersona(p: Persona) { this.persona = p; if (this.open) { this.open = false; } this._notify(); },
+ _notify() { this._listeners.forEach(fn => fn()); },
+ subscribe(fn: () => void) { this._listeners.add(fn); return () => { this._listeners.delete(fn); }; },
+};
+
+// Hook: re-renders the component whenever the drawer bus changes
+const useDrawerBus = () => {
+ const [, tick] = useState(0);
+ useEffect(() => drawerBus.subscribe(() => tick(n => n + 1)), []);
+ return drawerBus;
+};
+
+const PageHeader = ({ title, onToggleLog }: { title: string; onToggleLog?: () => void }) => (
+ <div className="mb-14">
+  {/* Top row: logo + date … log button */}
+  <div className="flex items-center justify-between mb-3">
+   <div className="flex items-center gap-4">
+    <div className="flex items-center gap-2">
+     <Leaf className="w-5 h-5 text-foreground opacity-70" />
+     <span className="text-[15px] font-semibold tracking-tight text-foreground">Urban Wonders</span>
+    </div>
+    <span className="text-[12px] font-medium tracking-[0.2em] uppercase text-muted-foreground" style={{ fontFamily: mono }}>MAR 20, 2026</span>
+   </div>
+   <button
+    onClick={onToggleLog || (() => drawerBus.toggle())}
+    className="flex items-center gap-2 min-h-[44px] min-w-[44px] px-4 py-2.5 rounded-lg border border-border hover:border-foreground/20 hover:bg-foreground/[0.05] transition-all text-foreground/70 hover:text-foreground"
+   >
+    <Sparkles className="w-4 h-4" />
+    <span className="text-[13px] font-medium">Log</span>
+   </button>
+  </div>
+  {/* Title row */}
+  <h1 className="text-[42px] leading-none tracking-tight text-foreground" style={{ fontFamily: "var(--font-editorial-wide)" }}>{title}</h1>
+ </div>
 );
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Directory Page — Pingboard-style directory cards for the 3 personas
+// ─────────────────────────────────────────────────────────────────────────────
+
+const directoryCards = [
+ {
+  key: "nadia",
+  name: "Nadia Rousseau",
+  initials: "NR",
+  role: "VP People & Culture",
+  department: "People & Culture",
+  location: "Montréal, QC",
+  hasProfile: false, // Nadia doesn't have a built-out profile
+ },
+ {
+  key: "connie",
+  name: "Connie Torres",
+  initials: "CT",
+  role: "Engineering Manager",
+  department: "Engineering",
+  location: "Toronto, ON",
+  hasProfile: true,
+ },
+ {
+  key: "doug",
+  name: "Doug Lim",
+  initials: "DL",
+  role: "Software Engineer",
+  department: "Engineering",
+  location: "Toronto, ON",
+  hasProfile: true,
+ },
+];
+
+const DirectoryPage = ({ persona, onNavigate }: { persona: Persona; onNavigate: (target: string, profileKey?: string) => void }) => (
+ <div className="max-w-full lg:max-w-[85%] xl:max-w-[70%] mx-auto">
+  <PageHeader title="Directory" />
+
+  {/* Search bar placeholder */}
+  <div className="mb-8">
+   <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-border bg-card">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground/50">
+     <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+    </svg>
+    <span className="text-[14px] text-muted-foreground/50">Search people…</span>
+   </div>
+  </div>
+
+  {/* Pingboard-style directory cards */}
+  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+   {directoryCards.map((person) => (
+    <button
+     key={person.key}
+     onClick={() => {
+      if (person.hasProfile) {
+       onNavigate("people/profile", person.key);
+      } else {
+       onNavigate("people/profile-skeleton", person.key);
+      }
+     }}
+     className="bg-card rounded-2xl border border-border p-6 text-left hover:border-foreground/15 hover:shadow-md transition-all group cursor-pointer"
+    >
+     {/* Avatar */}
+     <div className="flex flex-col items-center text-center mb-4">
+      <PhotoAvatar initials={person.initials} name={person.name} size="w-20 h-20" rounded="rounded-2xl" />
+      <h3 className="text-[16px] font-semibold text-foreground mt-4 group-hover:text-primary transition-colors">{person.name}</h3>
+      <p className="text-[13px] text-muted-foreground mt-0.5">{person.role}</p>
+     </div>
+
+     {/* Details */}
+     <div className="space-y-2 pt-3 border-t border-border/50">
+      <div className="flex items-center gap-2 text-[12px] text-muted-foreground">
+       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+       </svg>
+       {person.department}
+      </div>
+      <div className="flex items-center gap-2 text-[12px] text-muted-foreground">
+       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
+        <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
+       </svg>
+       {person.location}
+      </div>
+     </div>
+
+     {/* View profile hint */}
+     <div className="mt-4 text-[12px] font-medium text-primary/70 group-hover:text-primary transition-colors text-center">
+      View profile →
+     </div>
+    </button>
+   ))}
+  </div>
+ </div>
+);
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Skeleton page- used for nav destinations that aren't built out yet
+// ─────────────────────────────────────────────────────────────────────────────
+
+const SkeletonPage = ({ title, subtitle }: { title: string; subtitle?: string }) => (
+ <div className="max-w-full lg:max-w-[85%] xl:max-w-[70%] mx-auto">
+  <PageHeader title={title} />
+  {subtitle && <div style={{ fontFamily: mono, fontSize: 9, color: token.muted, letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 24, marginTop: -40 }}>{subtitle}</div>}
+  <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+   {[1, 2, 3].map(i => (
+    <div key={i} style={{ background: token.faint, border: `1px solid ${token.rule}`, borderRadius: 8, padding: 20 }}>
+     <div style={{ height: 12, width: `${60 + i * 10}%`, background: token.rule, borderRadius: 4, marginBottom: 10 }} />
+     <div style={{ height: 10, width: `${40 + i * 8}%`, background: token.rule, borderRadius: 4, opacity: 0.5 }} />
+    </div>
+   ))}
+  </div>
+  <div style={{ fontFamily: mono, fontSize: 9, color: token.muted, letterSpacing: "0.1em", textTransform: "uppercase", textAlign: "center", marginTop: 32 }}>
+   Coming soon
+  </div>
+ </div>
+);
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Connie's Home - skeleton placeholder (another designer is working on this)
+// ─────────────────────────────────────────────────────────────────────────────
+
+const ConnieHome = () => (
+ <div className="max-w-full lg:max-w-[85%] xl:max-w-[70%] mx-auto">
+  <PageHeader title="Home" />
+
+  {/* Priority card skeleton */}
+  <div style={{ background: token.white, border: `1px solid ${token.rule}`, borderRadius: 8, padding: 20, marginBottom: 16 }}>
+   <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase", color: token.muted, marginBottom: 12 }}>Your priorities today</div>
+   {[1, 2, 3].map(i => (
+    <div key={i} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 0", borderBottom: i < 3 ? `1px solid ${token.rule}` : "none" }}>
+     <div style={{ width: 8, height: 8, borderRadius: "50%", background: i === 1 ? "#e67e22" : i === 2 ? "#f1c40f" : "#22c55e", flexShrink: 0 }} />
+     <div style={{ flex: 1 }}>
+      <div style={{ height: 11, width: `${55 + i * 12}%`, background: token.rule, borderRadius: 3, marginBottom: 6 }} />
+      <div style={{ height: 9, width: `${35 + i * 8}%`, background: token.rule, borderRadius: 3, opacity: 0.5 }} />
+     </div>
+    </div>
+   ))}
+  </div>
+
+  {/* Upcoming section skeleton */}
+  <div style={{ background: token.white, border: `1px solid ${token.rule}`, borderRadius: 8, padding: 20 }}>
+   <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase", color: token.muted, marginBottom: 12 }}>Upcoming 1:1s</div>
+   {[1, 2].map(i => (
+    <div key={i} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 0", borderBottom: i < 2 ? `1px solid ${token.rule}` : "none" }}>
+     <div style={{ width: 32, height: 32, borderRadius: "50%", background: token.faint, flexShrink: 0 }} />
+     <div style={{ flex: 1 }}>
+      <div style={{ height: 11, width: `${45 + i * 15}%`, background: token.rule, borderRadius: 3, marginBottom: 6 }} />
+      <div style={{ height: 9, width: "30%", background: token.rule, borderRadius: 3, opacity: 0.5 }} />
+     </div>
+    </div>
+   ))}
+  </div>
+
+  <div style={{ fontFamily: mono, fontSize: 9, color: token.muted, letterSpacing: "0.1em", textTransform: "uppercase", textAlign: "center", marginTop: 32 }}>
+   Manager home - designed by another team member
+  </div>
+ </div>
+);
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Doug's Home - bespoke employee landing
+// ─────────────────────────────────────────────────────────────────────────────
+
+const DougHome = ({ onStartFlow }: { onStartFlow: () => void }) => {
+ const monoFont = { fontFamily: "'SF Mono', 'Fira Code', Menlo, Consolas, monospace" };
+ const [heroExpanded, setHeroExpanded] = useState(false);
+
+ /* Timeline from Doug's perspective — career progression & follow-through */
+ const dougTimeline = [
+  { date: "Dec 3", label: "Raised career path with Connie", detail: "You brought up interest in moving toward a senior role during your 1:1. Connie seemed receptive." },
+  { date: "Dec 12", label: "Followed up in 1:1", detail: "You asked about next steps and timeline for the senior track. No concrete plan was set." },
+  { date: "Jan 6", label: "1:1 cancelled by Connie", detail: "Scheduling conflict. Not rebooked. You didn't push for a reschedule." },
+  { date: "Jan 20", label: "Another 1:1 missed", detail: "Second consecutive skip. The career conversation has been stalled for over a month." },
+  { date: "Feb 3", label: "Pulse survey: \"I feel stuck\"", detail: "You flagged feeling unclear on your growth path. No follow-up from leadership yet." },
+  { date: "Tomorrow", label: "1:1 is back on the calendar", detail: "This is your first 1:1 in 10 weeks. The career conversation is still open — bring it back." },
+ ];
+
+ return (
+  <div className="max-w-full lg:max-w-[85%] xl:max-w-[70%] mx-auto" style={{ paddingBottom: 64 }}>
+   <OrgHealthHeader title="Home" subtitle="Hi Doug, here's what needs attention:" onToggleLog={() => drawerBus.toggle()} />
+
+   {/* ─── Priority tile: Dark hero (expands to show timeline) ─── */}
+   <div className="w-full bg-ai-tile rounded-2xl transition-all duration-300 mb-6 overflow-hidden">
+    <div className="p-8">
+     {/* Headline + chevron — click to expand/collapse */}
+     <button
+      onClick={() => setHeroExpanded(!heroExpanded)}
+      className="w-full text-left flex items-start gap-3 mb-5 group cursor-pointer"
+     >
+      <p className="text-[26px] font-semibold leading-snug text-ai-tile-foreground flex-1" style={{ fontFamily: "var(--font-editorial-wide)" }}>
+       You have a 1:1 with Connie tomorrow. There's an open career conversation with no follow-up — this is your chance to move it forward.
+      </p>
+      <svg
+       width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+       className="text-ai-tile-muted group-hover:text-ai-tile-foreground shrink-0 mt-2 transition-transform duration-300"
+       style={{ transform: heroExpanded ? "rotate(90deg)" : "rotate(0deg)" }}
+      >
+       <polyline points="9 18 15 12 9 6" />
+      </svg>
+     </button>
+
+     {/* ── Expanded: career timeline from Doug's POV ── */}
+     {heroExpanded && (
+      <div className="mb-6 ml-1" style={{ animation: "fadeIn 0.25s ease-out" }}>
+       <div className="flex items-center gap-2 mb-4">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-ai-tile-foreground shrink-0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span className="text-[13px] font-medium text-ai-tile-muted">How we got here</span>
+       </div>
+       <div className="relative">
+        {/* Vertical line — aligned to center of 11px circles (5.5px) */}
+        <div className="absolute left-[5px] top-2 bottom-2 w-px" style={{ background: "rgba(159,166,209,0.5)" }} />
+        <div className="space-y-4">
+         {dougTimeline.map((evt, i) => (
+          <div key={i} className="flex items-start gap-3 relative">
+           <div className={`w-[11px] h-[11px] rounded-full border-2 shrink-0 mt-0.5 relative z-10 ${
+            i === dougTimeline.length - 1
+             ? "bg-[#B4ABFF] border-[#B4ABFF]"
+             : "border-ai-tile-muted bg-ai-tile"
+           }`} />
+           <div className="flex-1 min-w-0">
+            <div className="flex items-baseline gap-2">
+             <span className="text-[12px] font-semibold text-ai-tile-muted shrink-0" style={monoFont}>{evt.date}</span>
+             <span className="text-[14px] font-medium text-ai-tile-foreground">{evt.label}</span>
+            </div>
+            <p className="text-[13px] leading-relaxed text-ai-tile-muted mt-0.5">{evt.detail}</p>
+           </div>
+          </div>
+         ))}
+        </div>
+       </div>
+      </div>
+     )}
+
+     {/* Bottom row: avatar + meeting info + Prepare link (this navigates) */}
+     <div
+      className="flex items-center gap-3 cursor-pointer group/prep"
+      onClick={(e) => { e.stopPropagation(); onStartFlow(); }}
+     >
+      <PhotoAvatar initials="CT" name="Connie Torres" size="w-9 h-9" />
+      <div>
+       <div className="text-[15px] font-medium text-ai-tile-foreground">1:1 with Connie Torres</div>
+       <div className="text-[13px] text-ai-tile-muted">Tomorrow at 10:00 AM</div>
+      </div>
+      <div className="ml-auto text-[14px] font-medium text-ai-tile-foreground/90 group-hover/prep:text-ai-tile-foreground transition-colors">
+       Prepare →
+      </div>
+     </div>
+    </div>
+   </div>
+
+   {/* ─── Widget grid: Actions, Calendar, Follow-ups ─── */}
+   <div className="grid grid-cols-2 gap-4 mb-6">
+
+    {/* ── Actions Widget ── */}
+    <div className="bg-card rounded-2xl p-5">
+     <span className="text-[12px] font-medium uppercase tracking-wider text-muted-foreground block mb-4" style={monoFont}>TO DO</span>
+     <div className="space-y-3">
+      {/* Pulse survey */}
+      <div className="flex items-center gap-3">
+       <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style={{ background: "#6366F120" }}>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6366F1" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+       </div>
+       <div className="flex-1 min-w-0">
+        <div className="text-[13px] font-medium text-foreground">Quarterly pulse survey</div>
+        <div className="text-[12px] text-muted-foreground">5 min · due Friday</div>
+       </div>
+       <span className="text-[12px] font-semibold shrink-0" style={{ color: "#6366F1" }}>Start →</span>
+      </div>
+      {/* Recognition nudge */}
+      <div className="flex items-center gap-3">
+       <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style={{ background: "#EC489920" }}>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#EC4899" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+       </div>
+       <div className="flex-1 min-w-0">
+        <div className="text-[13px] font-medium text-foreground">Send a Good Vibe</div>
+        <div className="text-[12px] text-muted-foreground">No recognition sent in 6 weeks</div>
+       </div>
+       <span className="text-[12px] font-semibold shrink-0" style={{ color: "#EC4899" }}>Send →</span>
+      </div>
+      {/* Self-review */}
+      <div className="flex items-center gap-3">
+       <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style={{ background: "#F59E0B20" }}>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+       </div>
+       <div className="flex-1 min-w-0">
+        <div className="text-[13px] font-medium text-foreground">Complete self-review</div>
+        <div className="text-[12px] text-muted-foreground">Q1 review cycle · due Mar 28</div>
+       </div>
+       <span className="text-[12px] font-semibold shrink-0" style={{ color: "#F59E0B" }}>Open →</span>
+      </div>
+     </div>
+    </div>
+
+    {/* ── Calendar Widget ── */}
+    <div className="bg-card rounded-2xl p-5">
+     <span className="text-[12px] font-medium uppercase tracking-wider text-muted-foreground block mb-4" style={monoFont}>UPCOMING</span>
+     <div className="space-y-0">
+      {/* Tomorrow */}
+      <div className="flex items-center gap-3 py-2.5 border-b border-border/50">
+       <div className="w-10 text-center shrink-0">
+        <div className="text-[12px] uppercase text-muted-foreground leading-none" style={monoFont}>MAR</div>
+        <div className="text-[20px] font-semibold text-foreground leading-tight">21</div>
+       </div>
+       <div className="flex-1 min-w-0">
+        <div className="text-[13px] font-medium text-foreground">1:1 with Connie</div>
+        <div className="text-[12px] text-muted-foreground">10:00 AM · 30 min</div>
+       </div>
+       <div className="w-2 h-2 rounded-full shrink-0" style={{ background: "#6366F1" }} />
+      </div>
+      {/* Next week */}
+      <div className="flex items-center gap-3 py-2.5 border-b border-border/50">
+       <div className="w-10 text-center shrink-0">
+        <div className="text-[12px] uppercase text-muted-foreground leading-none" style={monoFont}>MAR</div>
+        <div className="text-[20px] font-semibold text-foreground leading-tight">27</div>
+       </div>
+       <div className="flex-1 min-w-0">
+        <div className="text-[13px] font-medium text-foreground">Team retro</div>
+        <div className="text-[12px] text-muted-foreground">2:00 PM · 60 min</div>
+       </div>
+       <div className="w-2 h-2 rounded-full shrink-0" style={{ background: "#10B981" }} />
+      </div>
+      {/* Vacation */}
+      <div className="flex items-center gap-3 py-2.5 border-b border-border/50">
+       <div className="w-10 text-center shrink-0">
+        <div className="text-[12px] uppercase text-muted-foreground leading-none" style={monoFont}>APR</div>
+        <div className="text-[20px] font-semibold text-foreground leading-tight">7</div>
+       </div>
+       <div className="flex-1 min-w-0">
+        <div className="text-[13px] font-medium text-foreground">Vacation starts</div>
+        <div className="text-[12px] text-muted-foreground">Apr 7–11 · 5 days</div>
+       </div>
+       <div className="w-2 h-2 rounded-full shrink-0" style={{ background: "#F59E0B" }} />
+      </div>
+      {/* Company event */}
+      <div className="flex items-center gap-3 py-2.5">
+       <div className="w-10 text-center shrink-0">
+        <div className="text-[12px] uppercase text-muted-foreground leading-none" style={monoFont}>APR</div>
+        <div className="text-[20px] font-semibold text-foreground leading-tight">24</div>
+       </div>
+       <div className="flex-1 min-w-0">
+        <div className="text-[13px] font-medium text-foreground">Spring team offsite</div>
+        <div className="text-[12px] text-muted-foreground">All day · Montreal office</div>
+       </div>
+       <div className="w-2 h-2 rounded-full shrink-0" style={{ background: "#8B5CF6" }} />
+      </div>
+     </div>
+    </div>
+
+   </div>
+
+   {/* ── Follow-ups Widget ── */}
+   <div className="bg-card rounded-2xl p-5">
+    <span className="text-[12px] font-medium uppercase tracking-wider text-muted-foreground block mb-4" style={monoFont}>FOLLOW-UPS</span>
+    <div className="space-y-3">
+     {/* Career path — waiting on manager */}
+     <div className="flex items-start gap-3">
+      <div className="w-2 h-2 rounded-full mt-1.5 shrink-0" style={{ background: "#F59E0B" }} />
+      <div className="flex-1 min-w-0">
+       <div className="text-[13px] font-medium text-foreground">Career path discussion</div>
+       <div className="text-[12px] text-muted-foreground">Raised with Connie on Dec 12 · no follow-up yet</div>
+      </div>
+      <span className="text-[12px] font-medium px-2.5 py-1 rounded-full shrink-0 bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200">Waiting</span>
+     </div>
+     {/* PR review — Doug owes someone */}
+     <div className="flex items-start gap-3">
+      <div className="w-2 h-2 rounded-full mt-1.5 shrink-0" style={{ background: "#6366F1" }} />
+      <div className="flex-1 min-w-0">
+       <div className="text-[13px] font-medium text-foreground">Review Sam's API refactor PR</div>
+       <div className="text-[12px] text-muted-foreground">Requested 2 days ago · blocking Sam's sprint work</div>
+      </div>
+      <span className="text-[12px] font-medium px-2.5 py-1 rounded-full shrink-0 bg-indigo-100 text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-200">You owe</span>
+     </div>
+     {/* Knowledge sharing — Doug committed to */}
+     <div className="flex items-start gap-3">
+      <div className="w-2 h-2 rounded-full mt-1.5 shrink-0" style={{ background: "#10B981" }} />
+      <div className="flex-1 min-w-0">
+       <div className="text-[13px] font-medium text-foreground">Share testing patterns doc with team</div>
+       <div className="text-[12px] text-muted-foreground">Promised in last retro · due before next retro Mar 27</div>
+      </div>
+      <span className="text-[12px] font-medium px-2.5 py-1 rounded-full shrink-0 bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200">You owe</span>
+     </div>
+    </div>
+   </div>
+  </div>
+ );
+};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Root App
 // ─────────────────────────────────────────────────────────────────────────────
 
-// URL shown in the browser chrome per step
-function getUrl(persona: "manager" | "ic", step: number): string {
-  if (persona === "manager") {
-    if (step === 1 || step === 4) return "workleap.slack.com · Direct Messages · Workleap";
-    if (step === 2) return "next.workleap.com/prep/doug";
-    if (step === 3) return "next.workleap.com/agenda/doug";
-  } else {
-    if (step === 1 || step === 3) return "workleap.slack.com · Direct Messages · Workleap";
-    if (step === 2) return "next.workleap.com/prep/me";
-  }
-  return "workleap.com";
+// ─────────────────────────────────────────────────────────────────────────────
+// URL shown in the browser chrome per persona + step
+// ─────────────────────────────────────────────────────────────────────────────
+function getUrl(persona: Persona, step: number): string {
+ if (persona === "connie") {
+  if (step === 1) return "next.workleap.com/my-teams";
+  if (step === 2) return "next.workleap.com/1on1/connie-doug";
+  if (step === 3) return "next.workleap.com/my-teams";
+ }
+ if (persona === "doug") {
+  if (step === 1) return "next.workleap.com/home";
+  if (step === 2) return "next.workleap.com/prep/me";
+  if (step === 3) return "next.workleap.com/1on1/connie-doug";
+  if (step === 4) return "workleap.slack.com · Direct Messages · Workleap";
+  if (step === 5) return "next.workleap.com/home";
+ }
+ if (persona === "nadia") {
+  return "next.workleap.com/home";
+ }
+ return "next.workleap.com";
 }
 
-export default function App() {
-  const params        = new URLSearchParams(window.location.search);
-  const initialStep   = Math.min(Math.max(parseInt(params.get("step") ?? "1"), 1), 4);
-  const initialPersona = params.get("persona") === "ic" ? "ic" : "manager";
+function AppWithCommandBar() {
+ const bus = useDrawerBus();
+ return (
+  <>
+   <FloatingCommandBar />
+   <App />
+   {/* Activity Log drawer — stable DOM position outside App's conditional returns */}
+   <div
+    className="fixed top-0 right-0 h-screen z-30"
+    style={{
+     width: 380,
+     transform: bus.open ? "translateX(0)" : "translateX(380px)",
+     transition: "transform 0.3s cubic-bezier(0.32, 0.72, 0, 1)",
+     boxShadow: bus.open ? "-8px 0 30px rgba(0,0,0,0.08)" : "none",
+    }}
+   >
+    <ActivityLogDrawer persona={bus.persona} onClose={() => bus.close()} />
+   </div>
+  </>
+ );
+}
 
-  const [scenario, setScenario] = useState<"meeting" | "hr">("meeting");
-  const [persona, setPersona]   = useState<"manager" | "ic">(initialPersona);
-  const [step, setStep]         = useState(initialStep);
+export default AppWithCommandBar;
 
-  const maxStep = persona === "manager" ? 4 : 3;
+function App() {
+ const params = new URLSearchParams(window.location.search);
+ const initialStep = Math.min(Math.max(parseInt(params.get("step") ?? "1"), 1), 5);
+ const initialPersona: Persona = params.get("persona") === "doug" ? "doug" : params.get("persona") === "connie" ? "connie" : "nadia";
 
-  const switchPersona = (p: "manager" | "ic") => {
-    setPersona(p);
-    setStep(1);
-  };
+ const [persona, setPersona] = useState<Persona>(initialPersona);
+ const [step, setStep] = useState(initialStep);
 
-  const advance = () => setStep(s => Math.min(s + 1, maxStep));
-  const back    = () => setStep(s => Math.max(s - 1, 1));
+ // Active nav item tracking — each persona lands on their "health" view
+ const getDefaultNav = (p: Persona) => {
+  if (p === "nadia") return "org-health";
+  if (p === "connie") return "team-health";
+  return "home"; // Doug keeps Home
+ };
+ const [activeNav, setActiveNav] = useState<string>(getDefaultNav(initialPersona));
 
-  // ── HR View ──
-  if (scenario === "hr") {
-    return (
-      <div>
-        <OrgHealth scenario={scenario} onScenarioSwitch={setScenario} />
-      </div>
-    );
+ // Nav expand/collapse state — lifted here so it persists across re-renders
+ const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({});
+
+ // Refresh token colors when theme class changes
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ token = getToken();
+
+
+ const switchPersona = (p: Persona) => {
+  setPersona(p);
+  setStep(1);
+  setActiveNav(getDefaultNav(p));
+  setExpandedSections({}); // reset nav to all-collapsed on persona switch
+  setToastDismissed(false);
+  setAutoExpandDoug(false);
+  setFeedbackPhase("none");
+  drawerBus.setPersona(p); // close drawer and update persona
+ };
+
+
+ // Connie flow state
+ const [toastDismissed, setToastDismissed] = useState(false);
+ const [autoExpandDoug, setAutoExpandDoug] = useState(false);
+ const [feedbackPhase, setFeedbackPhase] = useState<"none" | "connie-feedback" | "both-feedback">("none");
+ const [connieAgendaSlot, setConnieAgendaSlot] = useState<string | null>(null);
+
+ // Profile navigation state — tracks which person to show when navigating to a profile page
+ const [profileTarget, setProfileTarget] = useState<string>("doug");
+
+ // Handle sidebar navigation — accepts optional profile key for directory→profile flow
+ const handleNavigate = (target: string, profileKey?: string) => {
+  if (profileKey) setProfileTarget(profileKey);
+  setActiveNav(target);
+  // For Connie, clicking "Team Health" resets to step 1 of her flow
+  if (persona === "connie" && (target === "team-health" || target.startsWith("team-health/"))) {
+   setStep(1);
+   setToastDismissed(false);
+   setAutoExpandDoug(false);
+   setFeedbackPhase("none");
+  }
+ };
+
+ // Keep bus persona in sync with App's persona
+ drawerBus.persona = persona;
+
+ // Helper: wraps children in WLNextLayout
+ const Layout = ({ nav, children }: { nav?: string; children: React.ReactNode }) => (
+  <WLNextLayout persona={persona} activeNav={nav || activeNav} onNavigate={handleNavigate} onPersonaChange={switchPersona} expandedSections={expandedSections} setExpandedSections={setExpandedSections}>
+   {children}
+  </WLNextLayout>
+ );
+
+ // ── Helper: map nav keys to readable page titles and subtitles ──────────
+ const navPageInfo: Record<string, { title: string; subtitle?: string }> = {
+  // Top-level
+  "org-health": { title: "Org Health", subtitle: "Engagement, feedback, recognition, and survey signals" },
+  "nadia-team-health": { title: "Team Health", subtitle: "Your HR team — individual signals and direct reports" },
+  "team-health": { title: "Team Health", subtitle: "How your team is doing across every signal" },
+  "performance": { title: "Performance", subtitle: "Reviews, goals, and development" },
+  "people": { title: "People", subtitle: "Directory, org chart, and team structures" },
+  "settings": { title: "Settings", subtitle: "Integrations, permissions, agent, and data" },
+  // Org Health sub-items (Nadia)
+  "org-health/engagement": { title: "Engagement", subtitle: "Org-wide engagement score, eNPS, and trends" },
+  "org-health/feedback": { title: "Feedback Themes", subtitle: "Anonymous inbox, themes, and sentiment analysis" },
+  "org-health/recognition": { title: "Recognition", subtitle: "Good Vibes activity and recognition analytics" },
+  "org-health/surveys": { title: "Surveys", subtitle: "Create, manage, and view survey results" },
+  // Team Health sub-items (Connie)
+  "team-health/engagement": { title: "Engagement", subtitle: "Your team's engagement score and trends" },
+  "team-health/feedback": { title: "Feedback Themes", subtitle: "Feedback themes across your direct reports" },
+  "team-health/recognition": { title: "Recognition", subtitle: "Recognition patterns and Good Vibes activity" },
+  // Performance sub-items
+  "performance/reviews": { title: "Reviews", subtitle: "Review cycles, completion tracking, and calibration" },
+  "performance/goals": { title: "Goals", subtitle: "Org goals, department goals, and alignment" },
+  "performance/team-goals": { title: "Team Goals", subtitle: "Your direct reports' goals and progress" },
+  "performance/my-goals": { title: "My Goals", subtitle: "Your personal goals and progress" },
+  "performance/my-reviews": { title: "My Reviews", subtitle: "Past reviews and active self/peer reviews" },
+  "performance/compensation": { title: "Compensation", subtitle: "Comp review cycles, benchmarking, and pay equity" },
+  "performance/development": { title: "Development", subtitle: "Career paths, growth plans, and succession" },
+  // People sub-items — no "People >" prefix, just the destination name
+  "people/my-team": { title: "My Team", subtitle: "Direct reports, health signals, and team overview" },
+  "people/good-vibes": { title: "Good Vibes Wall", subtitle: "Public recognition from across the team" },
+  "people/team-score": { title: "Team Score", subtitle: "How your team is doing" },
+  "people/directory": { title: "Directory", subtitle: "Searchable, filterable people directory" },
+  "people/org-chart": { title: "Org Chart", subtitle: "Visual org structure with intelligence overlays" },
+  "people/teams": { title: "Teams", subtitle: "Team structures, reporting lines, and membership" },
+  // Good Vibes (Doug)
+  "good-vibes": { title: "Good Vibes", subtitle: "Send and receive peer recognition" },
+  // Settings sub-items
+  "settings/integrations": { title: "Integrations", subtitle: "HRIS, Slack, Teams, Calendar, SSO" },
+  "settings/permissions": { title: "Permissions", subtitle: "Roles, access levels, and data visibility" },
+  "settings/agent": { title: "Agent", subtitle: "What the agent knows, surfaces, and acts on" },
+  "settings/data-privacy": { title: "Data & Privacy", subtitle: "Anonymity thresholds, retention, and export" },
+  "settings/organization": { title: "Organization", subtitle: "Company properties, custom fields, and branding" },
+ };
+
+ // Resolves the current nav key to a title/subtitle for skeleton pages
+ const getPageInfo = (key: string) => navPageInfo[key] || { title: key.replace(/[-/]/g, " ").replace(/\b\w/g, c => c.toUpperCase()) };
+
+ // ── NADIA (HR Admin) ─────────────────────────────────────────────────────
+ if (persona === "nadia") {
+  // Org Health parent — the main interactive view
+  if (activeNav === "org-health") {
+   return (
+    <Layout nav="org-health">
+     <OrgHealth onNavigate={(target: string) => setActiveNav(target)} onToggleLog={() => drawerBus.toggle()} />
+    </Layout>
+   );
   }
 
-  // ── Meeting Flow ──
-  return (
-    <div style={{
-      background: "linear-gradient(145deg, #e8e3db 0%, #ddd8cf 100%)",
-      minHeight: "100vh",
-      padding: "32px 24px 80px",
-      fontFamily: sans,
-    }}>
-      <BrowserChrome url={getUrl(persona, step)}>
-        {persona === "manager" && step === 1 && <Step1Slack    onAdvance={advance} />}
-        {persona === "manager" && step === 2 && <Step2Brief    onAdvance={advance} />}
-        {persona === "manager" && step === 3 && <Step3Agenda   onAdvance={advance} />}
-        {persona === "manager" && step === 4 && <Step4FollowUp />}
+  // Nadia's Team Health — individual-focused view of her HR department
+  if (activeNav === "nadia-team-health") {
+   return (
+    <div style={{ fontFamily: sans }}>
+     <Layout nav="nadia-team-health">
+      <div className="max-w-full lg:max-w-[85%] xl:max-w-[70%] mx-auto">
+       <OrgHealthHeader title="Team Health" subtitle="Your People & Culture team" onToggleLog={() => drawerBus.toggle()} />
 
-        {persona === "ic" && step === 1 && <DStep1Slack    onAdvance={advance} />}
-        {persona === "ic" && step === 2 && <DStep2Surface  onAdvance={advance} />}
-        {persona === "ic" && step === 3 && <DStep3FollowUp />}
-      </BrowserChrome>
+       {/* Team members — individual signal cards */}
+       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
 
-      <StickyFooter
-        persona={persona}
-        onPersonaChange={switchPersona}
-        step={step}
-        maxStep={maxStep}
-        onBack={back}
-        onNext={advance}
-        scenario={scenario}
-        onScenarioSwitch={setScenario}
-      />
+        {/* Ana Reyes — watch signal */}
+        <div style={{ background: token.white, border: `1px solid ${token.rule}`, borderRadius: 12, padding: 20 }}>
+         <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
+          <PhotoAvatar initials="AR" name="Ana Reyes" size="w-10 h-10" />
+          <div style={{ flex: 1 }}>
+           <div style={{ fontSize: 15, fontWeight: 600, color: token.ink }}>Ana Reyes</div>
+           <div style={{ fontSize: 12, color: token.muted }}>People Operations Lead · 2.4 yrs</div>
+          </div>
+          <div style={{ width: 10, height: 10, borderRadius: "50%", background: "#F59E0B" }} />
+         </div>
+         <div style={{ fontSize: 13, color: token.ink, lineHeight: 1.6, marginBottom: 8 }}>
+          Workload has been elevated for 3 weeks — she's carrying the comp review prep solo since Marcus went on leave. Engagement score dipped from 78 to 71. Last 1:1 was 12 days ago.
+         </div>
+         <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
+          <span style={{ fontFamily: mono, fontSize: 10, color: token.muted, letterSpacing: "0.05em" }}>Engagement 71 ↓7</span>
+          <span style={{ fontFamily: mono, fontSize: 10, color: token.muted, letterSpacing: "0.05em" }}>Workload High</span>
+          <span style={{ fontFamily: mono, fontSize: 10, color: "#92400E", letterSpacing: "0.05em" }}>1:1 overdue</span>
+         </div>
+        </div>
+
+        {/* Marcus Obi — on leave */}
+        <div style={{ background: token.white, border: `1px solid ${token.rule}`, borderRadius: 12, padding: 20 }}>
+         <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
+          <PhotoAvatar initials="MO" name="Marcus Obi" size="w-10 h-10" />
+          <div style={{ flex: 1 }}>
+           <div style={{ fontSize: 15, fontWeight: 600, color: token.ink }}>Marcus Obi</div>
+           <div style={{ fontSize: 12, color: token.muted }}>HR Generalist · 1.1 yrs</div>
+          </div>
+          <div style={{ fontFamily: mono, fontSize: 10, color: token.muted, background: token.faint, padding: "3px 8px", borderRadius: 4, letterSpacing: "0.05em" }}>ON LEAVE</div>
+         </div>
+         <div style={{ fontSize: 13, color: token.ink, lineHeight: 1.6, marginBottom: 8 }}>
+          Returning March 31. His open tickets have been redistributed to Ana and Priya. Two onboarding checklists he owned are 70% complete — may need coverage if delayed.
+         </div>
+         <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
+          <span style={{ fontFamily: mono, fontSize: 10, color: token.muted, letterSpacing: "0.05em" }}>Return Mar 31</span>
+          <span style={{ fontFamily: mono, fontSize: 10, color: token.muted, letterSpacing: "0.05em" }}>2 handoffs pending</span>
+         </div>
+        </div>
+
+        {/* Priya Sharma — healthy */}
+        <div style={{ background: token.white, border: `1px solid ${token.rule}`, borderRadius: 12, padding: 20 }}>
+         <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
+          <PhotoAvatar initials="PS" name="Priya Sharma" size="w-10 h-10" />
+          <div style={{ flex: 1 }}>
+           <div style={{ fontSize: 15, fontWeight: 600, color: token.ink }}>Priya Sharma</div>
+           <div style={{ fontSize: 12, color: token.muted }}>Talent & Development Specialist · 3.2 yrs</div>
+          </div>
+          <div style={{ width: 10, height: 10, borderRadius: "50%", background: "#22C55E" }} />
+         </div>
+         <div style={{ fontSize: 13, color: token.ink, lineHeight: 1.6, marginBottom: 8 }}>
+          Steady. Engagement is at 84, up slightly. She's leading the Q2 review cycle design and hit every milestone so far. Sent 3 Good Vibes this week — most active recognizer on the team.
+         </div>
+         <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
+          <span style={{ fontFamily: mono, fontSize: 10, color: token.muted, letterSpacing: "0.05em" }}>Engagement 84 ↑2</span>
+          <span style={{ fontFamily: mono, fontSize: 10, color: token.muted, letterSpacing: "0.05em" }}>Goals on track</span>
+          <span style={{ fontFamily: mono, fontSize: 10, color: token.muted, letterSpacing: "0.05em" }}>3 vibes sent</span>
+         </div>
+        </div>
+
+        {/* Jordan Kim — new hire, ramping */}
+        <div style={{ background: token.white, border: `1px solid ${token.rule}`, borderRadius: 12, padding: 20 }}>
+         <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
+          <PhotoAvatar initials="JK" name="Jordan Kim" size="w-10 h-10" />
+          <div style={{ flex: 1 }}>
+           <div style={{ fontSize: 15, fontWeight: 600, color: token.ink }}>Jordan Kim</div>
+           <div style={{ fontSize: 12, color: token.muted }}>HR Coordinator · 2 months</div>
+          </div>
+          <div style={{ fontFamily: mono, fontSize: 10, color: "#3B82F6", background: "#3B82F610", padding: "3px 8px", borderRadius: 4, letterSpacing: "0.05em" }}>RAMPING</div>
+         </div>
+         <div style={{ fontSize: 13, color: token.ink, lineHeight: 1.6, marginBottom: 8 }}>
+          Onboarding checklist is 85% complete. First pulse survey response was positive. Priya is her onboarding buddy and reports things are going smoothly. 30-day check-in is due this Friday.
+         </div>
+         <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
+          <span style={{ fontFamily: mono, fontSize: 10, color: token.muted, letterSpacing: "0.05em" }}>Onboarding 85%</span>
+          <span style={{ fontFamily: mono, fontSize: 10, color: "#1E40AF", letterSpacing: "0.05em" }}>30-day check-in due Fri</span>
+         </div>
+        </div>
+
+       </div>
+      </div>
+     </Layout>
     </div>
+   );
+  }
+
+  // Org Health child pages — same header style, skeleton body with child page name
+  if (activeNav.startsWith("org-health/")) {
+   const pageInfo = getPageInfo(activeNav);
+   return (
+    <div style={{ fontFamily: sans }}>
+     <Layout nav={activeNav}>
+      <div className="max-w-full lg:max-w-[85%] xl:max-w-[70%] mx-auto">
+       <OrgHealthHeader title="Org Health" subtitle={pageInfo.title} onToggleLog={() => drawerBus.toggle()} />
+       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        {[1, 2, 3].map(i => (
+         <div key={i} style={{ background: token.faint, border: `1px solid ${token.rule}`, borderRadius: 8, padding: 20 }}>
+          <div style={{ height: 12, width: `${60 + i * 10}%`, background: token.rule, borderRadius: 4, marginBottom: 10 }} />
+          <div style={{ height: 10, width: `${40 + i * 8}%`, background: token.rule, borderRadius: 4, opacity: 0.5 }} />
+         </div>
+        ))}
+       </div>
+       <div style={{ fontFamily: mono, fontSize: 9, color: token.muted, letterSpacing: "0.1em", textTransform: "uppercase", textAlign: "center", marginTop: 32 }}>
+        Coming soon
+       </div>
+      </div>
+     </Layout>
+    </div>
+   );
+  }
+
+  // Directory page
+  if (activeNav === "people/directory") {
+   return (
+    <div style={{ fontFamily: sans }}>
+     <Layout nav="people">
+      <DirectoryPage persona="nadia" onNavigate={handleNavigate} />
+     </Layout>
+    </div>
+   );
+  }
+
+  // Profile page navigated from directory
+  if (activeNav === "people/profile") {
+   return (
+    <div style={{ fontFamily: sans }}>
+     <Layout nav="people">
+      <PersonProfile personKey={profileTarget} viewer="connie" onBack={() => handleNavigate("people/directory")} breadcrumbLabel="Directory" />
+     </Layout>
+    </div>
+   );
+  }
+
+  // Skeleton profile (e.g. persona without full profile)
+  if (activeNav === "people/profile-skeleton") {
+   return (
+    <div style={{ fontFamily: sans }}>
+     <Layout nav="people">
+      <div className="max-w-full lg:max-w-[85%] xl:max-w-[70%] mx-auto pb-24">
+       <button onClick={() => handleNavigate("people/directory")} className="flex items-center gap-1.5 text-[13px] text-muted-foreground hover:text-foreground transition-colors mb-6 min-h-[36px]">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+        Directory
+       </button>
+       <SkeletonPage title={directoryCards.find(c => c.key === profileTarget)?.name || "Profile"} subtitle="Profile coming soon" />
+      </div>
+     </Layout>
+    </div>
+   );
+  }
+
+  // Any other nav destination for Nadia → skeleton page with title from IA
+  const pageInfo = getPageInfo(activeNav);
+  return (
+   <div style={{ fontFamily: sans }}>
+    <Layout>
+     <SkeletonPage title={pageInfo.title} subtitle={pageInfo.subtitle} />
+    </Layout>
+   </div>
   );
+ }
+
+ // ── CONNIE (Manager) ─────────────────────────────────────────────────────
+ if (persona === "connie") {
+  // Team Health IS Connie's landing page — the main interactive flow
+  if (activeNav === "team-health" || activeNav.startsWith("team-health/")) {
+   // Step 1: Team Health dashboard with Slack toast overlay
+   if (step === 1) {
+    return (
+     <div style={{ fontFamily: sans }}>
+      <Layout nav="team-health">
+       <TeamHealthDashboard
+        drawerOpen={false}
+        onMemberClick={() => {}}
+        autoExpandDoug={autoExpandDoug}
+        onReady={() => setStep(2)}
+        onOpenAgenda={() => setStep(2)}
+       />
+      </Layout>
+
+      {!toastDismissed && (
+       <SlackToast
+        onOpen={() => {
+         setToastDismissed(true);
+         setStep(2); // Go straight to Doug's profile with 1:1 prep
+        }}
+        onDismiss={() => setToastDismissed(true)}
+       />
+      )}
+     </div>
+    );
+   }
+
+   // Step 2: Doug's profile — 1:1 tab starts in prep phase, then transitions to shared agenda
+   if (step === 2) {
+    return (
+     <div style={{ fontFamily: sans }}>
+      <Layout nav="people">
+       <PersonProfile personKey="doug" viewer="connie" onBack={() => setStep(1)} breadcrumbLabel="Team Health">
+        <SharedAgenda viewer="connie" onWrapUp={() => setStep(3)} />
+       </PersonProfile>
+      </Layout>
+     </div>
+    );
+   }
+
+   // Step 3: Post-meeting dashboard with feedback toast
+   if (step === 3) {
+    return (
+     <div style={{ fontFamily: sans }}>
+      <Layout nav="team-health">
+       <TeamHealthDashboard
+        drawerOpen={false}
+        onMemberClick={() => {}}
+        autoExpandDoug={true}
+        postMeetingMode={true}
+        feedbackPhase={feedbackPhase}
+       />
+      </Layout>
+
+      {feedbackPhase !== "both-feedback" && (
+       <SlackFeedbackToast
+        onComplete={() => setFeedbackPhase("both-feedback")}
+       />
+      )}
+     </div>
+    );
+   }
+  }
+
+  // People > My Team — shows the same TeamHealthDashboard content (non-interactive)
+  if (activeNav === "people/my-team") {
+   return (
+    <div style={{ fontFamily: sans }}>
+     <Layout nav="people/my-team">
+      <TeamHealthDashboard drawerOpen={false} onMemberClick={() => {}} autoExpandDoug={false} />
+     </Layout>
+    </div>
+   );
+  }
+
+  // Directory page
+  if (activeNav === "people/directory") {
+   return (
+    <div style={{ fontFamily: sans }}>
+     <Layout nav="people">
+      <DirectoryPage persona="connie" onNavigate={handleNavigate} />
+     </Layout>
+    </div>
+   );
+  }
+
+  // Profile page navigated to from directory
+  if (activeNav === "people/profile") {
+   return (
+    <div style={{ fontFamily: sans }}>
+     <Layout nav="people">
+      <PersonProfile personKey={profileTarget} viewer="connie" onBack={() => handleNavigate("people/directory")} breadcrumbLabel="Directory">
+       {profileTarget === "doug" && <SharedAgenda viewer="connie" onWrapUp={() => {}} />}
+      </PersonProfile>
+     </Layout>
+    </div>
+   );
+  }
+
+  // Skeleton profile page (e.g. Nadia who doesn't have a built-out profile)
+  if (activeNav === "people/profile-skeleton") {
+   return (
+    <div style={{ fontFamily: sans }}>
+     <Layout nav="people">
+      <div className="max-w-full lg:max-w-[85%] xl:max-w-[70%] mx-auto pb-24">
+       <button onClick={() => handleNavigate("people/directory")} className="flex items-center gap-1.5 text-[13px] text-muted-foreground hover:text-foreground transition-colors mb-6 min-h-[36px]">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+        Directory
+       </button>
+       <SkeletonPage title={directoryCards.find(c => c.key === profileTarget)?.name || "Profile"} subtitle="Profile coming soon" />
+      </div>
+     </Layout>
+    </div>
+   );
+  }
+
+  // Any other Connie nav destination → skeleton page
+  const pageInfo = getPageInfo(activeNav);
+  return (
+   <div style={{ fontFamily: sans }}>
+    <Layout>
+     <SkeletonPage title={pageInfo.title} subtitle={pageInfo.subtitle} />
+    </Layout>
+   </div>
+  );
+ }
+
+ // ── DOUG (Employee) ──────────────────────────────────────────────────────
+ if (persona === "doug") {
+  // Directory page — handled before the generic skeleton catch-all
+  if (activeNav === "people/directory") {
+   return (
+    <div style={{ fontFamily: sans }}>
+     <Layout nav="people">
+      <DirectoryPage persona="doug" onNavigate={handleNavigate} />
+     </Layout>
+    </div>
+   );
+  }
+
+  // Profile page navigated to from directory
+  if (activeNav === "people/profile") {
+   return (
+    <div style={{ fontFamily: sans }}>
+     <Layout nav="people">
+      <PersonProfile personKey={profileTarget} viewer="doug" onBack={() => handleNavigate("people/directory")} breadcrumbLabel="Directory">
+       {profileTarget === "connie" && <SharedAgenda viewer="doug" onWrapUp={() => {}} />}
+      </PersonProfile>
+     </Layout>
+    </div>
+   );
+  }
+
+  // Skeleton profile page (e.g. Nadia who doesn't have a built-out profile)
+  if (activeNav === "people/profile-skeleton") {
+   return (
+    <div style={{ fontFamily: sans }}>
+     <Layout nav="people">
+      <div className="max-w-full lg:max-w-[85%] xl:max-w-[70%] mx-auto pb-24">
+       <button onClick={() => handleNavigate("people/directory")} className="flex items-center gap-1.5 text-[13px] text-muted-foreground hover:text-foreground transition-colors mb-6 min-h-[36px]">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+        Directory
+       </button>
+       <SkeletonPage title={directoryCards.find(c => c.key === profileTarget)?.name || "Profile"} subtitle="Profile coming soon" />
+      </div>
+     </Layout>
+    </div>
+   );
+  }
+
+  // Non-home nav items → skeleton pages (except directory/profile handled above)
+  if (activeNav !== "home" && !activeNav.startsWith("home")) {
+   const pageInfo = getPageInfo(activeNav);
+   return (
+    <div style={{ fontFamily: sans }}>
+     <Layout>
+      <SkeletonPage title={pageInfo.title} subtitle={pageInfo.subtitle} />
+     </Layout>
+    </div>
+   );
+  }
+
+  // Step 1: Doug's homepage — hero tile "Prepare →" goes to Connie's profile
+  if (step === 1) {
+   return (
+    <div style={{ fontFamily: sans }}>
+     <Layout nav="home">
+      <DougHome onStartFlow={() => setStep(2)} />
+     </Layout>
+    </div>
+   );
+  }
+
+  // Step 2: Connie's profile — 1:1 tab starts in prep phase, then transitions to shared agenda
+  if (step === 2) {
+   return (
+    <div style={{ fontFamily: sans }}>
+     <Layout nav="people">
+      <PersonProfile personKey="connie" viewer="doug" onBack={() => setStep(1)} breadcrumbLabel="Home">
+       <SharedAgenda viewer="doug" onWrapUp={() => setStep(3)} />
+      </PersonProfile>
+     </Layout>
+    </div>
+   );
+  }
+
+  // Step 3: Follow-up after 1:1 — inside Layout with left nav
+  if (step === 3) {
+   return (
+    <div style={{ fontFamily: sans }}>
+     <Layout nav="home">
+      <DStep3FollowUp />
+     </Layout>
+    </div>
+   );
+  }
+
+  // Step 4: Back to Doug's homepage with tracker updated
+  if (step === 4) {
+   return (
+    <div style={{ fontFamily: sans }}>
+     <Layout nav="home">
+      <DougHome onStartFlow={() => {}} />
+     </Layout>
+    </div>
+   );
+  }
+ }
+
+ // Fallback
+ return (
+  <div style={{ fontFamily: sans, padding: 40, textAlign: "center" }}>
+   <p>Select a persona to begin.</p>
+  </div>
+ );
 }

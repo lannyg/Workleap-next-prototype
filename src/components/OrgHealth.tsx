@@ -1,1446 +1,2390 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useCallback } from "react";
+import { cn } from "@/lib/utils";
+import { Sparkles, X, Leaf } from "lucide-react";
+import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Area, AreaChart } from "recharts";
 
 // ─────────────────────────────────────────────────────────────────────────────
-// ORG HEALTH — 4 EXPLORATIONS (Scenario 3: HR View)
+// ORG HEALTH- 2 STORY EXPLORATIONS
 //
-// 1. "The Dashboard"  (Mild)     — Familiar structured KPI + table layout
-// 2. "The Radar"      (Moderate) — Org map with signal heat overlays
-// 3. "The Story"      (Bold)     — Narrative-first with multi-signal trend chart
-// 4. "The Heatmap"    (Wild)     — Bubble heatmap layered on a Pingboard-style org chart
+// 1. "Editorial"  - Clean editorial layout with drawer details
+// 2. "Minimal"   - Editorial severity-grouped tiles with inline expansion
 //
-// All 4 share the same mock data, nav structure, and visual language.
-// A sticky footer lets you switch between variants.
+// All variants share the same data, sidebar, detail drawer, and AI features.
 // ─────────────────────────────────────────────────────────────────────────────
 
-// ─── Design tokens ──────────────────────────────────────────────────────────
-const mono = "'SF Mono', 'Fira Code', Menlo, monospace";
-const serif = "Georgia, 'Times New Roman', serif";
-const sans = "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+// ─── Theme context ───────────────────────────────────────────────────────────
 
-const t = {
-  ink: "#111",
-  rule: "#d0ccc4",
-  bg: "#f7f4ef",
-  white: "#fff",
-  muted: "#888",
-  faint: "#e8e4dc",
-  accent: "#222",
-  healthy: "#5a8a62",
-  watch: "#b8902a",
-  risk: "#b85c4f",
-  healthyBg: "#e8f0e9",
-  watchBg: "#faf0d8",
-  riskBg: "#f5e0dc",
-  positive: "#2d6b4e",
-  // Additional chart colors for multi-line overlays
-  chartBlue: "#4a7fb5",
-  chartPurple: "#8b6aad",
-  chartTeal: "#3a9e8f",
-  chartOrange: "#c47a3a",
-};
+// Theme is now managed by MeetingSidebar in App.tsx — no local theme context needed
 
-// ─── Mock data ──────────────────────────────────────────────────────────────
+// ─── Mock data ───────────────────────────────────────────────────────────────
 
 const departments = [
-  {
-    name: "Engineering", headcount: 62, lead: "Sarah Chen",
-    engagement: 68, engagementDelta: -4, turnover: 18, turnoverDelta: 3,
-    enps: 24, performance: 74, compEquity: 92, managerScore: 72, deib: 71,
-    healthScore: 64,
-    topSignal: "Attrition risk elevated — 3 converging signals",
-    riskLevel: "risk" as const,
-    teams: [
-      { name: "Frontend", headcount: 18, lead: "Amy L.", health: 58 },
-      { name: "Backend", headcount: 16, lead: "Raj P.", health: 72 },
-      { name: "Platform", headcount: 14, lead: "Kim S.", health: 60 },
-      { name: "QA", headcount: 14, lead: "Leo M.", health: 75 },
-    ],
-    sparkline: [72, 74, 71, 70, 68, 68],
-    // 12-month trend data for multi-signal chart
-    trends: {
-      engagement: [76, 75, 74, 73, 74, 72, 71, 70, 69, 68, 68, 68],
-      turnover:   [10, 10, 11, 12, 12, 13, 14, 15, 16, 17, 18, 18],
-      performance:[80, 80, 79, 78, 78, 77, 76, 76, 75, 74, 74, 74],
-      managerEff: [78, 78, 77, 76, 75, 74, 73, 73, 72, 72, 72, 72],
-    },
+ {
+  name: "Engineering", headcount: 62, lead: "Sarah Chen",
+  engagement: 68, engagementDelta: -4, turnover: 18, turnoverDelta: 3,
+  enps: 24, performance: 74, compEquity: 92, managerScore: 72, deib: 71,
+  healthScore: 64,
+  topSignal: "Attrition risk elevated- 3 converging signals",
+  riskLevel: "risk" as const,
+  teams: [
+   { name: "Frontend", headcount: 18, lead: "Amy L.", health: 58 },
+   { name: "Backend", headcount: 16, lead: "Raj P.", health: 72 },
+   { name: "Platform", headcount: 14, lead: "Kim S.", health: 60 },
+   { name: "QA", headcount: 14, lead: "Leo M.", health: 75 },
+  ],
+  sparkline: [72, 74, 71, 70, 68, 68],
+  trends: {
+   engagement: [76, 75, 74, 73, 74, 72, 71, 70, 69, 68, 68, 68],
+   turnover:  [10, 10, 11, 12, 12, 13, 14, 15, 16, 17, 18, 18],
+   performance:[80, 80, 79, 78, 78, 77, 76, 76, 75, 74, 74, 74],
+   managerEff: [78, 78, 77, 76, 75, 74, 73, 73, 72, 72, 72, 72],
   },
-  {
-    name: "Sales", headcount: 38, lead: "Marcus Johnson",
-    engagement: 71, engagementDelta: -2, turnover: 14, turnoverDelta: 1,
-    enps: 28, performance: 82, compEquity: 88, managerScore: 78, deib: 68,
-    healthScore: 70,
-    topSignal: "Comp-to-market gap widening — 12% below benchmark",
-    riskLevel: "watch" as const,
-    teams: [
-      { name: "Enterprise", headcount: 14, lead: "Dana K.", health: 72 },
-      { name: "SMB", headcount: 14, lead: "Chris R.", health: 68 },
-      { name: "SDR", headcount: 10, lead: "Tanya W.", health: 70 },
-    ],
-    sparkline: [73, 72, 71, 70, 71, 71],
-    trends: {
-      engagement: [75, 74, 74, 73, 73, 72, 72, 71, 71, 71, 71, 71],
-      turnover:   [10, 10, 11, 11, 12, 12, 12, 13, 13, 14, 14, 14],
-      performance:[84, 84, 83, 83, 83, 82, 82, 82, 82, 82, 82, 82],
-      managerEff: [80, 80, 79, 79, 79, 78, 78, 78, 78, 78, 78, 78],
-    },
+  sources: ["Pulse Survey", "Slack", "Jira", "HiBob"],
+ },
+ {
+  name: "Sales", headcount: 38, lead: "Marcus Johnson",
+  engagement: 71, engagementDelta: -2, turnover: 14, turnoverDelta: 1,
+  enps: 28, performance: 82, compEquity: 88, managerScore: 78, deib: 68,
+  healthScore: 70,
+  topSignal: "Comp-to-market gap widening- 12% below benchmark",
+  riskLevel: "watch" as const,
+  teams: [
+   { name: "Enterprise", headcount: 14, lead: "Dana K.", health: 72 },
+   { name: "SMB", headcount: 14, lead: "Chris R.", health: 68 },
+   { name: "SDR", headcount: 10, lead: "Tanya W.", health: 70 },
+  ],
+  sparkline: [73, 72, 71, 70, 71, 71],
+  trends: {
+   engagement: [75, 74, 74, 73, 73, 72, 72, 71, 71, 71, 71, 71],
+   turnover:  [10, 10, 11, 11, 12, 12, 12, 13, 13, 14, 14, 14],
+   performance:[84, 84, 83, 83, 83, 82, 82, 82, 82, 82, 82, 82],
+   managerEff: [80, 80, 79, 79, 79, 78, 78, 78, 78, 78, 78, 78],
   },
-  {
-    name: "Marketing", headcount: 24, lead: "Priya Patel",
-    engagement: 78, engagementDelta: 2, turnover: 8, turnoverDelta: -2,
-    enps: 42, performance: 80, compEquity: 96, managerScore: 85, deib: 82,
-    healthScore: 82,
-    topSignal: "Engagement up after team offsite — worth reinforcing",
-    riskLevel: "healthy" as const,
-    teams: [
-      { name: "Brand", headcount: 12, lead: "Jess T.", health: 84 },
-      { name: "Growth", headcount: 12, lead: "Nate B.", health: 80 },
-    ],
-    sparkline: [74, 75, 76, 77, 78, 78],
-    trends: {
-      engagement: [72, 73, 73, 74, 74, 75, 75, 76, 77, 77, 78, 78],
-      turnover:   [12, 11, 11, 10, 10, 10, 9, 9, 8, 8, 8, 8],
-      performance:[78, 78, 79, 79, 79, 80, 80, 80, 80, 80, 80, 80],
-      managerEff: [82, 82, 83, 83, 84, 84, 84, 85, 85, 85, 85, 85],
-    },
+  sources: ["Pulse Survey", "Slack", "Comp Review"],
+ },
+ {
+  name: "Marketing", headcount: 24, lead: "Priya Patel",
+  engagement: 78, engagementDelta: 2, turnover: 8, turnoverDelta: -2,
+  enps: 42, performance: 80, compEquity: 96, managerScore: 85, deib: 82,
+  healthScore: 82,
+  topSignal: "Engagement up after team offsite- worth reinforcing",
+  riskLevel: "healthy" as const,
+  teams: [
+   { name: "Brand", headcount: 12, lead: "Jess T.", health: 84 },
+   { name: "Growth", headcount: 12, lead: "Nate B.", health: 80 },
+  ],
+  sparkline: [74, 75, 76, 77, 78, 78],
+  trends: {
+   engagement: [72, 73, 73, 74, 74, 75, 75, 76, 77, 77, 78, 78],
+   turnover:  [12, 11, 11, 10, 10, 10, 9, 9, 8, 8, 8, 8],
+   performance:[78, 78, 79, 79, 79, 80, 80, 80, 80, 80, 80, 80],
+   managerEff: [82, 82, 83, 83, 84, 84, 84, 85, 85, 85, 85, 85],
   },
-  {
-    name: "Customer Success", headcount: 31, lead: "James Park",
-    engagement: 76, engagementDelta: 8, turnover: 10, turnoverDelta: -3,
-    enps: 38, performance: 78, compEquity: 94, managerScore: 82, deib: 76,
-    healthScore: 79,
-    topSignal: "Strong rebound — engagement jumped 8pts post-offsite",
-    riskLevel: "healthy" as const,
-    teams: [
-      { name: "Onboarding", headcount: 10, lead: "Sara N.", health: 78 },
-      { name: "Support", headcount: 12, lead: "Mike D.", health: 76 },
-      { name: "Renewals", headcount: 9, lead: "Ali K.", health: 82 },
-    ],
-    sparkline: [68, 68, 70, 72, 74, 76],
-    trends: {
-      engagement: [65, 65, 66, 67, 68, 68, 70, 72, 74, 75, 76, 76],
-      turnover:   [16, 15, 14, 14, 13, 13, 12, 11, 11, 10, 10, 10],
-      performance:[74, 74, 75, 75, 76, 76, 77, 77, 78, 78, 78, 78],
-      managerEff: [76, 77, 78, 78, 79, 80, 80, 81, 81, 82, 82, 82],
-    },
+  sources: ["Pulse Survey", "HiBob"],
+ },
+ {
+  name: "Customer Success", headcount: 31, lead: "James Park",
+  engagement: 76, engagementDelta: 8, turnover: 10, turnoverDelta: -3,
+  enps: 38, performance: 78, compEquity: 94, managerScore: 82, deib: 76,
+  healthScore: 79,
+  topSignal: "Strong rebound- engagement jumped 8pts post-offsite",
+  riskLevel: "healthy" as const,
+  teams: [
+   { name: "Onboarding", headcount: 10, lead: "Sara N.", health: 78 },
+   { name: "Support", headcount: 12, lead: "Mike D.", health: 76 },
+   { name: "Renewals", headcount: 9, lead: "Ali K.", health: 82 },
+  ],
+  sparkline: [68, 68, 70, 72, 74, 76],
+  trends: {
+   engagement: [65, 65, 66, 67, 68, 68, 70, 72, 74, 75, 76, 76],
+   turnover:  [16, 15, 14, 14, 13, 13, 12, 11, 11, 10, 10, 10],
+   performance:[74, 74, 75, 75, 76, 76, 77, 77, 78, 78, 78, 78],
+   managerEff: [76, 77, 78, 78, 79, 80, 80, 81, 81, 82, 82, 82],
   },
-  {
-    name: "People Ops", headcount: 12, lead: "Ana Rivera",
-    engagement: 82, engagementDelta: 1, turnover: 6, turnoverDelta: 0,
-    enps: 48, performance: 84, compEquity: 98, managerScore: 90, deib: 88,
-    healthScore: 88,
-    topSignal: "Stable — no action needed",
-    riskLevel: "healthy" as const,
-    teams: [
-      { name: "HR", headcount: 7, lead: "Ana R.", health: 90 },
-      { name: "Recruiting", headcount: 5, lead: "Ben C.", health: 85 },
-    ],
-    sparkline: [80, 81, 82, 82, 82, 82],
-    trends: {
-      engagement: [80, 80, 80, 81, 81, 81, 81, 82, 82, 82, 82, 82],
-      turnover:   [6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6],
-      performance:[82, 82, 83, 83, 83, 84, 84, 84, 84, 84, 84, 84],
-      managerEff: [88, 88, 89, 89, 89, 90, 90, 90, 90, 90, 90, 90],
-    },
+  sources: ["Pulse Survey", "Slack", "HiBob"],
+ },
+ {
+  name: "People Ops", headcount: 12, lead: "Ana Rivera",
+  engagement: 82, engagementDelta: 1, turnover: 6, turnoverDelta: 0,
+  enps: 48, performance: 84, compEquity: 98, managerScore: 90, deib: 88,
+  healthScore: 88,
+  topSignal: "Stable- no action needed",
+  riskLevel: "healthy" as const,
+  teams: [
+   { name: "HR", headcount: 7, lead: "Ana R.", health: 90 },
+   { name: "Recruiting", headcount: 5, lead: "Ben C.", health: 85 },
+  ],
+  sparkline: [80, 81, 82, 82, 82, 82],
+  trends: {
+   engagement: [80, 80, 80, 81, 81, 81, 81, 82, 82, 82, 82, 82],
+   turnover:  [6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6],
+   performance:[82, 82, 83, 83, 83, 84, 84, 84, 84, 84, 84, 84],
+   managerEff: [88, 88, 89, 89, 89, 90, 90, 90, 90, 90, 90, 90],
   },
-  {
-    name: "Finance", headcount: 16, lead: "Tom Williams",
-    engagement: 73, engagementDelta: -1, turnover: 12, turnoverDelta: 2,
-    enps: 30, performance: 76, compEquity: 95, managerScore: 74, deib: 72,
-    healthScore: 73,
-    topSignal: "1 manager with no 1:1s in 4 weeks",
-    riskLevel: "watch" as const,
-    teams: [
-      { name: "Accounting", headcount: 9, lead: "Ruth H.", health: 74 },
-      { name: "FP&A", headcount: 7, lead: "David L.", health: 72 },
-    ],
-    sparkline: [75, 74, 74, 73, 73, 73],
-    trends: {
-      engagement: [76, 76, 75, 75, 74, 74, 74, 73, 73, 73, 73, 73],
-      turnover:   [8, 8, 9, 9, 10, 10, 10, 11, 11, 12, 12, 12],
-      performance:[78, 78, 77, 77, 77, 76, 76, 76, 76, 76, 76, 76],
-      managerEff: [78, 77, 77, 76, 76, 75, 75, 74, 74, 74, 74, 74],
-    },
+  sources: ["Pulse Survey", "HiBob"],
+ },
+ {
+  name: "Finance", headcount: 16, lead: "Tom Williams",
+  engagement: 73, engagementDelta: -1, turnover: 12, turnoverDelta: 2,
+  enps: 30, performance: 76, compEquity: 95, managerScore: 74, deib: 72,
+  healthScore: 73,
+  topSignal: "1 manager with no 1:1s in 4 weeks",
+  riskLevel: "watch" as const,
+  teams: [
+   { name: "Accounting", headcount: 9, lead: "Ruth H.", health: 74 },
+   { name: "FP&A", headcount: 7, lead: "David L.", health: 72 },
+  ],
+  sparkline: [75, 74, 74, 73, 73, 73],
+  trends: {
+   engagement: [76, 76, 75, 75, 74, 74, 74, 73, 73, 73, 73, 73],
+   turnover:  [8, 8, 9, 9, 10, 10, 10, 11, 11, 12, 12, 12],
+   performance:[78, 78, 77, 77, 77, 76, 76, 76, 76, 76, 76, 76],
+   managerEff: [78, 77, 77, 76, 76, 75, 75, 74, 74, 74, 74, 74],
   },
+  sources: ["Pulse Survey", "Outlook", "Performance Review"],
+ },
 ];
 
-// Triage items
-const triageItems = [
-  {
-    urgency: "risk" as const,
-    title: "Engineering team turnover risk elevated — 3 converging signals detected",
-    detail: "Slack sentiment declining 3 weeks, 2 skip-level requests, Jira velocity down 15%. HiBob shows 3 tenure milestones passed without recognition.",
-    sources: ["OV Pulse", "Slack", "Jira", "HiBob"],
-    action: "Investigate",
-  },
-  {
-    urgency: "watch" as const,
-    title: "Q1 comp review deadline in 12 days — 4 managers haven't started",
-    detail: "Marcus (Sales), Tom (Finance), and 2 Engineering leads haven't opened their comp review workflows.",
-    sources: ["Workleap Comp", "Outlook"],
-    action: "Nudge",
-  },
-  {
-    urgency: "watch" as const,
-    title: "DEIB survey results ready — 2 areas flagged below benchmark",
-    detail: "Belonging scores in Engineering and Sales are 12pts below company average.",
-    sources: ["OV DEIB", "HiBob"],
-    action: "Review",
-  },
-];
+// Narratives per department
+type ActionType = "schedule" | "auto" | "info";
+type NarrativeData = {
+ headline: string; story: string; correlations: string; recommendation: string;
+ action: { type: ActionType; label: string; detail?: string };
+};
 
-// Agent activity log
-const agentLog = [
-  { time: "2h ago", type: "Nudge", desc: "Sent 1:1 reminder to 3 managers with overdue check-ins" },
-  { time: "Today", type: "Flag", desc: "Flagged compensation gap in Sales — surfaced in triage above" },
-  { time: "Today", type: "Report", desc: "Auto-generated DEIB survey summary — ready for your review" },
-  { time: "Yesterday", type: "Recognition", desc: "Queued recognition prompts for 2 managers re: team milestones" },
-  { time: "Yesterday", type: "Forecast", desc: "Updated turnover forecast with latest Jira + Slack signals" },
-  { time: "Mon", type: "Brief", desc: "Compiled weekly org health brief from 14 data sources" },
-];
+const narratives: Record<string, NarrativeData> = {
+ Engineering: {
+  headline: "Engineering is heading toward a breaking point.",
+  story: "Over the past 12 months, engagement has dropped steadily from 76 to 68 - a slow bleed, not a single event. Turnover risk has nearly doubled in the same period. The tipping point appears to have been September, when the reorg was announced.",
+  correlations: "As manager effectiveness dropped (76 to 72), engagement followed on a ~4 week delay, and turnover risk rose in lockstep. The issue isn't workload - it's the management layer.",
+  recommendation: "Focus on Engineering's management layer first. Stay interviews for the 3 flagged individuals, and a skip-level with Sarah Chen to understand what's blocking her leads.",
+  action: { type: "schedule", label: "Schedule skip-level with Sarah Chen", detail: "Based on Sarah's calendar, these times work for both of you" },
+ },
+ Sales: {
+  headline: "Sales is stable on the surface, but comp pressure is building.",
+  story: "Engagement has been gently drifting down (75 to 71) but not alarmingly. The real story is comp equity at 88% - the widest gap in the org. Performance remains strong at 82%, which makes this a retention risk.",
+  correlations: "Performance and engagement are moving in opposite directions - people are delivering but not happy. This pattern historically precedes a wave of departures among top performers.",
+  recommendation: "Prioritize the comp review for Sales before the cycle opens. The cost of adjusting bands now is much lower than backfilling senior reps later.",
+  action: { type: "schedule", label: "Schedule comp review with People Ops", detail: "Ana (People Ops) has availability this week" },
+ },
+ Marketing: {
+  headline: "Marketing is your healthiest team - and a model for others.",
+  story: "Steady upward trajectory on all signals. The team offsite in November was a clear inflection point. Priya's manager effectiveness score of 85 is the second highest in the org.",
+  correlations: "Manager effectiveness and engagement are tightly coupled here - both rose together. This is what good management looks like in the data.",
+  recommendation: "Send recognition to Priya. Share the Marketing pattern with other department leads as a concrete example of what works.",
+  action: { type: "auto", label: "Send recognition to Priya", detail: "Recognition for outstanding management effectiveness" },
+ },
+ "Customer Success": {
+  headline: "Customer Success just turned a corner - protect the momentum.",
+  story: "This was the org's weakest department 12 months ago (engagement at 65). James Park invested in team connection - weekly standups, an offsite, and consistent 1:1s. Engagement jumped 11 points.",
+  correlations: "The turnaround started when manager effectiveness began climbing in August. Engagement followed 6 weeks later. Same pattern as Marketing - management quality drives everything.",
+  recommendation: "This recovery is fragile. Keep the cadence that got you here. A follow-up pulse in 4 weeks will tell you if the gains are sticking.",
+  action: { type: "schedule", label: "Schedule follow-up pulse in 4 weeks", detail: "Pulse survey for Customer Success, targeting April 13" },
+ },
+ "People Ops": {
+  headline: "People Ops is steady and self-sustaining.",
+  story: "Flat-line healthy across the board. Engagement at 82, turnover at 6%, manager score at 90. Ana runs a tight, well-connected team.",
+  correlations: "All signals are tightly clustered and stable - this is what a healthy team's chart looks like.",
+  recommendation: "No intervention needed. Consider Ana as a mentor for managers in struggling departments.",
+  action: { type: "auto", label: "Introduce Ana to Sarah Chen", detail: "Slack message connecting Ana and Sarah for a mentoring conversation" },
+ },
+ Finance: {
+  headline: "Finance has a quiet management gap forming.",
+  story: "Numbers look middling (engagement 73, turnover 12%) but the trend is concerning: manager effectiveness has dropped from 78 to 74 over 12 months. Tom has one direct report with no 1:1s in 4 weeks.",
+  correlations: "The same pattern emerging in Engineering - manager effectiveness declining, engagement following. Finance is ~3 months behind Engineering on the same curve.",
+  recommendation: "Early intervention opportunity. A conversation with Tom about 1:1 cadence now could prevent the trajectory Engineering is already on.",
+  action: { type: "schedule", label: "Schedule 1:1 with Tom Williams", detail: "Based on Tom's calendar, these times work for both of you" },
+ },
+};
+
+type Dept = typeof departments[0];
+
+// Concise signal bullets for expanded tile - converging data points, not prose
+const signalBullets: Record<string, string[]> = {
+ Engineering: [
+  "Mgr effectiveness 72, ↓6pts since reorg (Sep)",
+  "Engagement 68 ↓4pts - tracks mgr score on ~4wk delay",
+  "Turnover 18% ↑8pts YoY - 3 flight risks flagged",
+  "Slack sentiment negative 3 consecutive weeks",
+  "Jira velocity ↓15% - team is pulling back",
+ ],
+ Sales: [
+  "Comp equity 88% - widest gap in org, ↓4pts YoY",
+  "Engagement 71 ↓4pts while performance holds at 82",
+  "High performers delivering but disengaging - classic pre-exit pattern",
+  "2 senior reps updating LinkedIn in past month",
+ ],
+ Marketing: [
+  "Engagement 78 ↑6pts - inflection at Nov offsite",
+  "Mgr effectiveness 85, 2nd highest in org",
+  "Turnover 8% ↓4pts YoY - retention improving",
+  "Engagement and mgr score rising in lockstep",
+ ],
+ "Customer Success": [
+  "Engagement 76 ↑11pts from 12mo low of 65",
+  "Turnaround tracks to James Park's cadence changes (Aug)",
+  "Mgr effectiveness ↑8pts - weekly standups + consistent 1:1s",
+  "Recovery still fragile - gains < 6 months old",
+ ],
+ "People Ops": [
+  "All signals flat-line healthy - engagement 82, turnover 6%",
+  "Mgr score 90 - highest in org (Ana)",
+  "No intervention needed",
+ ],
+ Finance: [
+  "Mgr effectiveness 74, ↓4pts - same early pattern as Engineering",
+  "1 direct report with no 1:1 in 4 weeks",
+  "Engagement 73 stable but will follow mgr score in ~4wks",
+  "Finance is ~3mo behind Engineering on the same curve",
+ ],
+};
+
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+const riskColor = (level: "risk" | "watch" | "healthy") =>
+ level === "risk" ? "bg-risk" : level === "watch" ? "bg-watch" : "bg-healthy";
+
+
+// ─── Shared components ───────────────────────────────────────────────────────
 
 const MONTHS_12 = ["Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"];
 
-// ─── Shared utilities ───────────────────────────────────────────────────────
+// Label maps: short for legend, full for tooltips
+const SIGNAL_SHORT: Record<string, string> = { engagement: "Engage", turnover: "Turnover", performance: "Perf", mgrEff: "Mgr Eff" };
 
-const Sparkline = ({ data, color = t.muted, width = 60, height = 20 }: { data: number[]; color?: string; width?: number; height?: number }) => {
-  const min = Math.min(...data);
-  const max = Math.max(...data);
-  const range = max - min || 1;
-  const points = data.map((v, i) => `${(i / (data.length - 1)) * width},${height - ((v - min) / range) * height}`).join(" ");
-  return (
-    <svg width={width} height={height} style={{ display: "inline-block", verticalAlign: "middle" }}>
-      <polyline points={points} fill="none" stroke={color} strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-};
+// ─── Engineering Org Chart (Pingboard-style, zoomed into Eng department) ─────
+// Renders an inline SVG org chart focused on the Engineering department.
+// Each card shows an avatar circle (initials), name, and role.
+// Cards with risk/watch indicators get a colored left border.
+// Connecting lines link the hierarchy: Sarah Chen → team leads → individual reports.
+// Colors use CSS variables so the chart adapts to both:
+//  - Light mode (navy AI tile background)
+//  - Dark mode (lilac AI tile background)
 
-const Tag = ({ children, style }: { children: React.ReactNode; style?: React.CSSProperties }) => (
-  <span style={{ fontFamily: mono, fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase", color: t.muted, background: t.faint, padding: "3px 7px", borderRadius: 2, ...style }}>{children}</span>
-);
+const EngineeringOrgChart = () => {
+ // ─── Org data ───
+ // Mirrors the Engineering department from the prototype:
+ // Sarah Chen (VP) → 4 team leads → select individual reports.
+ // "risk" = flight risk flagged, "watch" = early warning pattern.
+ // Avatar URLs use the same Pravatar service as the central AVATARS map
+ // in App.tsx. Sarah Chen uses her known ID (16); others use the
+ // deterministic ?u= fallback so every render returns the same face.
+ const people = {
+  sarah: { name: "Sarah Chen", role: "VP Eng.",        initials: "SC", risk: null,             avatar: "https://i.pravatar.cc/80?img=16" },
+  amy:   { name: "Amy L.",     role: "Frontend Lead",  initials: "AL", risk: "risk" as const,  avatar: "https://i.pravatar.cc/80?u=AL" },
+  raj:   { name: "Raj P.",     role: "Backend Lead",   initials: "RP", risk: null,             avatar: "https://i.pravatar.cc/80?u=RP" },
+  kim:   { name: "Kim S.",     role: "Platform Lead",  initials: "KS", risk: "watch" as const, avatar: "https://i.pravatar.cc/80?u=KS" },
+  leo:   { name: "Leo M.",     role: "QA Lead",        initials: "LM", risk: null,             avatar: "https://i.pravatar.cc/80?u=LM" },
+  dev1:  { name: "Priya T.",   role: "Sr. Frontend",   initials: "PT", risk: "risk" as const,  avatar: "https://i.pravatar.cc/80?u=PT" },
+  dev2:  { name: "Jake W.",    role: "Frontend",       initials: "JW", risk: "risk" as const,  avatar: "https://i.pravatar.cc/80?u=JW" },
+  dev3:  { name: "Maya R.",    role: "Sr. Backend",    initials: "MR", risk: null,             avatar: "https://i.pravatar.cc/80?u=MR" },
+  dev4:  { name: "Sam K.",     role: "Platform",       initials: "SK", risk: "watch" as const, avatar: "https://i.pravatar.cc/80?u=SK" },
+ };
 
-const UrgencyDot = ({ level }: { level: "risk" | "watch" | "healthy" }) => (
-  <div style={{ width: 8, height: 8, borderRadius: "50%", background: level === "risk" ? t.risk : level === "watch" ? t.watch : t.healthy, flexShrink: 0 }} />
-);
+ // Card dimensions — sized so cards never overlap at any viewBox width.
+ // viewBox is 880 wide; row 1 has 4 cards at ~220px spacing.
+ // Each card is 140×44 with a 13px-radius avatar circle.
+ const cardW = 140, cardH = 44, avatarR = 13;
 
-const Divider = ({ margin = "14px 0" }: { margin?: string }) => (
-  <div style={{ borderTop: `1px solid ${t.rule}`, margin }} />
-);
+ // Layout positions — (x, y) = center of each card.
+ const positions: Record<string, { x: number; y: number }> = {
+  sarah: { x: 440, y: 30 },
+  amy:   { x: 120, y: 110 },
+  raj:   { x: 340, y: 110 },
+  kim:   { x: 560, y: 110 },
+  leo:   { x: 770, y: 110 },
+  dev1:  { x: 50,  y: 190 },
+  dev2:  { x: 200, y: 190 },
+  dev3:  { x: 340, y: 190 },
+  dev4:  { x: 560, y: 190 },
+ };
 
-const Delta = ({ value, suffix = "" }: { value: number; suffix?: string }) => {
-  const color = value === 0 ? t.muted : value > 0 ? t.healthy : t.risk;
-  const arrow = value === 0 ? "–" : value > 0 ? "↑" : "↓";
-  return <span style={{ fontFamily: mono, fontSize: 10, color }}>{arrow} {Math.abs(value)}{suffix}</span>;
-};
+ // Parent → child connections
+ const connections = [
+  ["sarah", "amy"], ["sarah", "raj"], ["sarah", "kim"], ["sarah", "leo"],
+  ["amy", "dev1"], ["amy", "dev2"],
+  ["raj", "dev3"],
+  ["kim", "dev4"],
+ ];
 
-const Collapsible = ({ label, defaultOpen = false, children }: { label: string; defaultOpen?: boolean; children: React.ReactNode }) => {
-  const [open, setOpen] = useState(defaultOpen);
-  return (
-    <div>
-      <button onClick={() => setOpen(o => !o)} style={{ all: "unset", cursor: "pointer", display: "flex", alignItems: "center", gap: 6, fontFamily: mono, fontSize: 10, color: t.muted, letterSpacing: "0.1em", padding: "6px 0" }}>
-        <span style={{ fontSize: 8, width: 10 }}>{open ? "▼" : "▶"}</span> {label}
-      </button>
-      {open && <div style={{ paddingLeft: 16, paddingTop: 4 }}>{children}</div>}
-    </div>
-  );
-};
+ // Risk indicator colors — uses the AI tile's CSS variable palette.
+ // --ai-tile-risk = red/coral, --ai-tile-watch = amber/gold (visually distinct).
+ const riskBorderColor = (risk: string | null) => {
+  if (risk === "risk") return "hsl(var(--ai-tile-risk))";
+  if (risk === "watch") return "hsl(var(--ai-tile-watch))";
+  return "transparent";
+ };
 
-// ─── Sidebar (shared, with bottom padding fix + renamed items) ──────────────
+ // Unique clip-path ID prefix to avoid collisions if multiple SVGs exist
+ const clipId = "org-avatar";
 
-const Sidebar = () => (
-  <div style={{
-    width: 200, background: t.white, borderRight: `1px solid ${t.rule}`,
-    padding: "24px 0 72px", // ← extra bottom padding so footer doesn't obscure
-    flexShrink: 0, display: "flex", flexDirection: "column", gap: 2,
-    height: "100vh", overflowY: "auto",
-  }}>
-    <div style={{ padding: "0 20px 20px", borderBottom: `1px solid ${t.rule}`, marginBottom: 12 }}>
-      <div style={{ fontFamily: serif, fontSize: 16, fontWeight: 400, color: t.ink }}>Workleap</div>
-      <div style={{ fontFamily: mono, fontSize: 8, letterSpacing: "0.15em", textTransform: "uppercase", color: t.muted, marginTop: 2 }}>Intelligence Engine</div>
-    </div>
+ // viewBox: starts at x=-30 so Priya T.'s card (left edge at x=-20) isn't clipped.
+ // Total width = 940 (30 left padding + 880 content + 30 right padding).
+ return (
+  <svg
+   viewBox="-30 0 940 248"
+   width="100%"
+   height="100%"
+   className="block"
+   role="img"
+   aria-label="Engineering department org chart showing Sarah Chen as VP with four team leads and their direct reports. Three people are flagged as flight risks."
+  >
+   {/* ─── Clip path definitions for circular avatar photos ─── */}
+   <defs>
+    {Object.entries(people).map(([key]) => {
+     const pos = positions[key];
+     const cx = pos.x - cardW / 2 + 22;
+     return (
+      <clipPath key={key} id={`${clipId}-${key}`}>
+       <circle cx={cx} cy={pos.y} r={avatarR} />
+      </clipPath>
+     );
+    })}
+   </defs>
 
-    <div style={{ padding: "0 16px" }}>
-      <div style={{ fontFamily: mono, fontSize: 8, letterSpacing: "0.18em", textTransform: "uppercase", color: t.muted, marginBottom: 8, padding: "0 4px" }}>Insights</div>
-      <div style={{ fontFamily: sans, fontSize: 13, padding: "8px 12px", background: t.faint, borderRadius: 4, color: t.ink, fontWeight: 500, marginBottom: 2, cursor: "pointer" }}>Org Health</div>
-      <div style={{ fontFamily: sans, fontSize: 13, padding: "8px 12px", color: t.muted, borderRadius: 4, marginBottom: 2, cursor: "pointer" }}>My Teams</div>
-    </div>
-
-    <div style={{ padding: "0 16px", marginTop: 16 }}>
-      <div style={{ fontFamily: mono, fontSize: 8, letterSpacing: "0.18em", textTransform: "uppercase", color: t.muted, marginBottom: 8, padding: "0 4px" }}>Launch a Program</div>
-      {["Custom Survey", "Performance", "Compensation"].map(item => (
-        <div key={item} style={{ fontFamily: sans, fontSize: 13, padding: "8px 12px", color: t.muted, borderRadius: 4, marginBottom: 2, cursor: "pointer" }}>{item}</div>
-      ))}
-    </div>
-
-    <div style={{ marginTop: "auto", padding: "16px 20px", borderTop: `1px solid ${t.rule}` }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-        <div style={{
-          width: 32, height: 32, borderRadius: "50%", background: "#e8dff0", flexShrink: 0,
-          display: "flex", alignItems: "center", justifyContent: "center",
-          fontFamily: sans, fontSize: 12, fontWeight: 600, color: "#6b4e8a",
-        }}>NR</div>
-        <div>
-          <div style={{ fontFamily: sans, fontSize: 12, fontWeight: 500, color: t.ink, lineHeight: 1.3 }}>Nadia Rousseau</div>
-          <div style={{ fontFamily: mono, fontSize: 8, letterSpacing: "0.1em", color: t.muted }}>HR Admin</div>
-        </div>
-      </div>
-    </div>
-  </div>
-);
-
-const PageHeader = ({ subtitle }: { subtitle: string }) => (
-  <div style={{ marginBottom: 24 }}>
-    <div style={{ display: "flex", alignItems: "baseline", gap: 12, marginBottom: 4 }}>
-      <h1 style={{ fontFamily: serif, fontSize: 26, fontWeight: 400, margin: 0, color: t.ink }}>Org Health</h1>
-      <span style={{ fontFamily: mono, fontSize: 9, color: t.muted, letterSpacing: "0.12em" }}>203 PEOPLE · 6 DEPARTMENTS</span>
-    </div>
-    <div style={{ fontFamily: sans, fontSize: 13, color: t.muted }}>{subtitle}</div>
-  </div>
-);
-
-// ─── Triage strip ───────────────────────────────────────────────────────────
-
-const TriageStrip = ({ compact = false }: { compact?: boolean }) => {
-  const [expanded, setExpanded] = useState<number | null>(null);
-
-  if (compact) {
+   {/* ─── Connecting lines ─── */}
+   {connections.map(([parentKey, childKey]) => {
+    const p = positions[parentKey];
+    const c = positions[childKey];
+    const midY = (p.y + cardH / 2 + c.y - cardH / 2) / 2;
     return (
-      <div style={{ display: "flex", gap: 12, flexWrap: "wrap", padding: "12px 0" }}>
-        {triageItems.map((item, i) => (
-          <div key={i} style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: sans, fontSize: 12, color: "#555" }}>
-            <UrgencyDot level={item.urgency} />
-            <span style={{ maxWidth: 300, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{item.title}</span>
-            <button style={{ all: "unset", cursor: "pointer", fontFamily: mono, fontSize: 9, color: t.ink, letterSpacing: "0.1em", textDecoration: "underline" }}>{item.action}</button>
-          </div>
-        ))}
-      </div>
+     <path
+      key={`${parentKey}-${childKey}`}
+      d={`M ${p.x} ${p.y + cardH / 2} V ${midY} H ${c.x} V ${c.y - cardH / 2}`}
+      fill="none"
+      stroke="hsl(var(--ai-tile-foreground) / 0.15)"
+      strokeWidth="1.5"
+     />
     );
-  }
+   })}
 
-  return (
-    <div style={{ background: t.white, border: `1px solid ${t.rule}`, borderRadius: 6, padding: "16px 20px", marginBottom: 24 }}>
-      <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: "0.15em", textTransform: "uppercase", color: t.muted, marginBottom: 12 }}>
-        Needs your attention · {triageItems.length} items
-      </div>
-      {triageItems.map((item, i) => (
-        <div key={i}>
-          <div onClick={() => setExpanded(expanded === i ? null : i)} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 0", cursor: "pointer" }}>
-            <UrgencyDot level={item.urgency} />
-            <span style={{ fontFamily: sans, fontSize: 13, color: t.ink, flex: 1 }}>{item.title}</span>
-            <button style={{ all: "unset", cursor: "pointer", fontFamily: sans, fontSize: 12, background: t.ink, color: t.white, padding: "6px 14px", borderRadius: 3 }}>{item.action}</button>
-            <span style={{ fontFamily: mono, fontSize: 8, color: t.rule }}>{expanded === i ? "▲" : "▼"}</span>
-          </div>
-          {expanded === i && (
-            <div style={{ paddingLeft: 20, paddingBottom: 10 }}>
-              <p style={{ fontFamily: sans, fontSize: 12, color: "#666", lineHeight: 1.65, margin: "0 0 8px" }}>{item.detail}</p>
-              <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>{item.sources.map(s => <Tag key={s}>{s}</Tag>)}</div>
-            </div>
-          )}
-          {i < triageItems.length - 1 && <Divider margin="0" />}
-        </div>
-      ))}
-    </div>
-  );
-};
+   {/* ─── Person cards ─── */}
+   {Object.entries(people).map(([key, person]) => {
+    const pos = positions[key];
+    const x = pos.x - cardW / 2;
+    const y = pos.y - cardH / 2;
+    const hasRisk = person.risk !== null;
+    const avatarCx = x + 22;
 
-// ─── Agent log ──────────────────────────────────────────────────────────────
-
-const AgentLog = ({ inline = false }: { inline?: boolean }) => {
-  if (inline) {
     return (
-      <Collapsible label={`AGENT · ${agentLog.length} ACTIONS THIS WEEK`}>
-        {agentLog.map((entry, i) => (
-          <div key={i} style={{ display: "flex", gap: 8, alignItems: "baseline", padding: "4px 0", fontFamily: sans, fontSize: 11.5, color: "#666" }}>
-            <span style={{ fontFamily: mono, fontSize: 9, color: t.muted, width: 60, flexShrink: 0 }}>{entry.time}</span>
-            <Tag style={{ fontSize: 7 }}>{entry.type}</Tag>
-            <span>{entry.desc}</span>
-          </div>
-        ))}
-      </Collapsible>
-    );
-  }
-  return (
-    <div style={{ background: t.white, border: `1px solid ${t.rule}`, borderRadius: 6, padding: "16px 20px" }}>
-      <Collapsible label={`AGENT ACTIVITY · ${agentLog.length} ACTIONS THIS WEEK`}>
-        <div style={{ marginTop: 8 }}>
-          {agentLog.map((entry, i) => (
-            <div key={i} style={{ display: "flex", gap: 12, alignItems: "baseline", padding: "8px 0", borderBottom: i < agentLog.length - 1 ? `1px solid ${t.faint}` : "none" }}>
-              <span style={{ fontFamily: mono, fontSize: 9, color: t.muted, width: 70, flexShrink: 0 }}>{entry.time}</span>
-              <Tag style={{ fontSize: 7 }}>{entry.type}</Tag>
-              <span style={{ fontFamily: sans, fontSize: 12, color: "#555" }}>{entry.desc}</span>
-            </div>
-          ))}
-        </div>
-      </Collapsible>
-    </div>
-  );
-};
+     <g key={key}>
+      {/* Card background */}
+      <rect
+       x={x} y={y}
+       width={cardW} height={cardH}
+       rx={8}
+       fill="hsl(var(--ai-tile-foreground) / 0.07)"
+       stroke={hasRisk ? riskBorderColor(person.risk) : "hsl(var(--ai-tile-foreground) / 0.1)"}
+       strokeWidth={hasRisk ? 2 : 1}
+      />
 
-
-// ═════════════════════════════════════════════════════════════════════════════
-// VARIANT 1: THE DASHBOARD (Mild)
-// ═════════════════════════════════════════════════════════════════════════════
-
-const KPICard = ({ label, value, delta, suffix, sparkData, sparkColor }: {
-  label: string; value: string; delta: number; suffix?: string; sparkData: number[]; sparkColor?: string;
-}) => (
-  <div style={{ background: t.white, border: `1px solid ${t.rule}`, borderRadius: 6, padding: "16px 18px", flex: "1 1 0", minWidth: 130 }}>
-    <div style={{ fontFamily: mono, fontSize: 8, letterSpacing: "0.15em", textTransform: "uppercase", color: t.muted, marginBottom: 8 }}>{label}</div>
-    <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 8 }}>
-      <span style={{ fontFamily: sans, fontSize: 28, fontWeight: 600, color: t.ink }}>{value}</span>
-      <Delta value={delta} suffix={suffix} />
-    </div>
-    <Sparkline data={sparkData} color={sparkColor || t.muted} width={80} height={22} />
-  </div>
-);
-
-const TeamTable = () => {
-  const [selectedTeam, setSelectedTeam] = useState<string | null>(null);
-  const selected = departments.find(d => d.name === selectedTeam);
-
-  return (
-    <div style={{ position: "relative" }}>
-      <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: sans, fontSize: 13 }}>
-        <thead>
-          <tr>
-            {["Team", "Health", "Engagement", "Turnover Risk", "Top Signal"].map(h => (
-              <th key={h} style={{ textAlign: "left", fontFamily: mono, fontSize: 8, letterSpacing: "0.15em", textTransform: "uppercase", color: t.muted, padding: "8px 12px", borderBottom: `1px solid ${t.rule}`, fontWeight: 400 }}>{h}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {departments.map(dept => (
-            <tr key={dept.name} onClick={() => setSelectedTeam(selectedTeam === dept.name ? null : dept.name)} style={{ cursor: "pointer", background: selectedTeam === dept.name ? t.faint : "transparent" }}>
-              <td style={{ padding: "10px 12px", borderBottom: `1px solid ${t.faint}`, fontWeight: 500 }}>{dept.name}</td>
-              <td style={{ padding: "10px 12px", borderBottom: `1px solid ${t.faint}` }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 6 }}><UrgencyDot level={dept.riskLevel} /><span>{dept.healthScore}</span></div>
-              </td>
-              <td style={{ padding: "10px 12px", borderBottom: `1px solid ${t.faint}` }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <Sparkline data={dept.sparkline} color={dept.riskLevel === "risk" ? t.risk : dept.riskLevel === "watch" ? t.watch : t.healthy} width={40} height={16} />
-                  <span>{dept.engagement}</span>
-                </div>
-              </td>
-              <td style={{ padding: "10px 12px", borderBottom: `1px solid ${t.faint}` }}>
-                <span style={{ fontFamily: mono, fontSize: 10, padding: "2px 8px", borderRadius: 10, background: dept.riskLevel === "risk" ? t.riskBg : dept.riskLevel === "watch" ? t.watchBg : t.healthyBg, color: dept.riskLevel === "risk" ? t.risk : dept.riskLevel === "watch" ? t.watch : t.healthy }}>{dept.turnover}%</span>
-              </td>
-              <td style={{ padding: "10px 12px", borderBottom: `1px solid ${t.faint}`, color: "#666", fontSize: 12 }}>{dept.topSignal}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-
-      {selected && (
-        <div style={{ position: "fixed", top: 0, right: 0, bottom: 0, width: 380, background: t.white, borderLeft: `1px solid ${t.rule}`, boxShadow: "-4px 0 20px rgba(0,0,0,0.08)", padding: "24px", overflowY: "auto", zIndex: 100 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-            <h3 style={{ fontFamily: serif, fontSize: 20, margin: 0 }}>{selected.name}</h3>
-            <button onClick={() => setSelectedTeam(null)} style={{ all: "unset", cursor: "pointer", fontFamily: mono, fontSize: 12, color: t.muted }}>✕</button>
-          </div>
-          <div style={{ fontFamily: mono, fontSize: 9, color: t.muted, letterSpacing: "0.1em", marginBottom: 16 }}>{selected.headcount} PEOPLE · LED BY {selected.lead.toUpperCase()}</div>
-          {[
-            { label: "Engagement", value: selected.engagement, delta: selected.engagementDelta },
-            { label: "Turnover Risk", value: `${selected.turnover}%`, delta: selected.turnoverDelta },
-            { label: "eNPS", value: `+${selected.enps}`, delta: 0 },
-            { label: "Performance", value: `${selected.performance}%`, delta: 0 },
-            { label: "Comp Equity", value: `${selected.compEquity}%`, delta: 0 },
-            { label: "Manager Score", value: selected.managerScore, delta: 0 },
-            { label: "DEIB", value: selected.deib, delta: 0 },
-          ].map((kpi, i) => (
-            <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: `1px solid ${t.faint}` }}>
-              <span style={{ fontFamily: mono, fontSize: 9, letterSpacing: "0.1em", textTransform: "uppercase", color: t.muted }}>{kpi.label}</span>
-              <span style={{ fontFamily: sans, fontSize: 13, fontWeight: 500 }}>{kpi.value} {kpi.delta !== 0 && <Delta value={kpi.delta} />}</span>
-            </div>
-          ))}
-          <Divider margin="16px 0" />
-          <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: "0.15em", textTransform: "uppercase", color: t.muted, marginBottom: 8 }}>Agent's take</div>
-          <p style={{ fontFamily: serif, fontSize: 13, fontStyle: "italic", lineHeight: 1.65, color: "#444", margin: 0 }}>{selected.topSignal}</p>
-        </div>
+      {/* Risk left-edge accent bar */}
+      {hasRisk && (
+       <rect
+        x={x} y={y + 4}
+        width={3.5} height={cardH - 8}
+        rx={2}
+        fill={riskBorderColor(person.risk)}
+       />
       )}
-    </div>
-  );
-};
 
-const TrendChart = () => {
-  const months = ["Oct", "Nov", "Dec", "Jan", "Feb", "Mar"];
-  const values = [74, 75, 73, 72, 70, 72];
-  const w = 300, h = 140, padL = 30, padB = 24;
-  const min = 65, max = 80;
-  const x = (i: number) => padL + (i / (values.length - 1)) * (w - padL);
-  const y = (v: number) => (1 - (v - min) / (max - min)) * (h - padB);
-
-  return (
-    <div style={{ background: t.white, border: `1px solid ${t.rule}`, borderRadius: 6, padding: "16px 18px" }}>
-      <div style={{ fontFamily: mono, fontSize: 8, letterSpacing: "0.15em", textTransform: "uppercase", color: t.muted, marginBottom: 12 }}>Engagement Trend · 6 Months</div>
-      <svg width={w} height={h} style={{ display: "block" }}>
-        {[65, 70, 75, 80].map(v => (
-          <g key={v}><line x1={padL} y1={y(v)} x2={w} y2={y(v)} stroke={t.faint} strokeWidth={1} /><text x={0} y={y(v) + 3} fill={t.muted} fontSize={9} fontFamily={mono}>{v}</text></g>
-        ))}
-        <polyline points={values.map((v, i) => `${x(i)},${y(v)}`).join(" ")} fill="none" stroke={t.ink} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
-        {values.map((v, i) => (
-          <g key={i}><circle cx={x(i)} cy={y(v)} r={3} fill={t.white} stroke={t.ink} strokeWidth={1.5} /><text x={x(i)} y={h - 4} textAnchor="middle" fill={t.muted} fontSize={9} fontFamily={mono}>{months[i]}</text></g>
-        ))}
-        <text x={x(2)} y={y(73) - 10} textAnchor="middle" fill={t.watch} fontSize={8} fontFamily={mono}>Reorg announced</text>
-      </svg>
-    </div>
-  );
-};
-
-const V1Dashboard = () => (
-  <div style={{ display: "flex", height: "100vh", background: t.bg }}>
-    <Sidebar />
-    <div style={{ flex: 1, overflow: "auto", padding: "32px 36px 100px" }}>
-      <PageHeader subtitle="Your org at a glance. Agent-triaged, updated in real time." />
-      <TriageStrip />
-      <div style={{ display: "flex", gap: 12, marginBottom: 24, flexWrap: "wrap" }}>
-        <KPICard label="Engagement" value="72" delta={-2} sparkData={[74, 75, 73, 72, 70, 72]} sparkColor={t.ink} />
-        <KPICard label="Turnover Risk" value="14%" delta={2} suffix="pp" sparkData={[11, 12, 12, 13, 14, 14]} sparkColor={t.risk} />
-        <KPICard label="eNPS" value="+32" delta={-4} sparkData={[38, 36, 35, 34, 33, 32]} sparkColor={t.watch} />
-        <KPICard label="Perf. Distribution" value="78%" delta={1} suffix="" sparkData={[75, 76, 76, 77, 78, 78]} sparkColor={t.healthy} />
-        <KPICard label="Comp-to-Market" value="96%" delta={-1} suffix="pp" sparkData={[98, 97, 97, 96, 96, 96]} sparkColor={t.watch} />
-        <KPICard label="Manager Score" value="81" delta={2} sparkData={[77, 78, 79, 80, 81, 81]} sparkColor={t.healthy} />
-      </div>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 340px", gap: 16, marginBottom: 24 }}>
-        <div style={{ background: t.white, border: `1px solid ${t.rule}`, borderRadius: 6, padding: "16px 0", overflow: "hidden" }}>
-          <div style={{ fontFamily: mono, fontSize: 8, letterSpacing: "0.15em", textTransform: "uppercase", color: t.muted, padding: "0 20px", marginBottom: 12 }}>Team Health</div>
-          <TeamTable />
-        </div>
-        <TrendChart />
-      </div>
-      <AgentLog />
-    </div>
-  </div>
-);
-
-
-// ═════════════════════════════════════════════════════════════════════════════
-// VARIANT 2: THE RADAR (Moderate)
-// ═════════════════════════════════════════════════════════════════════════════
-
-type Signal = "engagement" | "turnover" | "performance" | "compEquity" | "managerScore";
-
-const signalLabels: Record<Signal, string> = {
-  engagement: "Engagement", turnover: "Turnover Risk", performance: "Performance",
-  compEquity: "Comp Equity", managerScore: "Manager Health",
-};
-
-const getSignalValue = (dept: typeof departments[0], signal: Signal) => {
-  const thresholds: Record<Signal, { good: number; warn: number; flip?: boolean }> = {
-    engagement: { good: 75, warn: 70 }, turnover: { good: 10, warn: 15, flip: true },
-    performance: { good: 78, warn: 72 }, compEquity: { good: 95, warn: 90 }, managerScore: { good: 80, warn: 72 },
-  };
-  const vals: Record<Signal, number> = { engagement: dept.engagement, turnover: dept.turnover, performance: dept.performance, compEquity: dept.compEquity, managerScore: dept.managerScore };
-  const v = vals[signal];
-  const th = thresholds[signal];
-  const isGood = th.flip ? v <= th.good : v >= th.good;
-  const isWarn = th.flip ? v <= th.warn : v >= th.warn;
-  return { value: v, color: isGood ? t.healthy : isWarn ? t.watch : t.risk, bg: isGood ? t.healthyBg : isWarn ? t.watchBg : t.riskBg };
-};
-
-// Get the worst (most critical) signal for a department — drives the heatmap bubble color
-const getWorstSignal = (dept: typeof departments[0]) => {
-  const signals: Signal[] = ["engagement", "turnover", "performance", "compEquity", "managerScore"];
-  let worst = getSignalValue(dept, signals[0]);
-  const priority = (color: string) => color === t.risk ? 2 : color === t.watch ? 1 : 0;
-  for (const s of signals) {
-    const sv = getSignalValue(dept, s);
-    if (priority(sv.color) > priority(worst.color)) worst = sv;
-  }
-  return worst;
-};
-
-// Map a team health score to a color
-const getTeamColor = (health: number) =>
-  health >= 78 ? t.healthy : health >= 68 ? t.watch : t.risk;
-
-// Ask Workleap AI bar — compact pill that expands to full-width input
-const AskWorkleapAI = () => {
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [expanded, setExpanded] = useState(false);
-  const [query, setQuery] = useState("");
-  const [answer, setAnswer] = useState<string | null>(null);
-
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
-        e.preventDefault();
-        setExpanded(true);
-        setTimeout(() => inputRef.current?.focus(), 80);
-      }
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, []);
-
-  const handleSubmit = () => {
-    if (!query.trim()) return;
-    setAnswer("Engineering's turnover risk is driven by 3 converging signals: declining Slack activity (3 weeks), 2 missed skip-levels, and Jira velocity down 15%. The pattern started after the January reorg announcement. Recommend a skip-level check-in with Sarah Chen this week.");
-    setQuery("");
-  };
-
-  const handleExpand = () => {
-    setExpanded(true);
-    setTimeout(() => inputRef.current?.focus(), 80);
-  };
-
-  return (
-    <div style={{ marginTop: 24 }}>
-      <div
-        onClick={!expanded ? handleExpand : undefined}
-        style={{
-          display: "flex", alignItems: "center", gap: 10,
-          background: t.white, border: `1px solid ${t.rule}`,
-          borderRadius: expanded ? 8 : 24,
-          padding: expanded ? "14px 16px" : "12px 20px",
-          boxShadow: "0 1px 4px rgba(0,0,0,0.04)",
-          width: expanded ? "100%" : "fit-content",
-          cursor: expanded ? "text" : "pointer",
-          transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
-          boxSizing: "border-box",
-        }}
+      {/* Avatar — circular photo with initials fallback underneath */}
+      {/* Fallback circle (visible if image fails to load) */}
+      <circle cx={avatarCx} cy={pos.y} r={avatarR} fill="hsl(var(--ai-tile-foreground) / 0.12)" />
+      <text
+       x={avatarCx} y={pos.y + 1}
+       textAnchor="middle" dominantBaseline="central"
+       fontSize="10" fontWeight="600"
+       fontFamily="Inter, system-ui, sans-serif"
+       fill="hsl(var(--ai-tile-foreground) / 0.7)"
       >
-        <span style={{ fontSize: 14, color: t.muted, flexShrink: 0 }}>✦</span>
-        {expanded ? (
-          <input
-            ref={inputRef}
-            type="text"
-            value={query}
-            onChange={e => setQuery(e.target.value)}
-            onKeyDown={e => {
-              if (e.key === "Enter") handleSubmit();
-              if (e.key === "Escape") { setExpanded(false); setQuery(""); }
-            }}
-            placeholder="Ask anything about your org..."
-            style={{
-              flex: 1, border: "none", outline: "none", fontFamily: sans, fontSize: 13,
-              color: t.ink, background: "transparent",
-            }}
-          />
-        ) : (
-          <span style={{ fontFamily: sans, fontSize: 13, color: t.muted }}>Ask Workleap AI</span>
-        )}
-        <div style={{
-          fontFamily: mono, fontSize: 9, color: t.muted, letterSpacing: "0.05em",
-          background: t.faint, padding: "3px 8px", borderRadius: 4, flexShrink: 0,
-          border: `1px solid ${t.rule}`,
-        }}>
-          {expanded ? "esc" : "⌘K"}
-        </div>
-      </div>
-      {answer && (
-        <div style={{
-          marginTop: 10, padding: "14px 16px",
-          background: t.white, border: `1px solid ${t.rule}`, borderRadius: 8,
-          borderLeft: `3px solid ${t.ink}`,
-        }}>
-          <div style={{ fontFamily: mono, fontSize: 8, letterSpacing: "0.15em", textTransform: "uppercase", color: t.muted, marginBottom: 6 }}>
-            Workleap AI
-          </div>
-          <p style={{ fontFamily: sans, fontSize: 13, lineHeight: 1.65, color: t.ink, margin: 0 }}>{answer}</p>
-        </div>
+       {person.initials}
+      </text>
+      {/* Photo — clipped to circle, sits on top of the initials fallback */}
+      <image
+       href={person.avatar}
+       x={avatarCx - avatarR} y={pos.y - avatarR}
+       width={avatarR * 2} height={avatarR * 2}
+       clipPath={`url(#${clipId}-${key})`}
+       preserveAspectRatio="xMidYMid slice"
+      />
+
+      {/* Name — WCAG AA: 0.95 opacity on tile foreground ≥ 7:1 contrast */}
+      <text
+       x={x + 42} y={pos.y - 5}
+       fontSize="11" fontWeight="600"
+       fontFamily="Inter, system-ui, sans-serif"
+       fill="hsl(var(--ai-tile-foreground) / 0.95)"
+      >
+       {person.name}
+      </text>
+
+      {/* Role — WCAG AA: bumped to 0.7 opacity (≥4.5:1) and 10px size */}
+      <text
+       x={x + 42} y={pos.y + 9}
+       fontSize="10"
+       fontFamily="Inter, system-ui, sans-serif"
+       fill="hsl(var(--ai-tile-foreground) / 0.7)"
+      >
+       {person.role}
+      </text>
+
+      {/* Risk badge — dot in top-right corner of card */}
+      {person.risk === "risk" && (
+       <circle cx={x + cardW - 12} cy={pos.y - 4} r={4} fill="hsl(var(--ai-tile-risk))" />
       )}
-    </div>
-  );
-};
-
-const V2Radar = () => {
-  const [selectedDept, setSelectedDept] = useState<string | null>(null);
-  const [hoveredDept, setHoveredDept] = useState<string | null>(null);
-  const selected = departments.find(d => d.name === selectedDept);
-
-  return (
-    <div style={{ display: "flex", height: "100vh", background: t.bg }}>
-      <Sidebar />
-      <div style={{ flex: 1, overflow: "auto", padding: "32px 36px 100px" }}>
-        <PageHeader subtitle="See your organization spatially. Color shows where attention is needed." />
-
-        {/* ── AI synthesis tile ── */}
-        <div style={{
-          display: "flex", alignItems: "flex-start", gap: 12,
-          background: t.white, border: `1px solid ${t.rule}`, borderRadius: 8,
-          padding: "14px 18px", marginBottom: 24,
-        }}>
-          <span style={{ fontSize: 16, lineHeight: 1, flexShrink: 0, marginTop: 1 }}>✦</span>
-          <p style={{
-            fontFamily: sans, fontSize: 13, lineHeight: 1.6, color: t.ink, margin: 0,
-          }}>
-            Engineering and Finance need attention — engagement is slipping and turnover is creeping up in both. Sales comp gap is widening. Meanwhile, Marketing and CS are rebounding strongly post-offsite.
-          </p>
-        </div>
-
-        {/* ── Org Chart with Heatmap Bubbles ── */}
-        <div style={{
-          background: t.white, border: `1px solid ${t.rule}`, borderRadius: 8,
-          padding: "40px 24px 32px", marginBottom: 8, position: "relative", overflow: "visible",
-        }}>
-          {/* Root node */}
-          <div style={{ textAlign: "center", marginBottom: 32 }}>
-            <div style={{
-              display: "inline-block", padding: "12px 28px",
-              border: `1.5px solid ${t.ink}`, borderRadius: 8, background: t.white,
-              position: "relative", zIndex: 2,
-            }}>
-              <div style={{ fontFamily: serif, fontSize: 16, color: t.ink }}>Acme Corp</div>
-              <div style={{ fontFamily: mono, fontSize: 9, color: t.muted, letterSpacing: "0.1em" }}>203 PEOPLE · 6 DEPTS</div>
-            </div>
-            {/* Vertical stem */}
-            <div style={{ width: 1, height: 28, background: t.rule, margin: "0 auto" }} />
-            {/* Horizontal rail */}
-            <div style={{ height: 1, background: t.rule, margin: "0 40px" }} />
-          </div>
-
-          {/* Department row */}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: 16, position: "relative" }}>
-            {departments.map(dept => {
-              const worst = getWorstSignal(dept);
-              const isHovered = hoveredDept === dept.name;
-              const isSelected = selectedDept === dept.name;
-              const initials = dept.lead.split(" ").map(w => w[0]).join("");
-
-              return (
-                <div
-                  key={dept.name}
-                  onClick={() => setSelectedDept(selectedDept === dept.name ? null : dept.name)}
-                  onMouseEnter={() => setHoveredDept(dept.name)}
-                  onMouseLeave={() => setHoveredDept(null)}
-                  style={{ cursor: "pointer", textAlign: "center", position: "relative" }}
-                >
-                  {/* Drop connector */}
-                  <div style={{ width: 1, height: 20, background: t.rule, margin: "0 auto", marginBottom: -1 }} />
-
-                  {/* Heatmap bubble — large ambient glow behind the card */}
-                  <div style={{
-                    position: "absolute",
-                    top: -20, left: "50%", transform: "translateX(-50%)",
-                    width: 240, height: 240,
-                    borderRadius: "50%",
-                    background: `radial-gradient(circle, ${worst.color}55 0%, ${worst.color}30 45%, transparent 70%)`,
-                    transition: "background 0.6s ease",
-                    pointerEvents: "none",
-                    zIndex: 0,
-                  }} />
-
-                  {/* Department card */}
-                  <div style={{
-                    background: t.white,
-                    border: `1px solid ${isSelected ? t.ink : t.rule}`,
-                    borderRadius: 8,
-                    padding: "14px 10px 12px",
-                    position: "relative", zIndex: 2,
-                    transform: isHovered ? "translateY(-2px)" : "translateY(0)",
-                    transition: "transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease",
-                    boxShadow: isHovered ? "0 4px 16px rgba(0,0,0,0.08)" : "0 1px 3px rgba(0,0,0,0.03)",
-                  }}>
-                    {/* Lead avatar */}
-                    <div style={{
-                      width: 26, height: 26, borderRadius: "50%",
-                      background: t.faint, border: `1px solid ${t.rule}`,
-                      display: "flex", alignItems: "center", justifyContent: "center",
-                      margin: "0 auto 8px",
-                    }}>
-                      <span style={{ fontFamily: mono, fontSize: 9, color: t.muted, fontWeight: 600 }}>{initials}</span>
-                    </div>
-                    <div style={{ fontFamily: sans, fontSize: 12, fontWeight: 600, color: t.ink, marginBottom: 2 }}>{dept.name}</div>
-                    <div style={{ fontFamily: mono, fontSize: 9, color: t.muted }}>{dept.headcount} people</div>
-                  </div>
-
-                  {/* Hover tooltip */}
-                  {isHovered && (
-                    <div style={{
-                      position: "absolute", bottom: "100%", left: "50%",
-                      transform: "translateX(-50%)", marginBottom: 8,
-                      width: 220, background: t.white,
-                      border: `1px solid ${t.rule}`,
-                      borderLeft: `3px solid ${worst.color}`,
-                      borderRadius: 6, padding: "12px 14px",
-                      boxShadow: "0 8px 24px rgba(0,0,0,0.12)", zIndex: 50, textAlign: "left",
-                    }}>
-                      <div style={{ fontFamily: sans, fontSize: 12, fontWeight: 600, color: t.ink, marginBottom: 8 }}>{dept.name}</div>
-                      {(Object.keys(signalLabels) as Signal[]).map(s => {
-                        const val = getSignalValue(dept, s);
-                        return (
-                          <div key={s} style={{ display: "flex", justifyContent: "space-between", padding: "3px 0", fontFamily: sans, fontSize: 11 }}>
-                            <span style={{ color: t.muted }}>{signalLabels[s]}</span>
-                            <span style={{ fontWeight: 500, color: val.color }}>
-                              {s === "turnover" || s === "compEquity" ? `${val.value}%` : val.value}
-                            </span>
-                          </div>
-                        );
-                      })}
-                      <Divider margin="8px 0" />
-                      <p style={{ fontFamily: sans, fontSize: 11, fontStyle: "italic", color: "#666", lineHeight: 1.5, margin: 0 }}>
-                        {dept.topSignal}
-                      </p>
-                    </div>
-                  )}
-
-                  {/* Team sub-nodes */}
-                  <div style={{ marginTop: 8, display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
-                    {dept.teams.map(team => {
-                      const teamColor = getTeamColor(team.health);
-                      return (
-                        <div key={team.name} style={{ position: "relative" }}>
-                          {/* Team connector */}
-                          <div style={{ width: 1, height: 6, background: t.rule, margin: "0 auto" }} />
-                          {/* Team bubble (fainter) */}
-                          <div style={{
-                            position: "absolute", top: -10, left: "50%", transform: "translateX(-50%)",
-                            width: 80, height: 80, borderRadius: "50%",
-                            background: `radial-gradient(circle, ${teamColor}40 0%, transparent 70%)`,
-                            pointerEvents: "none", zIndex: 0,
-                          }} />
-                          {/* Team node */}
-                          <div style={{
-                            background: t.white, border: `1px solid ${t.faint}`,
-                            borderRadius: 6, padding: "4px 10px",
-                            position: "relative", zIndex: 1,
-                          }}>
-                            <div style={{ fontFamily: sans, fontSize: 10, color: "#555" }}>{team.name}</div>
-                            <div style={{ fontFamily: mono, fontSize: 8, color: teamColor, fontWeight: 600 }}>{team.health}</div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* ── Ask Workleap AI ── */}
-        <AskWorkleapAI />
-      </div>
-
-      {/* Right-side detail panel (unchanged) */}
-      {selected && (
-        <div style={{ position: "fixed", top: 0, right: 0, bottom: 0, width: 380, background: t.white, borderLeft: `1px solid ${t.rule}`, boxShadow: "-4px 0 20px rgba(0,0,0,0.08)", padding: "24px", overflowY: "auto", zIndex: 100 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-            <h3 style={{ fontFamily: serif, fontSize: 20, margin: 0 }}>{selected.name}</h3>
-            <button onClick={() => setSelectedDept(null)} style={{ all: "unset", cursor: "pointer", fontFamily: mono, fontSize: 14, color: t.muted }}>✕</button>
-          </div>
-          <div style={{ fontFamily: mono, fontSize: 9, color: t.muted, letterSpacing: "0.1em", marginBottom: 20 }}>{selected.headcount} PEOPLE · LED BY {selected.lead.toUpperCase()}</div>
-          <div style={{ marginBottom: 16 }}>
-            <div style={{ fontFamily: mono, fontSize: 8, color: t.muted, letterSpacing: "0.12em", textTransform: "uppercase", marginBottom: 6 }}>Health — 6 month trend</div>
-            <Sparkline data={selected.sparkline} color={getWorstSignal(selected).color} width={300} height={40} />
-          </div>
-          <Divider margin="12px 0" />
-          {(Object.keys(signalLabels) as Signal[]).map(s => {
-            const val = getSignalValue(selected, s);
-            return <div key={s} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", borderBottom: `1px solid ${t.faint}` }}><span style={{ fontFamily: mono, fontSize: 9, letterSpacing: "0.1em", textTransform: "uppercase", color: t.muted }}>{signalLabels[s]}</span><span style={{ fontFamily: sans, fontSize: 14, fontWeight: 500, color: val.color }}>{s === "turnover" || s === "compEquity" ? `${val.value}%` : val.value}</span></div>;
-          })}
-          <Divider margin="16px 0" />
-          <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: "0.15em", textTransform: "uppercase", color: t.muted, marginBottom: 8 }}>Teams</div>
-          {selected.teams.map(team => (
-            <div key={team.name} style={{ display: "flex", justifyContent: "space-between", fontFamily: sans, fontSize: 12, color: "#555", padding: "6px 0" }}>
-              <span>· {team.name}</span>
-              <span style={{ fontFamily: mono, fontSize: 11, fontWeight: 500, color: getTeamColor(team.health) }}>{team.health}</span>
-            </div>
-          ))}
-          <Divider margin="16px 0" />
-          <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: "0.15em", textTransform: "uppercase", color: t.muted, marginBottom: 8 }}>Agent recommendation</div>
-          <p style={{ fontFamily: serif, fontSize: 13, fontStyle: "italic", lineHeight: 1.65, color: "#444", margin: "0 0 16px" }}>{selected.topSignal}</p>
-
-          {/* Context-specific AI deep-dive prompts */}
-          <Divider margin="0 0 4px" />
-          <Collapsible label="ASK AI TO GO DEEPER">
-          <div style={{ display: "flex", flexDirection: "column", gap: 6, paddingTop: 4 }}>
-            {(() => {
-              const worst = getWorstSignal(selected);
-              const isHealthy = worst.color === t.healthy;
-              const prompts = isHealthy ? [
-                `How can I replicate ${selected.name}'s engagement success in other departments?`,
-                `What's driving ${selected.name}'s strong retention?`,
-                `Show me ${selected.name}'s best practices for manager effectiveness`,
-              ] : [
-                // Find the most alarming signal for this dept
-                ...(getSignalValue(selected, "turnover").color === t.risk ? [`Why is turnover spiking in ${selected.name} and what can I do now?`] :
-                    getSignalValue(selected, "engagement").color === t.risk ? [`What's driving the engagement drop in ${selected.name}?`] :
-                    getSignalValue(selected, "managerScore").color === t.risk ? [`Which managers in ${selected.name} need coaching support?`] :
-                    getSignalValue(selected, "compEquity").color === t.risk ? [`How does ${selected.name}'s comp compare to market benchmarks?`] :
-                    [`What are the early warning signs in ${selected.name}?`]),
-                `Compare ${selected.name} to the rest of the org over the last 6 months`,
-                `What would happen if we don't intervene in ${selected.name}?`,
-              ];
-              return prompts.map((prompt, i) => (
-                <button key={i} style={{
-                  all: "unset", cursor: "pointer", display: "flex", alignItems: "center", gap: 8,
-                  padding: "8px 12px", borderRadius: 6,
-                  background: t.faint, border: `1px solid transparent`,
-                  transition: "all 0.15s ease",
-                  fontFamily: sans, fontSize: 11.5, color: "#555", lineHeight: 1.4,
-                }}
-                onMouseEnter={e => { e.currentTarget.style.borderColor = t.rule; e.currentTarget.style.background = t.white; }}
-                onMouseLeave={e => { e.currentTarget.style.borderColor = "transparent"; e.currentTarget.style.background = t.faint; }}
-                >
-                  <span style={{ flexShrink: 0, fontSize: 11, color: t.muted }}>✦</span>
-                  {prompt}
-                </button>
-              ));
-            })()}
-          </div>
-          </Collapsible>
-        </div>
+      {person.risk === "watch" && (
+       <circle cx={x + cardW - 12} cy={pos.y - 4} r={4} fill="hsl(var(--ai-tile-watch))" />
       )}
+     </g>
+    );
+   })}
+
+   {/* ─── Legend — 24px below the bottom row of cards ─── */}
+   {/* WCAG AA: bumped to 0.7 opacity and 10px for legibility */}
+   <circle cx={16} cy={236} r={4} fill="hsl(var(--ai-tile-risk))" />
+   <text x={25} y={236} fontSize="10" fontFamily="Inter, system-ui, sans-serif" fill="hsl(var(--ai-tile-foreground) / 0.7)" dominantBaseline="central">
+    Flight risk
+   </text>
+   <circle cx={100} cy={236} r={4} fill="hsl(var(--ai-tile-watch))" />
+   <text x={109} y={236} fontSize="10" fontFamily="Inter, system-ui, sans-serif" fill="hsl(var(--ai-tile-foreground) / 0.7)" dominantBaseline="central">
+    Watch
+   </text>
+  </svg>
+ );
+};
+const SIGNAL_FULL: Record<string, string> = { engagement: "Engagement", turnover: "Turnover", performance: "Performance", mgrEff: "Manager Effectiveness" };
+const SIGNAL_UNIT: Record<string, string> = { engagement: "", turnover: "%", performance: "", mgrEff: "" };
+
+// Custom tooltip for the multi-signal chart
+const ChartTooltip = ({ active, payload, label, darkBg }: { active?: boolean; payload?: Array<{ color: string; name: string; value: number; dataKey: string }>; label?: string; darkBg?: boolean }) => {
+ if (!active || !payload || !payload.length) return null;
+ const bg = darkBg ? "rgba(0,0,0,0.85)" : "rgba(255,255,255,0.95)";
+ const border = darkBg ? "rgba(255,255,255,0.15)" : "rgba(0,0,0,0.08)";
+ const textColor = darkBg ? "rgba(255,255,255,0.9)" : "#1a1a1a";
+ const mutedColor = darkBg ? "rgba(255,255,255,0.5)" : "#888";
+ return (
+  <div style={{ background: bg, border: `1px solid ${border}`, borderRadius: 10, padding: "8px 12px", backdropFilter: "blur(12px)", boxShadow: "0 4px 12px rgba(0,0,0,0.15)" }}>
+   <p style={{ fontSize: 9, fontFamily: "'SF Mono', 'Fira Code', Menlo, Consolas, monospace", color: mutedColor, marginBottom: 6, letterSpacing: "0.1em", textTransform: "uppercase" as const }}>{label}</p>
+   {payload.map((entry, i) => (
+    <div key={i} style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: i < payload.length - 1 ? 3 : 0 }}>
+     <div style={{ width: 8, height: 2, borderRadius: 1, background: entry.color, flexShrink: 0 }} />
+     <span style={{ fontSize: 11, color: mutedColor, minWidth: 80 }}>{SIGNAL_FULL[entry.dataKey] || entry.name}</span>
+     <span style={{ fontSize: 11, fontWeight: 600, color: textColor, fontFamily: "'SF Mono', 'Fira Code', Menlo, Consolas, monospace" }}>
+      {entry.value}{SIGNAL_UNIT[entry.dataKey] || ""}
+     </span>
     </div>
-  );
-};
-
-
-// ═════════════════════════════════════════════════════════════════════════════
-// VARIANT 3: THE STORY (Bold) — NEW
-// Narrative-first: AI tells you the story, multi-signal overlay chart shows
-// correlations, then you drill in or "ask AI" about specific elements.
-// ═════════════════════════════════════════════════════════════════════════════
-
-// Multi-signal overlay chart — shows 4 metrics on one timeline to spot correlations
-const MultiSignalChart = ({ dept }: { dept: typeof departments[0] }) => {
-  const w = 640, h = 220, padL = 44, padR = 16, padT = 20, padB = 32;
-  const chartW = w - padL - padR;
-  const chartH = h - padT - padB;
-
-  const signals = [
-    { key: "engagement" as const, label: "Engagement", color: t.ink, data: dept.trends.engagement },
-    { key: "turnover" as const, label: "Turnover", color: t.risk, data: dept.trends.turnover },
-    { key: "performance" as const, label: "Performance", color: t.chartBlue, data: dept.trends.performance },
-    { key: "managerEff" as const, label: "Mgr Effectiveness", color: t.chartPurple, data: dept.trends.managerEff },
-  ];
-
-  // Normalize all signals to 0–100 range for comparison
-  const normalize = (data: number[]) => {
-    const min = Math.min(...data);
-    const max = Math.max(...data);
-    const range = max - min || 1;
-    return data.map(v => ((v - min) / range) * 100);
-  };
-
-  const x = (i: number) => padL + (i / 11) * chartW;
-  const y = (normVal: number) => padT + chartH - (normVal / 100) * chartH;
-
-  return (
-    <svg width={w} height={h} style={{ display: "block" }}>
-      {/* Grid */}
-      {[0, 25, 50, 75, 100].map(v => (
-        <line key={v} x1={padL} y1={y(v)} x2={w - padR} y2={y(v)} stroke={t.faint} strokeWidth={1} />
-      ))}
-      {/* Month labels */}
-      {MONTHS_12.map((m, i) => (
-        <text key={i} x={x(i)} y={h - 6} textAnchor="middle" fill={t.muted} fontSize={8} fontFamily={mono}>{m}</text>
-      ))}
-      {/* Signal lines */}
-      {signals.map(sig => {
-        const norm = normalize(sig.data);
-        const points = norm.map((v, i) => `${x(i)},${y(v)}`).join(" ");
-        return (
-          <polyline key={sig.key} points={points} fill="none" stroke={sig.color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" opacity={0.85} />
-        );
-      })}
-      {/* Axis label */}
-      <text x={4} y={padT + chartH / 2} fill={t.muted} fontSize={7} fontFamily={mono} transform={`rotate(-90, 4, ${padT + chartH / 2})`} textAnchor="middle">NORMALIZED</text>
-    </svg>
-  );
-};
-
-// Legend for chart signals
-const ChartLegend = () => (
-  <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
-    {[
-      { label: "Engagement", color: t.ink },
-      { label: "Turnover", color: t.risk },
-      { label: "Performance", color: t.chartBlue },
-      { label: "Mgr Effectiveness", color: t.chartPurple },
-    ].map(s => (
-      <div key={s.label} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-        <div style={{ width: 16, height: 2, background: s.color, borderRadius: 1 }} />
-        <span style={{ fontFamily: mono, fontSize: 8, color: t.muted, letterSpacing: "0.08em" }}>{s.label}</span>
-      </div>
-    ))}
+   ))}
   </div>
+ );
+};
+
+// Share icon for chart toolbar buttons
+const ShareIconSvg = ({ size = 13, className = "", style }: { size?: number; className?: string; style?: React.CSSProperties }) => (
+ <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} style={style}>
+  <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" y1="2" x2="12" y2="15" />
+ </svg>
 );
 
-const V3Story = () => {
-  const [selectedDept, setSelectedDept] = useState("Engineering");
-  const [askAI, setAskAI] = useState(false);
-  const dept = departments.find(d => d.name === selectedDept)!;
+// ─── Share modal single-metric chart with hover ─────────────────────────────
+// Shows a larger interactive chart inside the share modal, with crosshair hover
+// to reveal individual monthly values.
+const ShareModalChart = ({ trendData, lineColor, monoFont, metricUnit }: { trendData: number[]; lineColor: string; monoFont: React.CSSProperties; metricUnit: string }) => {
+ const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+ const chartW = 480, chartH = 150, padL = 36, padR = 12, padT = 12, padB = 24;
+ const cW = chartW - padL - padR, cH = chartH - padT - padB;
+ const min = Math.min(...trendData), max = Math.max(...trendData);
+ const range = max - min || 1;
 
-  // AI-generated narrative for each department
-  const narratives: Record<string, { headline: string; story: string; correlations: string; recommendation: string }> = {
-    Engineering: {
-      headline: "Engineering is heading toward a breaking point.",
-      story: "Over the past 12 months, engagement has dropped steadily from 76 to 68 — a slow bleed, not a single event. Turnover risk has nearly doubled in the same period. The tipping point appears to have been September, when the reorg was announced: that's where engagement's decline accelerated and manager effectiveness started tracking downward alongside it.",
-      correlations: "The chart shows a clear correlation: as manager effectiveness dropped (76→72), engagement followed on a ~4 week delay, and turnover risk rose in lockstep. This suggests the issue isn't workload — it's the management layer. When managers aren't effective, people disengage, then leave.",
-      recommendation: "Focus on Engineering's management layer first. The people problem is downstream of a leadership problem. Stay interviews for the 3 flagged individuals, and a skip-level with Sarah Chen to understand what's blocking her leads.",
-    },
-    Sales: {
-      headline: "Sales is stable on the surface, but comp pressure is building.",
-      story: "Engagement has been gently drifting down (75→71) but not alarmingly. The real story is comp equity at 88% — the widest gap in the org. Two departures in Q4 align with market data showing Sales roles are 12% below benchmark. Performance remains strong at 82%, which makes this a retention risk: your best performers are most likely to be recruited away.",
-      correlations: "Performance and engagement are moving in opposite directions — people are delivering but not happy. Historically this pattern precedes a wave of departures among top performers.",
-      recommendation: "Prioritize the comp review for Sales before the cycle opens. The cost of adjusting bands now is much lower than backfilling senior reps later.",
-    },
-    Marketing: {
-      headline: "Marketing is your healthiest team — and a model for others.",
-      story: "Steady upward trajectory on all signals. The team offsite in November was a clear inflection point, and Priya's manager effectiveness score of 85 is the second highest in the org. Turnover has halved from 12% to 8% over 12 months.",
-      correlations: "Manager effectiveness and engagement are tightly coupled here — both rose together. This is what good management looks like in the data.",
-      recommendation: "Send recognition to Priya. Share the Marketing pattern with other department leads as a concrete example of what works.",
-    },
-    "Customer Success": {
-      headline: "Customer Success just turned a corner — protect the momentum.",
-      story: "This was the org's weakest department 12 months ago (engagement at 65). James Park invested in team connection — weekly standups, an offsite, and consistent 1:1s. Engagement jumped 11 points. The rebound is real and showing up across all signals.",
-      correlations: "The turnaround started when manager effectiveness began climbing in August. Engagement followed 6 weeks later. Same pattern as Marketing — management quality drives everything.",
-      recommendation: "This recovery is fragile. Keep the cadence that got you here. A follow-up pulse in 4 weeks will tell you if the gains are sticking.",
-    },
-    "People Ops": {
-      headline: "People Ops is steady and self-sustaining.",
-      story: "Flat-line healthy across the board. Engagement at 82, turnover at 6%, manager score at 90. Ana runs a tight, well-connected team. No action required.",
-      correlations: "All signals are tightly clustered and stable — this is what a healthy team's chart looks like.",
-      recommendation: "No intervention needed. Consider Ana as a mentor for managers in struggling departments.",
-    },
-    Finance: {
-      headline: "Finance has a quiet management gap forming.",
-      story: "Numbers look middling (engagement 73, turnover 12%) but the trend is concerning: manager effectiveness has dropped from 78 to 74 over 12 months, the steepest decline outside of Engineering. Tom has one direct report with no 1:1s in 4 weeks.",
-      correlations: "The same pattern emerging in Engineering — manager effectiveness declining, engagement following. Finance is ~3 months behind Engineering on the same curve.",
-      recommendation: "Early intervention opportunity. A conversation with Tom about 1:1 cadence now could prevent the trajectory Engineering is already on.",
-    },
-  };
+ const pts = trendData.map((v, i) => ({
+  x: padL + (i / (trendData.length - 1)) * cW,
+  y: padT + (1 - (v - min) / range) * cH,
+  val: v,
+  month: MONTHS_12[i],
+ }));
 
-  const n = narratives[selectedDept];
+ const polyline = pts.map(p => `${p.x},${p.y}`).join(" ");
 
-  return (
-    <div style={{ display: "flex", height: "100vh", background: t.bg }}>
-      <Sidebar />
-      <div style={{ flex: 1, overflow: "auto", padding: "32px 36px 100px" }}>
-        <PageHeader subtitle="The agent reads the data. You read the story." />
+ return (
+  <svg
+   width="100%" viewBox={`0 0 ${chartW} ${chartH}`} className="block" style={{ cursor: "crosshair" }}
+   onMouseMove={(e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) / rect.width * chartW;
+    const closest = pts.reduce((best, p, i) => Math.abs(p.x - mx) < Math.abs(pts[best].x - mx) ? i : best, 0);
+    setHoverIdx(closest);
+   }}
+   onMouseLeave={() => setHoverIdx(null)}
+  >
+   {/* Grid lines */}
+   {[0, 0.5, 1].map((f, i) => {
+    const yPos = padT + (1 - f) * cH;
+    const val = Math.round(min + f * range);
+    return (
+     <g key={i}>
+      <line x1={padL} y1={yPos} x2={chartW - padR} y2={yPos} className="stroke-border" strokeWidth={1} />
+      <text x={padL - 6} y={yPos + 3} textAnchor="end" className="fill-muted-foreground" fontSize={9} style={monoFont}>{val}</text>
+     </g>
+    );
+   })}
+   {/* Month labels */}
+   {MONTHS_12.map((m, i) => (
+    <text key={i} x={padL + (i / 11) * cW} y={chartH - 4} textAnchor="middle" className="fill-muted-foreground" fontSize={9} style={monoFont}>{m}</text>
+   ))}
+   {/* Line */}
+   <polyline points={polyline} fill="none" stroke={lineColor} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" opacity={0.85} />
+   {/* Last point dot (always visible) */}
+   <circle cx={pts[pts.length - 1].x} cy={pts[pts.length - 1].y} r="4" fill={lineColor} opacity={hoverIdx !== null ? 0.3 : 0.9} />
+   {/* Hover crosshair + dot + value label */}
+   {hoverIdx !== null && (
+    <>
+     <line x1={pts[hoverIdx].x} y1={padT} x2={pts[hoverIdx].x} y2={chartH - padB} className="stroke-muted-foreground" strokeWidth={1} opacity={0.2} />
+     <circle cx={pts[hoverIdx].x} cy={pts[hoverIdx].y} r="4.5" fill={lineColor} opacity="1" />
+     {/* Value tooltip */}
+     <rect x={pts[hoverIdx].x - 24} y={pts[hoverIdx].y - 22} width={48} height={18} rx={4} className="fill-card" stroke={lineColor} strokeWidth={0.5} opacity="0.95" />
+     <text x={pts[hoverIdx].x} y={pts[hoverIdx].y - 10} textAnchor="middle" className="fill-card-foreground" fontSize={10} fontWeight={600} style={monoFont}>
+      {pts[hoverIdx].val}{metricUnit}
+     </text>
+     {/* Month label at bottom */}
+     <rect x={pts[hoverIdx].x - 16} y={chartH - padB + 2} width={32} height={14} rx={3} className="fill-secondary" />
+     <text x={pts[hoverIdx].x} y={chartH - padB + 12} textAnchor="middle" className="fill-card-foreground" fontSize={8} fontWeight={500} style={monoFont}>
+      {pts[hoverIdx].month}
+     </text>
+    </>
+   )}
+  </svg>
+ );
+};
 
-        {/* Department selector — horizontal tabs */}
-        <div style={{ display: "flex", gap: 4, marginBottom: 24, flexWrap: "wrap" }}>
-          {departments.map(d => (
-            <button
-              key={d.name}
-              onClick={() => { setSelectedDept(d.name); setAskAI(false); }}
-              style={{
-                all: "unset", cursor: "pointer", fontFamily: sans, fontSize: 12,
-                padding: "8px 16px", borderRadius: 4,
-                background: selectedDept === d.name ? t.ink : t.white,
-                color: selectedDept === d.name ? t.white : "#666",
-                border: `1px solid ${selectedDept === d.name ? t.ink : t.rule}`,
-                display: "flex", alignItems: "center", gap: 6,
-              }}
-            >
-              <UrgencyDot level={d.riskLevel} />
-              {d.name}
-            </button>
+const MultiSignalChart = ({ dept, darkBg = false, onShare }: { dept: Dept; darkBg?: boolean; onShare?: () => void }) => {
+ // Chart colors: when on the AI tile (darkBg), read from CSS variables so they
+ // adapt to both light-mode navy tile and dark-mode lilac tile automatically.
+ const signalDefs = darkBg ? [
+  { key: "engagement", color: "hsl(var(--ai-tile-line-engage))" },
+  { key: "turnover", color: "hsl(var(--ai-tile-line-turnover))" },
+  { key: "performance", color: "hsl(var(--ai-tile-line-perf))" },
+  { key: "mgrEff", color: "hsl(var(--ai-tile-line-mgr))" },
+ ] : [
+  { key: "engagement", color: "hsl(var(--foreground) / 0.8)" },
+  { key: "turnover", color: "#e74c3c" },
+  { key: "performance", color: "#5ba3cc" },
+  { key: "mgrEff", color: "#9b8ad8" },
+ ];
+
+ // Use theme-aware colors so charts work in both light and dark mode
+ const legendColor = darkBg ? "hsl(var(--ai-tile-legend) / 0.55)" : "hsl(var(--muted-foreground) / 0.6)";
+ const gridColor = darkBg ? "hsl(var(--ai-tile-foreground) / 0.08)" : "hsl(var(--foreground) / 0.06)";
+ const axisColor = darkBg ? "hsl(var(--ai-tile-foreground) / 0.35)" : "hsl(var(--muted-foreground) / 0.7)";
+ const cursorColor = darkBg ? "hsl(var(--ai-tile-foreground) / 0.15)" : "hsl(var(--foreground) / 0.06)";
+
+ // Build recharts data array
+ const data = MONTHS_12.map((month, i) => ({
+  month,
+  engagement: dept.trends.engagement[i],
+  turnover: dept.trends.turnover[i],
+  performance: dept.trends.performance[i],
+  mgrEff: dept.trends.managerEff[i],
+ }));
+
+ // Share button uses theme-aware CSS variables so it works in both light and dark mode
+ const shareBtnStyle = darkBg
+  ? { background: "hsl(var(--ai-tile-foreground) / 0.15)", border: "1px solid hsl(var(--ai-tile-foreground) / 0.25)", color: "hsl(var(--ai-tile-foreground) / 0.85)" }
+  : { background: "hsl(var(--foreground) / 0.06)", border: "1px solid hsl(var(--foreground) / 0.12)", color: "hsl(var(--foreground) / 0.6)" };
+ const shareBtnHoverStyle = darkBg
+  ? { background: "hsl(var(--ai-tile-foreground) / 0.25)", color: "hsl(var(--ai-tile-foreground) / 1)" }
+  : { background: "hsl(var(--foreground) / 0.12)", color: "hsl(var(--foreground) / 0.85)" };
+
+ return (
+  <div>
+   {/* Chart area - tooltips only, no share overlay */}
+   <ResponsiveContainer width="100%" height={180}>
+    <LineChart data={data} margin={{ top: 8, right: 4, bottom: 20, left: -20 }}>
+     <CartesianGrid stroke={gridColor} strokeDasharray="none" vertical={false} />
+     <XAxis
+      dataKey="month"
+      tick={onShare ? (props: Record<string, unknown>) => {
+       const { x, y, payload } = props as { x: number; y: number; payload: { index: number; value: string } };
+       // Only show every 3rd label (Apr, Jul, Oct, Jan) to prevent overlap
+       if (payload.index % 3 !== 0) return <g />;
+       return (
+        <text x={x} y={(y as number) + 12} textAnchor="middle" fontSize={9} letterSpacing="normal" fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace" fill={axisColor} style={{ letterSpacing: "normal", textTransform: "none" as const, fontKerning: "normal" }}>
+         {payload.value}
+        </text>
+       );
+      } : false}
+      axisLine={false}
+      tickLine={false}
+      height={onShare ? undefined : 1}
+     />
+     <YAxis hide />
+     <Tooltip
+      content={<ChartTooltip darkBg={darkBg} />}
+      cursor={{ stroke: cursorColor, strokeWidth: 1 }}
+     />
+     {signalDefs.map(sig => (
+      <Line
+       key={sig.key}
+       type="monotone"
+       dataKey={sig.key}
+       name={SIGNAL_SHORT[sig.key]}
+       stroke={sig.color}
+       strokeWidth={2}
+       dot={false}
+       activeDot={{ r: 3, strokeWidth: 0, fill: sig.color }}
+       opacity={0.85}
+      />
+     ))}
+    </LineChart>
+   </ResponsiveContainer>
+   {/* Legend + share toolbar row */}
+   <div className="flex items-center justify-between mt-2">
+    <div className="flex gap-3 flex-wrap">
+     {signalDefs.map(s => (
+      <div key={s.key} className="flex items-center gap-1.5">
+       <div className="w-3 h-0.5 rounded-full" style={{ background: s.color }} />
+       <span className={cn("text-[10px]", legendColor ? "" : "text-muted-foreground/60")} style={legendColor ? { color: legendColor } : undefined}>{SIGNAL_SHORT[s.key]}</span>
+      </div>
+     ))}
+    </div>
+    {onShare && (
+     <button
+      onClick={(e) => { e.stopPropagation(); onShare(); }}
+      className="flex items-center gap-1.5 min-h-[36px] min-w-[36px] px-3 py-2 rounded-lg text-[11px] font-medium transition-all duration-150 hover:shadow-sm shrink-0"
+      style={shareBtnStyle}
+      onMouseEnter={(e) => { Object.assign(e.currentTarget.style, shareBtnHoverStyle); }}
+      onMouseLeave={(e) => { Object.assign(e.currentTarget.style, shareBtnStyle); }}
+     >
+      <ShareIconSvg size={12} />
+      <span>Share</span>
+     </button>
+    )}
+   </div>
+  </div>
+ );
+};
+
+/** SeverityDot — pass `onTile` when rendered on the AI tile so risk dots
+ *  use the high-contrast --ai-tile-risk color instead of the default --risk. */
+const SeverityDot = ({ level, size = "w-2 h-2", onTile = false }: { level: "risk" | "watch" | "healthy"; size?: string; onTile?: boolean }) => {
+ const color = level === "risk" && onTile ? "bg-ai-tile-risk" : riskColor(level);
+ return <div className={cn("rounded-full shrink-0", color, size)} />;
+};
+
+const SourceChip = ({ label }: { label: string }) => (
+ <span className="text-[10px] font-medium text-muted-foreground bg-secondary px-2.5 py-1 rounded-full">{label}</span>
+);
+
+// Dead sidebar and AskWorkleapBar removed — WLNextLayout in App.tsx handles all layout concerns
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ═════════════════════════════════════════════════════════════════════════════
+// Shared PageHeader — matches the one in App.tsx exactly so Nadia's page
+// looks identical to Connie's and Doug's (same Log button, same sizing)
+// ═════════════════════════════════════════════════════════════════════════════
+const mono = "'SF Mono', 'Fira Code', Menlo, Consolas, monospace";
+
+// Exported so App.tsx can reuse the same header style for org-health child pages
+export const OrgHealthHeader = ({ title, subtitle, onToggleLog }: { title: string; subtitle?: string; onToggleLog?: () => void }) => (
+ <div className="mb-8">
+  {/* Top row: logo | page title ... log button */}
+  <div className="flex items-center justify-between mb-4">
+   <div className="flex items-center gap-3">
+    <div className="flex items-center gap-2">
+     <Leaf className="w-5 h-5 text-foreground opacity-70" />
+     <span className="text-[15px] font-semibold tracking-tight text-foreground">Urban Wonders</span>
+    </div>
+    <span className="text-muted-foreground/40 text-[18px] font-light">|</span>
+    <span className="text-[20px] font-medium text-foreground" style={{ fontFamily: "var(--font-editorial-wide)" }}>{title}</span>
+   </div>
+   <button
+    onClick={onToggleLog}
+    className="flex items-center gap-2 min-h-[44px] min-w-[44px] px-4 py-2.5 rounded-lg border border-foreground/70 hover:border-foreground hover:bg-foreground/[0.05] transition-all text-foreground/70 hover:text-foreground"
+   >
+    <Sparkles className="w-4 h-4" />
+    <span className="text-[13px] font-medium">Log</span>
+   </button>
+  </div>
+  {/* Subheader row: H1 left, overline date right */}
+  <div className="flex items-baseline justify-between">
+   <h1 className="text-[42px] leading-none tracking-tight text-foreground" style={{ fontFamily: "var(--font-editorial-wide)" }}>{subtitle || "Hi Nadia, here's what needs attention:"}</h1>
+   <span className="text-[12px] font-medium tracking-[0.2em] uppercase text-muted-foreground shrink-0 ml-6" style={{ fontFamily: mono }}>MAR 20, 2026</span>
+  </div>
+ </div>
+);
+
+// Internal alias so existing usage in this file doesn't break
+const PageHeaderLocal = OrgHealthHeader;
+
+// ═════════════════════════════════════════════════════════════════════════════
+// Nadia home page content — tiles, charts, and interactive details
+// ═════════════════════════════════════════════════════════════════════════════
+
+const NadiaHomeContent = ({ onToggleActivity, onNavigate }: { onSelectDept?: (name: string) => void; onToggleActivity: () => void; onNavigate?: (target: string) => void; selectedDept?: string | null; drawerOpen?: boolean; }) => {
+ const [expandedDept, setExpandedDept] = useState<string | null>("Engineering"); // Hero expanded by default
+ const [expandVisible, setExpandVisible] = useState(true); // Start visible since hero is auto-expanded
+ const [scheduleModal, setScheduleModal] = useState<{ deptName: string; action: NarrativeData["action"] } | null>(null);
+ const [actionToast, setActionToast] = useState<string | null>(null);
+ const [completedActions, setCompletedActions] = useState<Record<string, { type: ActionType; summary: string; slot?: string }>>({});
+ const [agendaModal, setAgendaModal] = useState<{ deptName: string; lead: string } | null>(null);
+ const [shareModal, setShareModal] = useState<{ metric: string; deptName?: string } | null>(null);
+ // Leadership briefing share modal — the generative output Nadia takes to her exec meeting
+ const [briefingModal, setBriefingModal] = useState(false);
+ // Track dismissed/snoozed tiles — these collapse into a "completed" row
+ const [dismissedTiles, setDismissedTiles] = useState<Record<string, "snoozed" | "dismissed">>({});
+
+ // Ordered list of all tiles (hero + things to keep in mind) for auto-expand on dismiss
+ const allTileIds = ["Engineering", "finance-mgmt", "comp-review", "new-hires", "offsite", "compliance", "review-cycle"];
+
+ const handleAction = (deptName: string, action: NarrativeData["action"]) => {
+  if (action.type === "schedule") {
+   setScheduleModal({ deptName, action });
+  } else {
+   // Auto-action: show toast confirmation and mark complete
+   setActionToast(action.label);
+   setCompletedActions(prev => ({ ...prev, [deptName]: { type: "auto", summary: action.label } }));
+   setTimeout(() => setActionToast(null), 3500);
+  }
+ };
+
+ // Dismiss/snooze a tile: collapse it and auto-expand the next non-dismissed tile
+ const handleDismiss = (tileId: string, mode: "snoozed" | "dismissed") => {
+  // Build the updated dismissed map (including the one we're about to dismiss)
+  const updatedDismissed = { ...dismissedTiles, [tileId]: mode };
+  setDismissedTiles(updatedDismissed);
+
+  // First collapse the current tile with animation, then expand the next
+  setExpandVisible(false);
+  setTimeout(() => {
+   // Find the next non-dismissed tile to auto-expand
+   const currentIdx = allTileIds.indexOf(tileId);
+   const nextTile = allTileIds.slice(currentIdx + 1).find(id => !updatedDismissed[id]);
+   if (nextTile) {
+    setExpandedDept(nextTile);
+    requestAnimationFrame(() => requestAnimationFrame(() => setExpandVisible(true)));
+   } else {
+    setExpandedDept(null);
+   }
+  }, 350); // match the collapse animation duration
+ };
+
+ // Undo a snooze/dismiss — restores the tile to active state
+ const handleRestore = (tileId: string) => {
+  setDismissedTiles(prev => {
+   const next = { ...prev };
+   delete next[tileId];
+   return next;
+  });
+ };
+
+ const openDept = (name: string) => {
+  // Open and expand the tile (keep dismissed state so we can show "Unsnooze"/"Restore")
+  setExpandedDept(name);
+  requestAnimationFrame(() => requestAnimationFrame(() => setExpandVisible(true)));
+ };
+ const closeDept = useCallback(() => {
+  setExpandVisible(false);
+  setTimeout(() => setExpandedDept(null), 400); // matches CSS transition duration
+ }, []);
+
+ const expandedDeptData = expandedDept ? departments.find(d => d.name === expandedDept) : null;
+ const expandedNarrative = expandedDept ? narratives[expandedDept] : null;
+ const monoLabel = "text-[10px] font-medium tracking-[0.2em] uppercase";
+ const monoFont: React.CSSProperties = { fontFamily: "'SF Mono', 'Fira Code', Menlo, Consolas, monospace" };
+
+ return (
+  <>
+  <div style={{ paddingBottom: 64 }} className="max-w-full lg:max-w-[85%] xl:max-w-[70%] mx-auto relative">
+
+   {/* Header now comes from the shared PageHeader in App.tsx via onToggleLog prop */}
+   {onToggleActivity && (
+    <PageHeaderLocal title="Org Health" onToggleLog={onToggleActivity} />
+   )}
+
+   {/* ─── THE TL;DR — Dark hero tile with animated collapse/expand ─── */}
+   {(() => {
+    // Hero is "active" (shows full tile) when not dismissed, OR when dismissed but user clicked to reopen
+    const heroIsDismissed = !!dismissedTiles["Engineering"];
+    const heroIsExpanded = expandedDept === "Engineering";
+    const showFullHero = !heroIsDismissed || heroIsExpanded;
+    const showDismissedRow = heroIsDismissed && !heroIsExpanded;
+
+    return (
+     <>
+      {/* Dismissed row — visible when snoozed/dismissed and not reopened */}
+      <div
+       className="overflow-hidden transition-all ease-in-out"
+       style={{
+        maxHeight: showDismissedRow ? 60 : 0,
+        opacity: showDismissedRow ? 1 : 0,
+        marginBottom: showDismissedRow ? 16 : 0,
+        transition: "max-height 0.5s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.4s ease 0.15s, margin-bottom 0.5s cubic-bezier(0.4, 0, 0.2, 1)",
+       }}
+      >
+       <div
+        className="flex items-center gap-3 px-5 min-h-[44px] rounded-xl border border-border/20 cursor-pointer hover:border-border/40 transition-all duration-300 ease-in-out"
+        onClick={() => openDept("Engineering")}
+        role="button"
+        tabIndex={showDismissedRow ? 0 : -1}
+        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDept("Engineering"); } }}
+       >
+        <div className="w-6 h-6 rounded-full bg-healthy/15 flex items-center justify-center shrink-0">
+         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="hsl(var(--healthy))" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <span className="text-[14px] text-muted-foreground line-through">Engineering turnover signals are converging</span>
+        <span className="text-[11px] text-muted-foreground/60 ml-auto" style={monoFont}>{dismissedTiles["Engineering"] === "snoozed" ? "Snoozed" : "Dismissed"}</span>
+       </div>
+      </div>
+
+      {/* Full hero tile — collapses smoothly when dismissed */}
+      <div
+       className="overflow-hidden transition-all ease-in-out"
+       style={{
+        maxHeight: showFullHero ? 800 : 0,
+        opacity: showFullHero ? 1 : 0,
+        marginBottom: showFullHero ? 32 : 0,
+        transition: "max-height 0.5s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.35s ease, margin-bottom 0.5s cubic-bezier(0.4, 0, 0.2, 1)",
+       }}
+      >
+       <div
+        data-expanded-tile
+        className="w-full text-left bg-ai-tile rounded-2xl"
+       >
+        <div className="p-8">
+      {/* Headline */}
+      <p className="text-[22px] font-semibold leading-snug text-ai-tile-foreground mb-5" style={{ fontFamily: "var(--font-editorial-wide)" }}>
+       Engineering turnover signals are converging, and the Q1 comp review opens Monday.
+      </p>
+      <div className="flex items-start gap-2 mb-6">
+       <SeverityDot level="risk" size="w-2.5 h-2.5 mt-[5px] shrink-0" onTile />
+       <p className="text-[14px] font-medium leading-relaxed text-ai-tile-foreground/90">
+        3 flight risks flagged in Engineering. Manager effectiveness is dropping, and engagement is following.
+       </p>
+      </div>
+
+      {/* ─── Org Chart + Converging Signals — side by side ─── */}
+      {/* Two-column layout: org chart left, signals right.
+          Using inline grid-template-columns for reliable Tailwind v4 support. */}
+      <div
+       className="w-full rounded-xl overflow-hidden mb-6 bg-ai-tile-foreground/[0.04]"
+       style={{ display: "grid", gridTemplateColumns: "1fr 280px" }}
+      >
+
+       {/* Left: Org chart — fixed size on its own scrollable canvas.
+           940px matches the SVG viewBox width (includes left/right padding for edge cards). */}
+       <div className="px-4 pt-5 pb-4 min-w-0 overflow-auto">
+        <div style={{ width: 940, minWidth: 940 }}>
+         <EngineeringOrgChart />
+        </div>
+       </div>
+
+       {/* Right: Converging signals — solid background panel */}
+       <div className="flex flex-col justify-center px-5 py-5 bg-ai-tile-foreground/[0.06] border-l border-ai-tile-foreground/[0.08]">
+        <p className={cn(monoLabel, "text-ai-tile-muted mb-2.5")} style={monoFont}>Converging signals</p>
+        <div className="space-y-1.5">
+         {(signalBullets["Engineering"] || []).map((bullet: string, i: number) => (
+          <div key={i} className="flex items-baseline gap-2">
+           <span className="text-ai-tile-foreground/30 text-[11px] shrink-0">—</span>
+           <p className="text-[13px] leading-snug text-ai-tile-foreground/80">{bullet}</p>
+          </div>
+         ))}
+        </div>
+        {/* Facepile sources chip — under signals */}
+        <div className="flex items-center gap-2 pt-3">
+         <div className="flex items-center -space-x-2">
+          {[
+           { label: "Jira", bg: "#0052CC", text: "white", initials: "J" },
+           { label: "Officevibe", bg: "#FF6B35", text: "white", initials: "O" },
+           { label: "Outlook", bg: "#0078D4", text: "white", initials: "M" },
+           { label: "Slack", bg: "#4A154B", text: "white", initials: "S" },
+          ].map((src, i) => (
+           <div key={i} className="w-5 h-5 rounded-full flex items-center justify-center text-[8px] font-bold border-2 border-ai-tile shrink-0" style={{ background: src.bg, color: src.text }} title={src.label}>
+            {src.initials}
+           </div>
           ))}
+         </div>
+         <span className={cn(monoLabel, "text-ai-tile-muted")} style={monoFont}>+2 sources</span>
         </div>
+       </div>
+      </div>
 
-        {/* THE NARRATIVE — the AI-generated story */}
-        <div style={{ background: t.white, border: `1px solid ${t.rule}`, borderRadius: 8, padding: "28px 32px", marginBottom: 24 }}>
-          {/* Headline */}
-          <div style={{ fontFamily: serif, fontSize: 22, lineHeight: 1.3, color: t.ink, marginBottom: 6 }}>
-            {n.headline}
+      {/* Suggested action — at the bottom of the tile, no red left edge */}
+      <div className="p-5 rounded-xl bg-ai-tile-foreground/[0.06]">
+       <p className={cn(monoLabel, "text-ai-tile-muted mb-2")} style={monoFont}>Suggested action</p>
+       <p className="text-[14px] leading-relaxed text-ai-tile-foreground/90 mb-4">{narratives["Engineering"].recommendation}</p>
+       {/* Actions row — primary CTAs left, snooze/dismiss right */}
+       <div className="flex items-center justify-between gap-3 flex-wrap">
+        <div className="flex items-center gap-2">
+         {/* Primary CTA — bright contained button, WCAG 44px min target */}
+         <button
+          onClick={(e) => { e.stopPropagation(); handleAction("Engineering", narratives["Engineering"].action); }}
+          className="inline-flex items-center gap-2 text-[13px] font-semibold min-h-[44px] px-5 py-2.5 rounded-lg transition-all duration-200"
+          style={{ background: "hsl(var(--ai-tile-foreground))", color: "hsl(var(--ai-tile))" }}
+         >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          Schedule skip-level with Sarah
+         </button>
+         {/* Share briefing — generates a leadership-ready slide for export */}
+         <button
+          onClick={(e) => { e.stopPropagation(); setBriefingModal(true); }}
+          className="inline-flex items-center gap-2 text-[13px] font-medium min-h-[44px] px-4 py-2.5 rounded-lg bg-ai-tile-foreground/10 text-ai-tile-foreground/90 hover:bg-ai-tile-foreground/15 transition-all duration-200"
+         >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+          Share briefing
+         </button>
+        </div>
+        {/* Snooze / Dismiss — right-aligned, lighter weight */}
+        <div className="flex items-center gap-1.5">
+         {dismissedTiles["Engineering"] ? (
+          <button onClick={(e) => { e.stopPropagation(); handleRestore("Engineering"); }} className="text-[12px] font-medium min-h-[36px] px-3 py-2 rounded-lg text-ai-tile-foreground/50 hover:text-ai-tile-foreground/80 hover:bg-ai-tile-foreground/[0.06] transition-all duration-200">
+           {dismissedTiles["Engineering"] === "snoozed" ? "Unsnooze" : "Restore"}
+          </button>
+         ) : (
+          <>
+           <button onClick={(e) => { e.stopPropagation(); handleDismiss("Engineering", "snoozed"); }} className="text-[12px] font-medium min-h-[36px] px-3 py-2 rounded-lg text-ai-tile-foreground/50 hover:text-ai-tile-foreground/80 hover:bg-ai-tile-foreground/[0.06] transition-all duration-200">
+            Snooze
+           </button>
+           <button onClick={(e) => { e.stopPropagation(); handleDismiss("Engineering", "dismissed"); }} className="text-[12px] font-medium min-h-[36px] px-3 py-2 rounded-lg text-ai-tile-foreground/50 hover:text-ai-tile-foreground/80 hover:bg-ai-tile-foreground/[0.06] transition-all duration-200">
+            Dismiss
+           </button>
+          </>
+         )}
+        </div>
+       </div>
+      </div>
+     </div>
+    </div>
+   </div>
+  </>
+  );
+   })()}
+
+   {/* Spotlight Ask bar removed — the global FloatingCommandBar (⌘K) now serves this purpose */}
+
+   {/* ─── THINGS TO KEEP IN MIND — ordered by urgency ─── */}
+   {(() => {
+    // Ordered by urgency: watch items first, then info items
+    const thisWeekItems = [
+     {
+      id: "finance-mgmt",
+      severity: "watch" as const,
+      headline: "Finance has a quiet management gap forming. Same early pattern as Engineering.",
+      deptName: "Finance",
+     },
+     {
+      id: "comp-review",
+      severity: "info" as const,
+      headline: "Q1 comp review cycle opens Monday. 4 departments, 203 employees.",
+     },
+     {
+      id: "new-hires",
+      severity: "info" as const,
+      headline: "2 new hires starting next week - onboarding checklists are 70% ready.",
+     },
+    ];
+
+    const expandedItem = expandedDept; // reuse expandedDept state for item IDs too
+
+    // Snooze/Dismiss buttons — right-aligned, lighter weight to stay secondary
+    const tileCTAs = (tileId: string) => {
+     const prevState = dismissedTiles[tileId];
+     return (
+      <div className="flex items-center gap-1.5 ml-auto">
+       {prevState ? (
+        <button onClick={(e) => { e.stopPropagation(); handleRestore(tileId); }} className="text-[12px] font-medium min-h-[36px] px-3 py-2 rounded-lg text-muted-foreground/60 hover:text-foreground/80 hover:bg-foreground/[0.06] transition-all duration-200">
+         {prevState === "snoozed" ? "Unsnooze" : "Restore"}
+        </button>
+       ) : (
+        <>
+         <button onClick={(e) => { e.stopPropagation(); handleDismiss(tileId, "snoozed"); }} className="text-[12px] font-medium min-h-[36px] px-3 py-2 rounded-lg text-muted-foreground/60 hover:text-foreground/80 hover:bg-foreground/[0.06] transition-all duration-200">
+          Snooze
+         </button>
+         <button onClick={(e) => { e.stopPropagation(); handleDismiss(tileId, "dismissed"); }} className="text-[12px] font-medium min-h-[36px] px-3 py-2 rounded-lg text-muted-foreground/60 hover:text-foreground/80 hover:bg-foreground/[0.06] transition-all duration-200">
+          Dismiss
+         </button>
+        </>
+       )}
+      </div>
+     );
+    };
+
+    return (
+     <div className="mb-8">
+      <span className={cn(monoLabel, "text-muted-foreground/70 mb-4 block")} style={monoFont}>THINGS TO KEEP IN MIND</span>
+      <div className="space-y-2">
+       {thisWeekItems.map(item => {
+        // Always use item.id as the canonical tile ID (must match allTileIds)
+        const tileId = item.id;
+        const isThisExpanded = expandedItem === tileId;
+        const deptData = item.deptName ? departments.find(d => d.name === item.deptName) : null;
+        const narrative = item.deptName ? narratives[item.deptName] : null;
+
+        // Dismissed/snoozed and NOT currently expanded — show collapsed row, no bg
+        if (dismissedTiles[tileId] && !isThisExpanded) {
+         return (
+          <div
+           key={item.id}
+           className="flex items-center gap-3 px-5 min-h-[44px] rounded-xl border border-border/20 cursor-pointer hover:border-border/40 transition-all duration-300 ease-in-out"
+           style={{ animation: "slideDown 0.35s cubic-bezier(0.4, 0, 0.2, 1)" }}
+           onClick={() => openDept(tileId)}
+           role="button"
+           tabIndex={0}
+           onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDept(tileId); } }}
+          >
+           <div className="w-6 h-6 rounded-full bg-healthy/15 flex items-center justify-center shrink-0">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="hsl(var(--healthy))" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+           </div>
+           <span className="text-[14px] text-muted-foreground line-through">{item.headline}</span>
+           <span className="text-[11px] text-muted-foreground/60 ml-auto" style={monoFont}>{dismissedTiles[tileId] === "snoozed" ? "Snoozed" : "Dismissed"}</span>
           </div>
-          <div style={{ fontFamily: mono, fontSize: 9, color: t.muted, letterSpacing: "0.12em", marginBottom: 20 }}>
-            {dept.headcount} PEOPLE · LED BY {dept.lead.toUpperCase()} · 12-MONTH VIEW
+         );
+        }
+
+        const headerRow = (
+         <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+           <SeverityDot level={item.severity === "info" ? "healthy" : item.severity} size="w-2.5 h-2.5" />
+           <span className="text-[14px] leading-relaxed text-card-foreground">{item.headline}</span>
           </div>
+          <svg
+           width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+           className="text-muted-foreground/70 transition-transform duration-300 shrink-0"
+           style={{ transform: isThisExpanded ? "rotate(90deg)" : "rotate(0deg)" }}
+          >
+           <polyline points="9 18 15 12 9 6" />
+          </svg>
+         </div>
+        );
 
-          {/* The story paragraph */}
-          <p style={{ fontFamily: sans, fontSize: 14, lineHeight: 1.75, color: "#333", margin: "0 0 20px" }}>
-            {n.story}
-          </p>
-
-          {/* Multi-signal chart */}
-          <div style={{ marginBottom: 12 }}>
-            <MultiSignalChart dept={dept} />
-          </div>
-          <ChartLegend />
-
-          <Divider margin="20px 0" />
-
-          {/* Correlation insight */}
-          <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: "0.15em", textTransform: "uppercase", color: t.muted, marginBottom: 8 }}>What the agent sees in the pattern</div>
-          <p style={{ fontFamily: serif, fontSize: 14, lineHeight: 1.7, color: "#444", margin: "0 0 20px", fontStyle: "italic" }}>
-            {n.correlations}
-          </p>
-
-          <Divider margin="20px 0" />
-
-          {/* Recommendation */}
-          <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: "0.15em", textTransform: "uppercase", color: t.muted, marginBottom: 8 }}>Recommended next step</div>
-          <div style={{ background: t.faint, padding: "14px 18px", borderRadius: 6, borderLeft: `3px solid ${t.ink}` }}>
-            <p style={{ fontFamily: sans, fontSize: 13, lineHeight: 1.65, color: t.ink, margin: 0 }}>
-              {n.recommendation}
-            </p>
-          </div>
-
-          <Divider margin="20px 0" />
-
-          {/* Ask AI / drill-down */}
-          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-            <button
-              onClick={() => setAskAI(!askAI)}
-              style={{ all: "unset", cursor: "pointer", fontFamily: sans, fontSize: 12, background: t.ink, color: t.white, padding: "8px 18px", borderRadius: 4 }}
-            >
-              {askAI ? "Close" : "Ask AI about this"} →
-            </button>
-            <span style={{ fontFamily: mono, fontSize: 9, color: t.muted }}>Drill into specific signals, people, or timeframes</span>
-          </div>
-
-          {askAI && (
-            <div style={{ marginTop: 16, background: t.faint, borderRadius: 6, padding: "16px 20px" }}>
-              <div style={{ fontFamily: mono, fontSize: 8, letterSpacing: "0.15em", textTransform: "uppercase", color: t.muted, marginBottom: 10 }}>What would you like to explore?</div>
-              {[
-                "Why did manager effectiveness drop in September?",
-                "Show me the 3 individuals flagged for flight risk",
-                "Compare this to how Customer Success recovered",
-                "What would happen if we do nothing for 3 months?",
-              ].map((q, i) => (
-                <div key={i} style={{ padding: "8px 12px", marginBottom: 4, background: t.white, borderRadius: 4, border: `1px solid ${t.rule}`, fontFamily: sans, fontSize: 12, color: "#555", cursor: "pointer" }}>
-                  {q}
-                </div>
-              ))}
-              <div style={{ marginTop: 8, display: "flex", gap: 8 }}>
-                <input
-                  type="text"
-                  placeholder="Or ask your own question…"
-                  style={{ flex: 1, fontFamily: sans, fontSize: 12, padding: "8px 12px", border: `1px solid ${t.rule}`, borderRadius: 4, outline: "none", background: t.white }}
-                />
-                <button style={{ all: "unset", cursor: "pointer", fontFamily: sans, fontSize: 12, background: t.ink, color: t.white, padding: "8px 14px", borderRadius: 4 }}>Ask</button>
-              </div>
-            </div>
+        return (
+         <div
+          key={item.id}
+          onClick={() => isThisExpanded ? closeDept() : openDept(tileId)}
+          className={cn(
+           "w-full bg-card rounded-2xl px-6 py-4 text-left transition-all duration-300 cursor-pointer",
+           isThisExpanded ? "shadow-md" : "hover:shadow-sm"
           )}
-        </div>
+         >
+          {headerRow}
 
-        {/* Sources strip */}
-        <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginBottom: 16 }}>
-          <span style={{ fontFamily: mono, fontSize: 8, color: t.muted, letterSpacing: "0.1em", marginRight: 8 }}>DATA SOURCES:</span>
-          {["OV Pulse", "Slack", "Jira", "HiBob", "Outlook", "Workleap Perf", "Workleap Comp"].map(s => <Tag key={s} style={{ fontSize: 7 }}>{s}</Tag>)}
-        </div>
-
-        <AgentLog />
-      </div>
-    </div>
-  );
-};
-
-
-// ═════════════════════════════════════════════════════════════════════════════
-// VARIANT 4: THE HEATMAP (Wild) — NEW
-// Pingboard-style org chart with bubble heatmap overlay.
-// Each person/team node has a bubble whose SIZE = one metric and COLOR = another,
-// giving a 2-dimensional read at a glance.
-// ═════════════════════════════════════════════════════════════════════════════
-
-type HeatMetric = "engagement" | "turnover" | "performance" | "managerScore";
-
-const heatMetricLabels: Record<HeatMetric, string> = {
-  engagement: "Engagement", turnover: "Turnover Risk",
-  performance: "Performance", managerScore: "Manager Health",
-};
-
-const getHeatColor = (value: number, metric: HeatMetric): string => {
-  // For turnover, higher = worse (flip the scale)
-  const normalized = metric === "turnover" ? Math.max(0, Math.min(1, (value - 5) / 15)) : Math.max(0, Math.min(1, (value - 60) / 30));
-  const isGood = metric === "turnover" ? normalized < 0.33 : normalized > 0.66;
-  const isBad = metric === "turnover" ? normalized > 0.66 : normalized < 0.33;
-  if (isGood) return t.healthy;
-  if (isBad) return t.risk;
-  return t.watch;
-};
-
-const getBubbleSize = (value: number, metric: HeatMetric): number => {
-  // Normalize to a bubble radius between 8 and 28
-  const normalized = metric === "turnover"
-    ? Math.max(0, Math.min(1, (value - 5) / 15))
-    : Math.max(0, Math.min(1, (value - 60) / 30));
-  // For turnover, bigger bubble = worse. For others, bigger = better.
-  const size = metric === "turnover" ? normalized : normalized;
-  return 10 + size * 20;
-};
-
-const V4Heatmap = () => {
-  const [colorMetric, setColorMetric] = useState<HeatMetric>("engagement");
-  const [sizeMetric, setSizeMetric] = useState<HeatMetric>("turnover");
-  const [hoveredDept, setHoveredDept] = useState<string | null>(null);
-  const [expandedDept, setExpandedDept] = useState<string | null>(null);
-
-  const getTeamMetric = (team: { name: string; health: number }, metric: HeatMetric): number => {
-    // Simulate team-level metrics based on health score with some variance
-    const base = team.health;
-    switch (metric) {
-      case "engagement": return base;
-      case "turnover": return Math.max(4, Math.round(25 - base * 0.2));
-      case "performance": return Math.min(95, base + 4);
-      case "managerScore": return Math.min(95, base + 2);
-    }
-  };
-
-  return (
-    <div style={{ display: "flex", height: "100vh", background: t.bg }}>
-      <Sidebar />
-      <div style={{ flex: 1, overflow: "auto", padding: "32px 36px 100px" }}>
-        <PageHeader subtitle="Bubble size and color reveal two signals at once. Spot trouble instantly." />
-
-        {/* Metric selectors */}
-        <div style={{ display: "flex", gap: 24, marginBottom: 24, flexWrap: "wrap" }}>
-          <div>
-            <div style={{ fontFamily: mono, fontSize: 8, letterSpacing: "0.15em", textTransform: "uppercase", color: t.muted, marginBottom: 6 }}>Bubble color shows</div>
-            <div style={{ display: "flex", gap: 4 }}>
-              {(Object.keys(heatMetricLabels) as HeatMetric[]).map(m => (
-                <button key={m} onClick={() => setColorMetric(m)} style={{ all: "unset", cursor: "pointer", fontFamily: mono, fontSize: 9, letterSpacing: "0.08em", padding: "5px 10px", borderRadius: 3, background: colorMetric === m ? t.ink : t.white, color: colorMetric === m ? t.white : t.muted, border: `1px solid ${colorMetric === m ? t.ink : t.rule}` }}>
-                  {heatMetricLabels[m]}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div>
-            <div style={{ fontFamily: mono, fontSize: 8, letterSpacing: "0.15em", textTransform: "uppercase", color: t.muted, marginBottom: 6 }}>Bubble size shows</div>
-            <div style={{ display: "flex", gap: 4 }}>
-              {(Object.keys(heatMetricLabels) as HeatMetric[]).map(m => (
-                <button key={m} onClick={() => setSizeMetric(m)} style={{ all: "unset", cursor: "pointer", fontFamily: mono, fontSize: 9, letterSpacing: "0.08em", padding: "5px 10px", borderRadius: 3, background: sizeMetric === m ? t.ink : t.white, color: sizeMetric === m ? t.white : t.muted, border: `1px solid ${sizeMetric === m ? t.ink : t.rule}` }}>
-                  {heatMetricLabels[m]}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Color legend */}
-        <div style={{ display: "flex", gap: 16, marginBottom: 24, alignItems: "center" }}>
-          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-            <div style={{ width: 10, height: 10, borderRadius: "50%", background: t.healthy }} />
-            <span style={{ fontFamily: mono, fontSize: 8, color: t.muted }}>Healthy</span>
-          </div>
-          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-            <div style={{ width: 10, height: 10, borderRadius: "50%", background: t.watch }} />
-            <span style={{ fontFamily: mono, fontSize: 8, color: t.muted }}>Watch</span>
-          </div>
-          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-            <div style={{ width: 10, height: 10, borderRadius: "50%", background: t.risk }} />
-            <span style={{ fontFamily: mono, fontSize: 8, color: t.muted }}>At risk</span>
-          </div>
-          <div style={{ width: 1, height: 16, background: t.rule }} />
-          <span style={{ fontFamily: mono, fontSize: 8, color: t.muted }}>Larger bubble = higher {heatMetricLabels[sizeMetric].toLowerCase()} value</span>
-        </div>
-
-        {/* ORG CHART — Pingboard-style card layout with bubble overlays */}
-        <div style={{ background: t.white, border: `1px solid ${t.rule}`, borderRadius: 8, padding: "32px 24px", marginBottom: 24 }}>
-
-          {/* Company root */}
-          <div style={{ textAlign: "center", marginBottom: 32 }}>
-            <div style={{ display: "inline-block", padding: "12px 24px", border: `1px solid ${t.rule}`, borderRadius: 8, background: t.white }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                {/* Avatar placeholder */}
-                <div style={{ width: 36, height: 36, borderRadius: "50%", background: t.faint, border: `1px solid ${t.rule}`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: sans, fontSize: 12, fontWeight: 600, color: t.muted }}>AC</div>
-                <div>
-                  <div style={{ fontFamily: sans, fontSize: 14, fontWeight: 600, color: t.ink }}>Acme Corp</div>
-                  <div style={{ fontFamily: mono, fontSize: 8, color: t.muted }}>203 people</div>
-                </div>
+          {/* Expanded detail — animated maxHeight transition for smooth open/close */}
+          <div
+           className="overflow-hidden"
+           style={{
+            maxHeight: isThisExpanded && expandVisible ? 900 : 0,
+            opacity: isThisExpanded && expandVisible ? 1 : 0,
+            transition: "max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease 0.1s",
+           }}
+          >
+           <div className="mt-4 space-y-4">
+            {/* Finance department detail — side-by-side chart + signals */}
+            {deptData && narrative ? (
+             <>
+              <div className="grid grid-cols-2 gap-6 items-start">
+               {/* Left: Chart */}
+               <div className="bg-secondary/30 rounded-xl p-3">
+                <MultiSignalChart dept={deptData} />
+               </div>
+               {/* Right: Converging signals, vertically centered */}
+               <div className="flex flex-col justify-center h-full space-y-2">
+                <p className={cn(monoLabel, "text-muted-foreground/70 mb-1")} style={monoFont}>Converging signals</p>
+                {(signalBullets[deptData.name] || []).map((bullet: string, i: number) => (
+                 <div key={i} className="flex items-baseline gap-2">
+                  <span className="text-muted-foreground/30 text-[10px] shrink-0">—</span>
+                  <p className="text-[13px] leading-snug text-foreground/80">{bullet}</p>
+                 </div>
+                ))}
+               </div>
               </div>
-            </div>
-            <div style={{ width: 1, height: 24, background: t.rule, margin: "0 auto" }} />
-            <div style={{ height: 1, background: t.rule, margin: "0 80px" }} />
-          </div>
-
-          {/* Department cards */}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 20 }}>
-            {departments.map(dept => {
-              const colorVal = colorMetric === "engagement" ? dept.engagement : colorMetric === "turnover" ? dept.turnover : colorMetric === "performance" ? dept.performance : dept.managerScore;
-              const sizeVal = sizeMetric === "engagement" ? dept.engagement : sizeMetric === "turnover" ? dept.turnover : sizeMetric === "performance" ? dept.performance : dept.managerScore;
-              const bubbleColor = getHeatColor(colorVal, colorMetric);
-              const bubbleSize = getBubbleSize(sizeVal, sizeMetric);
-              const isExpanded = expandedDept === dept.name;
-              const isHovered = hoveredDept === dept.name;
-
-              return (
-                <div key={dept.name}>
-                  {/* Vertical connector */}
-                  <div style={{ width: 1, height: 16, background: t.rule, margin: "0 auto" }} />
-
-                  {/* Department card — Pingboard style */}
-                  <div
-                    onClick={() => setExpandedDept(isExpanded ? null : dept.name)}
-                    onMouseEnter={() => setHoveredDept(dept.name)}
-                    onMouseLeave={() => setHoveredDept(null)}
-                    style={{
-                      border: `1px solid ${t.rule}`, borderRadius: 8, background: t.white,
-                      padding: "16px", cursor: "pointer", position: "relative",
-                      boxShadow: isHovered ? "0 4px 16px rgba(0,0,0,0.08)" : "0 1px 3px rgba(0,0,0,0.04)",
-                      transition: "box-shadow 0.15s ease",
-                    }}
-                  >
-                    <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                      {/* Avatar */}
-                      <div style={{ width: 40, height: 40, borderRadius: "50%", background: t.faint, border: `1px solid ${t.rule}`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: sans, fontSize: 13, fontWeight: 600, color: t.muted, flexShrink: 0 }}>
-                        {dept.lead.split(" ").map(w => w[0]).join("")}
-                      </div>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontFamily: sans, fontSize: 13, fontWeight: 600, color: t.ink }}>{dept.lead}</div>
-                        <div style={{ fontFamily: sans, fontSize: 11, color: t.muted }}>{dept.name} · {dept.headcount} people</div>
-                      </div>
-                      {/* Bubble overlay */}
-                      <div style={{
-                        width: bubbleSize, height: bubbleSize, borderRadius: "50%",
-                        background: bubbleColor, opacity: 0.6, flexShrink: 0,
-                        transition: "all 0.2s ease",
-                      }} />
-                    </div>
-
-                    {/* Hover tooltip */}
-                    {isHovered && (
-                      <div style={{
-                        position: "absolute", top: -8, right: -8, background: t.white,
-                        border: `1px solid ${t.rule}`, borderRadius: 6, padding: "8px 12px",
-                        boxShadow: "0 4px 12px rgba(0,0,0,0.12)", zIndex: 10,
-                        fontFamily: sans, fontSize: 11, whiteSpace: "nowrap",
-                      }}>
-                        <div style={{ display: "flex", gap: 12 }}>
-                          <span style={{ color: t.muted }}>Eng: <strong style={{ color: t.ink }}>{dept.engagement}</strong></span>
-                          <span style={{ color: t.muted }}>Turn: <strong style={{ color: t.ink }}>{dept.turnover}%</strong></span>
-                          <span style={{ color: t.muted }}>Perf: <strong style={{ color: t.ink }}>{dept.performance}%</strong></span>
-                          <span style={{ color: t.muted }}>Mgr: <strong style={{ color: t.ink }}>{dept.managerScore}</strong></span>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Expanded: show sub-teams */}
-                  {isExpanded && (
-                    <div style={{ paddingLeft: 24, marginTop: 8 }}>
-                      {/* Connector line */}
-                      <div style={{ width: 1, height: 12, background: t.rule, marginLeft: 20 }} />
-                      {dept.teams.map((team, ti) => {
-                        const tColorVal = getTeamMetric(team, colorMetric);
-                        const tSizeVal = getTeamMetric(team, sizeMetric);
-                        const tBubbleColor = getHeatColor(tColorVal, colorMetric);
-                        const tBubbleSize = getBubbleSize(tSizeVal, sizeMetric) * 0.7;
-                        return (
-                          <div key={team.name}>
-                            <div style={{
-                              border: `1px solid ${t.faint}`, borderRadius: 6,
-                              padding: "10px 14px", marginBottom: 6, background: t.white,
-                              display: "flex", alignItems: "center", gap: 10,
-                            }}>
-                              <div style={{ width: 28, height: 28, borderRadius: "50%", background: t.faint, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: sans, fontSize: 10, fontWeight: 600, color: t.muted, flexShrink: 0 }}>
-                                {team.lead.split(" ").map(w => w[0]).join("")}
-                              </div>
-                              <div style={{ flex: 1 }}>
-                                <div style={{ fontFamily: sans, fontSize: 12, fontWeight: 500, color: t.ink }}>{team.lead}</div>
-                                <div style={{ fontFamily: sans, fontSize: 10, color: t.muted }}>{team.name} · {team.headcount} people</div>
-                              </div>
-                              <div style={{ width: tBubbleSize, height: tBubbleSize, borderRadius: "50%", background: tBubbleColor, opacity: 0.6, flexShrink: 0 }} />
-                            </div>
-                            {ti < dept.teams.length - 1 && <div style={{ width: 1, height: 4, background: t.rule, marginLeft: 20 }} />}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
+              {/* Suggested action */}
+              <div className="p-5 rounded-xl bg-secondary/30">
+               <p className={cn(monoLabel, "text-muted-foreground/70 mb-2")} style={monoFont}>Suggested action</p>
+               <p className="text-[14px] leading-relaxed text-foreground/90">{narrative.recommendation}</p>
+              </div>
+              {/* CTAs at bottom of tile */}
+              <div className="flex items-center gap-2 flex-wrap">
+               <button
+                onClick={(e) => { e.stopPropagation(); handleAction(deptData.name, narrative.action); }}
+                className="inline-flex items-center gap-2 text-[13px] font-semibold min-h-[44px] px-5 py-2.5 rounded-lg bg-foreground text-background hover:opacity-90 transition-all duration-200"
+               >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                {narrative.action.label}
+               </button>
+               {tileCTAs(tileId)}
+              </div>
+             </>
+            ) : item.id === "comp-review" ? (
+             <>
+              <div className="p-5 rounded-xl bg-secondary/30">
+               <p className={cn(monoLabel, "text-muted-foreground/70 mb-1.5")} style={monoFont}>Opens in 3 days</p>
+               <p className="text-[14px] leading-relaxed text-foreground mb-2">
+                The Q1 compensation review covers all 203 employees across 4 departments. Sales and Engineering have the widest comp-to-market gaps and should be prioritized.
+               </p>
+               <p className="text-[13px] text-muted-foreground">
+                Last cycle took 3.2 weeks to close. Budget approved: $420K adjustment pool.
+               </p>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+               {[
+                { name: "Sales", gap: "12% below", urgency: "High" },
+                { name: "Engineering", gap: "8% below", urgency: "High" },
+                { name: "Finance", gap: "4% below", urgency: "Medium" },
+                { name: "Marketing", gap: "On target", urgency: "Low" },
+               ].map(d => (
+                <div key={d.name} className="flex items-center justify-between p-3 rounded-lg bg-secondary/30 min-h-[44px]">
+                 <div>
+                  <p className="text-[13px] font-medium text-card-foreground">{d.name}</p>
+                  <p className="text-[12px] text-muted-foreground">{d.gap}</p>
+                 </div>
+                 <span className={cn("text-[11px] font-medium px-2.5 py-1 rounded-full", d.urgency === "High" ? "bg-risk/10 text-risk" : d.urgency === "Medium" ? "bg-watch/10 text-watch" : "bg-healthy/10 text-healthy")} style={monoFont}>
+                  {d.urgency}
+                 </span>
                 </div>
-              );
-            })}
+               ))}
+              </div>
+              {/* CTAs at bottom of tile */}
+              <div className="flex items-center gap-2 flex-wrap">
+               <button className="inline-flex items-center gap-2 text-[13px] font-semibold min-h-[44px] px-5 py-2.5 rounded-lg bg-foreground text-background hover:opacity-90 transition-all duration-200"
+                onClick={(e) => e.stopPropagation()}
+               >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                Open comp review
+               </button>
+               {tileCTAs(tileId)}
+              </div>
+             </>
+            ) : item.id === "new-hires" ? (
+             <>
+              <div className="p-5 rounded-xl bg-secondary/30">
+               <p className={cn(monoLabel, "text-muted-foreground/70 mb-1.5")} style={monoFont}>Starting March 20</p>
+               <p className="text-[14px] leading-relaxed text-foreground mb-2">
+                Jamie Torres (Engineering, Frontend) and Preet Kaur (Sales, Enterprise). Both have buddy assignments but missing IT setup confirmation.
+               </p>
+               <div className="mt-3 space-y-2">
+                {[
+                 { task: "Welcome email drafted", done: true },
+                 { task: "Buddy assigned", done: true },
+                 { task: "IT equipment confirmed", done: false },
+                 { task: "First-week schedule shared", done: false },
+                 { task: "30-day check-in scheduled", done: false },
+                ].map((t, i) => (
+                 <div key={i} className="flex items-center gap-2 min-h-[32px]">
+                  <div className={cn("w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0", t.done ? "border-healthy bg-healthy/10" : "border-muted-foreground/30")}>
+                   {t.done && <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="hsl(var(--healthy))" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>}
+                  </div>
+                  <span className={cn("text-[13px]", t.done ? "text-muted-foreground line-through" : "text-card-foreground")}>{t.task}</span>
+                 </div>
+                ))}
+               </div>
+               <div className="mt-4">
+                <div className="flex items-center justify-between mb-1.5">
+                 <span className="text-[11px] text-muted-foreground/70" style={monoFont}>Onboarding readiness</span>
+                 <span className="text-[11px] font-medium text-card-foreground" style={monoFont}>2 of 5</span>
+                </div>
+                <div className="h-2 bg-secondary rounded-full overflow-hidden">
+                 <div className="h-full bg-watch rounded-full transition-all duration-500" style={{ width: "40%" }} />
+                </div>
+               </div>
+              </div>
+              {/* CTAs at bottom of tile */}
+              <div className="flex items-center gap-2 flex-wrap">
+               <button className="inline-flex items-center gap-2 text-[13px] font-semibold min-h-[44px] px-5 py-2.5 rounded-lg bg-foreground text-background hover:opacity-90 transition-all duration-200"
+                onClick={(e) => e.stopPropagation()}
+               >
+                Complete onboarding setup
+               </button>
+               {tileCTAs(tileId)}
+              </div>
+             </>
+            ) : null}
+           </div>
           </div>
-        </div>
-
-        {/* AI summary strip */}
-        <div style={{ background: t.white, border: `1px solid ${t.rule}`, borderRadius: 6, padding: "16px 20px", marginBottom: 16 }}>
-          <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: "0.15em", textTransform: "uppercase", color: t.muted, marginBottom: 8 }}>Agent's read on this view</div>
-          <p style={{ fontFamily: serif, fontSize: 14, lineHeight: 1.65, color: "#333", margin: 0 }}>
-            The largest, reddest bubbles cluster in Engineering and Sales — these are your two departments where {heatMetricLabels[colorMetric].toLowerCase()} and {heatMetricLabels[sizeMetric].toLowerCase()} both signal concern.
-            {expandedDept && ` Within ${expandedDept}, the pattern is consistent across sub-teams — this is a department-level issue, not a single team.`}
-          </p>
-        </div>
-
-        <AgentLog />
+         </div>
+        );
+       })}
       </div>
+     </div>
+    );
+   })()}
+
+   {/* ─── ON THE HORIZON ─── */}
+   {(() => {
+    const horizonItems = [
+     {
+      id: "offsite",
+      headline: "Spring team offsite needs planning.",
+      daysLeft: 42,
+      category: "event",
+     },
+     {
+      id: "compliance",
+      headline: "Annual compliance training due April 15.",
+      daysLeft: 34,
+      category: "deadline",
+      completion: 38,
+     },
+     {
+      id: "review-cycle",
+      headline: "Q2 performance review cycle starts in 6 weeks.",
+      daysLeft: 42,
+      category: "cycle",
+     },
+    ];
+
+    const expandedItem = expandedDept;
+
+    return (
+     <div className="mb-8">
+      <span className={cn(monoLabel, "text-muted-foreground/70 mb-4 block")} style={monoFont}>ON THE HORIZON</span>
+      <div className="space-y-2">
+       {horizonItems.map(item => {
+        const isThisExpanded = expandedItem === item.id;
+        const isDismissed = dismissedTiles[item.id];
+
+        // Days-left badge color
+        const daysColor = item.daysLeft <= 14 ? "text-risk bg-risk/10" : item.daysLeft <= 30 ? "text-watch bg-watch/10" : "text-muted-foreground bg-secondary";
+
+        // If dismissed/snoozed and NOT expanded — show collapsed row, no bg
+        if (isDismissed && !isThisExpanded) {
+         return (
+          <div
+           key={item.id}
+           className="flex items-center gap-3 px-5 min-h-[44px] rounded-xl border border-border/20 cursor-pointer hover:border-border/40 transition-all duration-300 ease-in-out"
+           style={{ animation: "slideDown 0.35s cubic-bezier(0.4, 0, 0.2, 1)" }}
+           onClick={() => openDept(item.id)}
+           role="button"
+           tabIndex={0}
+           onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDept(item.id); } }}
+          >
+           <div className="w-6 h-6 rounded-full bg-healthy/15 flex items-center justify-center shrink-0">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-healthy"><polyline points="20 6 9 17 4 12"/></svg>
+           </div>
+           <span className="text-[14px] text-muted-foreground line-through">{item.headline}</span>
+           <span className="text-[11px] text-muted-foreground/60 ml-auto" style={monoFont}>{isDismissed === "snoozed" ? "Snoozed" : "Dismissed"}</span>
+          </div>
+         );
+        }
+
+        // Snooze/Dismiss for horizon tiles — right-aligned, lighter weight
+        const horizonCTAs = (tileId: string) => {
+         const prevState = dismissedTiles[tileId];
+         return (
+          <div className="flex items-center gap-1.5 ml-auto">
+           {prevState ? (
+            <button onClick={(e) => { e.stopPropagation(); handleRestore(tileId); }} className="text-[12px] font-medium min-h-[36px] px-3 py-2 rounded-lg text-muted-foreground/60 hover:text-foreground/80 hover:bg-foreground/[0.06] transition-all duration-200">
+             {prevState === "snoozed" ? "Unsnooze" : "Restore"}
+            </button>
+           ) : (
+            <>
+             <button onClick={(e) => { e.stopPropagation(); handleDismiss(tileId, "snoozed"); }} className="text-[12px] font-medium min-h-[36px] px-3 py-2 rounded-lg text-muted-foreground/60 hover:text-foreground/80 hover:bg-foreground/[0.06] transition-all duration-200">
+              Snooze
+             </button>
+             <button onClick={(e) => { e.stopPropagation(); handleDismiss(tileId, "dismissed"); }} className="text-[12px] font-medium min-h-[36px] px-3 py-2 rounded-lg text-muted-foreground/60 hover:text-foreground/80 hover:bg-foreground/[0.06] transition-all duration-200">
+              Dismiss
+             </button>
+            </>
+           )}
+          </div>
+         );
+        };
+
+        const headerRow = (
+         <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+           <span className={cn("text-[14px] leading-relaxed transition-colors", isThisExpanded ? "text-card-foreground" : "text-muted-foreground group-hover:text-card-foreground")}>{item.headline}</span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+           {item.daysLeft && (
+            <span className={cn("text-[10px] font-medium px-2.5 py-1 rounded-full tabular-nums", daysColor)} style={monoFont}>
+             {item.daysLeft}d
+            </span>
+           )}
+           <svg
+            width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+            className="text-muted-foreground/60 transition-transform duration-300 shrink-0"
+            style={{ transform: isThisExpanded ? "rotate(90deg)" : "rotate(0deg)" }}
+           >
+            <polyline points="9 18 15 12 9 6" />
+           </svg>
+          </div>
+         </div>
+        );
+
+        return (
+         <div
+          key={item.id}
+          onClick={() => isThisExpanded ? closeDept() : openDept(item.id)}
+          className={cn(
+           "w-full text-left rounded-2xl px-6 py-4 transition-all duration-300 cursor-pointer",
+           isThisExpanded ? "bg-card shadow-md" : "bg-transparent group hover:bg-card hover:shadow-sm"
+          )}
+         >
+          {headerRow}
+          {/* In-place expanded content — pushes siblings down */}
+          <div
+           className="overflow-hidden"
+           style={{
+            maxHeight: isThisExpanded && expandVisible ? 900 : 0,
+            opacity: isThisExpanded && expandVisible ? 1 : 0,
+            transition: "max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease 0.1s",
+           }}
+          >
+           <div className="space-y-4" style={{ paddingTop: 20 }}>
+            {item.id === "offsite" && (
+             <>
+              <div className="p-5 rounded-xl border-l-[3px] bg-secondary/30 border-muted-foreground/20">
+               <p className={cn(monoLabel, "text-muted-foreground/70 mb-1.5")} style={monoFont}>Planning window</p>
+               <p className="text-[13px] leading-relaxed text-foreground mb-2">
+                Last offsite (Nov) drove a measurable engagement lift in Marketing (+6pts). Venue booking typically needs 4 weeks lead time. Budget request hasn't been submitted yet.
+               </p>
+               <p className="text-[12px] text-muted-foreground mb-3">
+                Suggested focus areas based on current data: cross-team collaboration (Engineering x Sales alignment), manager development workshop, and recognition ceremony.
+               </p>
+              </div>
+              <div className="grid grid-cols-3 gap-3">
+               {[
+                { label: "Venue", status: "Not started" },
+                { label: "Budget", status: "Not submitted" },
+                { label: "Agenda", status: "Draft ready" },
+               ].map(t => (
+                <div key={t.label} className="p-3 rounded-lg bg-secondary/30 text-center">
+                 <p className="text-[10px] text-muted-foreground/70 mb-1" style={monoFont}>{t.label}</p>
+                 <p className="text-[12px] font-medium text-card-foreground">{t.status}</p>
+                </div>
+               ))}
+              </div>
+              {/* CTAs at bottom of tile */}
+              <div className="pt-3 border-t border-border/30">
+               <p className={cn(monoLabel, "text-muted-foreground/70 mb-2")} style={monoFont}>Suggested action</p>
+               <div className="flex items-center gap-2 flex-wrap">
+                <button onClick={(e) => e.stopPropagation()} className="text-[13px] font-semibold min-h-[44px] px-5 py-2.5 rounded-lg bg-foreground text-background hover:opacity-90 transition-all duration-200">
+                 Start offsite planning
+                </button>
+                {horizonCTAs(item.id)}
+               </div>
+              </div>
+             </>
+            )}
+            {item.id === "compliance" && (
+             <>
+              <div className="p-5 rounded-xl border-l-[3px] bg-secondary/30 border-watch">
+               <p className={cn(monoLabel, "text-muted-foreground/70 mb-1.5")} style={monoFont}>34 days remaining</p>
+               <p className="text-[14px] leading-relaxed text-foreground mb-2">
+                78 of 203 employees have completed the annual training. Engineering and Sales are the furthest behind. A reminder goes out automatically at the 2-week mark.
+               </p>
+               {/* Completion progress */}
+               <div className="mt-3">
+                <div className="flex items-center justify-between mb-1.5">
+                 <span className="text-[10px] text-muted-foreground/70" style={monoFont}>Org-wide completion</span>
+                 <span className="text-[10px] font-medium text-card-foreground" style={monoFont}>78 / 203 (38%)</span>
+                </div>
+                <div className="h-2 bg-secondary rounded-full overflow-hidden">
+                 <div className="h-full bg-watch rounded-full transition-all duration-500" style={{ width: "38%" }} />
+                </div>
+               </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3 mt-1">
+               {[
+                { name: "People Ops", pct: 80 },
+                { name: "Marketing", pct: 62 },
+                { name: "Customer Success", pct: 45 },
+                { name: "Finance", pct: 40 },
+                { name: "Sales", pct: 28 },
+                { name: "Engineering", pct: 18 },
+               ].map(d => (
+                <div key={d.name} className="flex items-center gap-3 p-2.5 rounded-lg bg-secondary/20">
+                 <div className="flex-1 min-w-0">
+                  <p className="text-[11px] text-card-foreground">{d.name}</p>
+                  <div className="h-1 bg-secondary rounded-full overflow-hidden mt-1">
+                   <div className={cn("h-full rounded-full", d.pct >= 60 ? "bg-healthy" : d.pct >= 35 ? "bg-watch" : "bg-risk")} style={{ width: `${d.pct}%` }} />
+                  </div>
+                 </div>
+                 <span className="text-[10px] font-medium tabular-nums text-muted-foreground" style={monoFont}>{d.pct}%</span>
+                </div>
+               ))}
+              </div>
+              {/* CTAs at bottom of tile */}
+              <div className="pt-3 border-t border-border/30">
+               <p className={cn(monoLabel, "text-muted-foreground/70 mb-2")} style={monoFont}>Suggested action</p>
+               <div className="flex items-center gap-2 flex-wrap">
+                <button onClick={(e) => e.stopPropagation()} className="text-[13px] font-semibold min-h-[44px] px-5 py-2.5 rounded-lg bg-foreground text-background hover:opacity-90 transition-all duration-200">
+                 Send training reminder
+                </button>
+                {horizonCTAs(item.id)}
+               </div>
+              </div>
+             </>
+            )}
+            {item.id === "review-cycle" && (
+             <>
+              <div className="p-5 rounded-xl border-l-[3px] bg-secondary/30 border-muted-foreground/20">
+               <p className={cn(monoLabel, "text-muted-foreground/70 mb-1.5")} style={monoFont}>Prep tasks</p>
+               <p className="text-[13px] leading-relaxed text-foreground mb-2">
+                Q2 reviews cover all 203 employees. Last cycle, 23% of reviews were submitted late. Two things that helped: manager training 2 weeks before launch, and pre-populated self-assessments.
+               </p>
+               <p className="text-[12px] text-muted-foreground mb-3">
+                Workleap can auto-generate review templates based on each employee's goals and recent feedback. This saved ~4 hours per manager last cycle.
+               </p>
+              </div>
+              <div className="space-y-2 mt-1">
+               {[
+                { task: "Confirm review template", due: "2 weeks before launch", done: false },
+                { task: "Schedule manager training session", due: "3 weeks before launch", done: false },
+                { task: "Enable self-assessment pre-population", due: "1 week before launch", done: false },
+               ].map((t, i) => (
+                <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-secondary/20">
+                 <div className="flex items-center gap-2">
+                  <div className="w-3.5 h-3.5 rounded-full border-2 border-muted-foreground/20 shrink-0" />
+                  <span className="text-[12px] text-card-foreground">{t.task}</span>
+                 </div>
+                 <span className="text-[10px] text-muted-foreground/70" style={monoFont}>{t.due}</span>
+                </div>
+               ))}
+              </div>
+              {/* CTAs at bottom of tile */}
+              <div className="pt-3 border-t border-border/30">
+               <p className={cn(monoLabel, "text-muted-foreground/70 mb-2")} style={monoFont}>Suggested action</p>
+               <div className="flex items-center gap-2 flex-wrap">
+                <button onClick={(e) => e.stopPropagation()} className="text-[13px] font-semibold min-h-[44px] px-5 py-2.5 rounded-lg bg-foreground text-background hover:opacity-90 transition-all duration-200">
+                 Set up review cycle
+                </button>
+                {horizonCTAs(item.id)}
+               </div>
+              </div>
+             </>
+            )}
+           </div>
+          </div>
+         </div>
+        );
+       })}
+      </div>
+     </div>
+    );
+   })()}
+
+   {/* ─── SIGNAL WIDGETS ─── */}
+   {/* Apple-style widget grid: 3 columns. Large = 3 cols, Small = 1 col (square) */}
+   <div className="mt-24 mb-4">
+    <span className={cn(monoLabel, "text-muted-foreground/70 mb-5 block")} style={monoFont}>SIGNALS</span>
+    <div className="grid grid-cols-3 gap-4">
+
+     {/* ═══════════════════════════════════════════════════════════════════════
+         LARGE WIDGET: Engagement (spans all 3 columns)
+         Split layout: donut score (left) + 12-month trend (right).
+         Score displayed as X.X/10 scale. Donut gives instant "how are we
+         doing" read; trend line shows trajectory. Department breakdown below.
+
+         WCAG AA: All text ≥ 12px. Full text-muted-foreground contrast.
+     ═══════════════════════════════════════════════════════════════════════ */}
+     <div
+      onClick={() => onNavigate?.("org-health/engagement")}
+      className="col-span-3 bg-card rounded-[20px] p-6 pb-5 cursor-pointer transition-all duration-200 hover:shadow-lg group border border-border/40"
+      role="button"
+      tabIndex={0}
+      aria-label="Engagement score: 7.2 out of 10, down 0.4 points. Click to view details."
+      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onNavigate?.("org-health/engagement"); } }}
+     >
+      {/* Top row: label + chevron */}
+      <div className="flex items-center justify-between mb-5">
+       <div className="flex items-center gap-2">
+        <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ background: "rgba(99,102,241,0.1)" }}>
+         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6366F1" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12" /></svg>
+        </div>
+        <span className="text-[12px] font-semibold uppercase tracking-wider text-muted-foreground" style={monoFont}>Engagement</span>
+       </div>
+       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground/50 group-hover:text-foreground/70 transition-colors"><polyline points="9 18 15 12 9 6" /></svg>
+      </div>
+
+      {/* Main content: donut (left) + trend chart (right) */}
+      <div className="flex gap-6 items-center">
+
+       {/* Left: donut score — 7.2/10 */}
+       <div className="flex flex-col items-center flex-shrink-0">
+        <div className="relative">
+         <svg width="140" height="140" viewBox="0 0 140 140" role="img" aria-label="Engagement score 7.2 out of 10">
+          {/* Track */}
+          <circle cx="70" cy="70" r="58" fill="none" stroke="hsl(var(--muted) / 0.4)" strokeWidth="10" />
+          {/* Score arc — 7.2/10 = 72%. Circumference = 2π×58 ≈ 364.4 */}
+          <circle
+           cx="70" cy="70" r="58" fill="none"
+           stroke="#6366F1" strokeWidth="10"
+           strokeLinecap="round"
+           strokeDasharray="364.4"
+           strokeDashoffset={364.4 * (1 - 0.72)}
+           transform="rotate(-90 70 70)"
+           style={{ transition: "stroke-dashoffset 0.8s ease" }}
+          />
+          {/* Score inside — large number, divider line, small denominator */}
+          <text x="70" y="58" textAnchor="middle" dominantBaseline="central" fill="currentColor" fontSize="36" fontWeight="600" letterSpacing="-1.5">7.2</text>
+          <line x1="56" y1="74" x2="84" y2="74" stroke="hsl(var(--muted-foreground))" strokeWidth="1" opacity="0.3" />
+          <text x="70" y="90" textAnchor="middle" dominantBaseline="central" fill="hsl(var(--muted-foreground))" fontSize="14" fontWeight="500">10</text>
+         </svg>
+        </div>
+        {/* Delta + benchmark below donut */}
+        <div className="flex items-center gap-3 mt-2">
+         <span className="text-[13px] font-semibold" style={{ color: "#DC2626" }}>↓ 0.4 pts</span>
+         <span className="text-[12px] text-muted-foreground">·</span>
+         <span className="text-[12px] text-muted-foreground" style={monoFont}>Benchmark 7.5</span>
+        </div>
+       </div>
+
+       {/* Right: 12-month trend chart */}
+       <div className="flex-1 min-w-0">
+        <div className="h-[150px]">
+         <ResponsiveContainer width="100%" height="100%">
+          <AreaChart data={[
+           { month: "Apr", score: 7.9 }, { month: "May", score: 7.8 }, { month: "Jun", score: 7.7 },
+           { month: "Jul", score: 7.7 }, { month: "Aug", score: 7.6 }, { month: "Sep", score: 7.5 },
+           { month: "Oct", score: 7.4 }, { month: "Nov", score: 7.4 }, { month: "Dec", score: 7.3 },
+           { month: "Jan", score: 7.3 }, { month: "Feb", score: 7.2 }, { month: "Mar", score: 7.2 },
+          ]} margin={{ top: 8, right: 8, bottom: 0, left: 20 }}>
+           <defs>
+            <linearGradient id="engWidgetGrad" x1="0" y1="0" x2="0" y2="1">
+             <stop offset="0%" stopColor="#6366F1" stopOpacity={0.15} />
+             <stop offset="100%" stopColor="#6366F1" stopOpacity={0.01} />
+            </linearGradient>
+           </defs>
+           <CartesianGrid vertical={false} stroke="hsl(var(--foreground) / 0.04)" strokeDasharray="3 3" />
+           {/* Benchmark reference line at 7.5 */}
+           <Line type="monotone" dataKey={() => 7.5} stroke="hsl(var(--muted-foreground) / 0.25)" strokeWidth={1} strokeDasharray="6 4" dot={false} legendType="none" isAnimationActive={false} />
+           <Area type="monotone" dataKey="score" stroke="#6366F1" strokeWidth={2.5} fill="url(#engWidgetGrad)" dot={false} />
+           <XAxis
+            dataKey="month"
+            tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
+            axisLine={false}
+            tickLine={false}
+            interval={2}
+            style={monoFont}
+           />
+           <YAxis hide domain={[6.8, 8.2]} />
+           <Tooltip
+            cursor={false}
+            formatter={(value: number) => [`${value.toFixed(1)}/10`, "Score"]}
+            contentStyle={{
+             background: "hsl(var(--card))",
+             border: "1px solid hsl(var(--border))",
+             borderRadius: "12px",
+             padding: "6px 10px",
+             fontSize: "12px",
+             boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
+            }}
+            labelStyle={{ fontSize: "11px", color: "hsl(var(--muted-foreground))" }}
+           />
+          </AreaChart>
+         </ResponsiveContainer>
+        </div>
+       </div>
+      </div>
+
+      {/* Department breakdown — mini horizontal bars */}
+      <div className="mt-5 pt-4 border-t border-border/30">
+       <div className="grid grid-cols-6 gap-3">
+        {[
+         { name: "Eng", score: 6.8, color: "#DC2626" },
+         { name: "Sales", score: 7.1, color: "#D97706" },
+         { name: "Finance", score: 7.3, color: "#D97706" },
+         { name: "CS", score: 7.6, color: "#059669" },
+         { name: "Mktg", score: 7.8, color: "#059669" },
+         { name: "People", score: 8.2, color: "#059669" },
+        ].map((d) => (
+         <div key={d.name} className="flex flex-col items-center gap-1">
+          <div className="w-full h-2 rounded-full bg-muted/60 overflow-hidden">
+           <div
+            className="h-full rounded-full transition-all duration-500"
+            style={{ width: `${d.score * 10}%`, background: d.color }}
+            role="progressbar"
+            aria-valuenow={d.score}
+            aria-valuemin={0}
+            aria-valuemax={10}
+            aria-label={`${d.name} engagement: ${d.score} out of 10`}
+           />
+          </div>
+          <span className="text-[12px] font-medium text-foreground leading-none mt-1">{d.score.toFixed(1)}</span>
+          <span className="text-[12px] text-muted-foreground" style={monoFont}>{d.name}</span>
+         </div>
+        ))}
+       </div>
+      </div>
+     </div>
+
+     {/* ═══════════════════════════════════════════════════════════════════════
+         SMALL WIDGET: Feedback — Sentiment (1 column, square ratio)
+         Lead with sentiment % — the single most actionable feedback metric
+         for an HR admin (per Officevibe, TinyPulse, CultureMonkey patterns).
+         Stacked bar shows positive/neutral/negative distribution — a
+         universally understood viz where segments always sum to 100%.
+         Unlike the old theme-bars approach, this answers "how are people
+         feeling?" instantly without requiring the viewer to decode
+         disconnected numbers.
+     ═══════════════════════════════════════════════════════════════════════ */}
+     <div
+      onClick={() => onNavigate?.("org-health/feedback")}
+      className="col-span-1 aspect-square bg-card rounded-[20px] p-5 cursor-pointer transition-all duration-200 hover:shadow-lg group border border-border/40 flex flex-col"
+      role="button"
+      tabIndex={0}
+      aria-label="Feedback sentiment: 78 percent positive, 14 percent neutral, 8 percent negative from 47 responses. Click to view details."
+      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onNavigate?.("org-health/feedback"); } }}
+     >
+      {/* Header */}
+      <div className="flex items-center justify-between mb-3">
+       <div className="flex items-center gap-1.5">
+        <div className="w-6 h-6 rounded-lg flex items-center justify-center" style={{ background: "rgba(59,130,246,0.1)" }}>
+         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>
+        </div>
+        <span className="text-[12px] font-semibold uppercase tracking-wider text-muted-foreground" style={monoFont}>Feedback</span>
+       </div>
+       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground/50 group-hover:text-foreground/70 transition-colors"><polyline points="9 18 15 12 9 6" /></svg>
+      </div>
+
+      {/* Hero: sentiment percentage — the core number */}
+      <div className="flex items-baseline gap-2">
+       <span className="text-[36px] font-semibold tracking-tight text-foreground leading-none">78%</span>
+       <span className="text-[13px] font-medium text-muted-foreground leading-tight">positive</span>
+      </div>
+
+      {/* Stacked sentiment bar — positive/neutral/negative always sums to 100%.
+          Colorblind-safe palette: blue/gray/red instead of green/amber/red.
+          Green + amber + red collapse for deuteranopia/protanopia (~8% of men).
+          Blue vs gray vs red differ in both hue AND lightness, remaining
+          distinguishable across all common color vision deficiencies. */}
+      <div className="flex-1 flex flex-col justify-center gap-3 mt-3">
+       <div className="w-full h-3 rounded-full overflow-hidden flex" role="img" aria-label="Sentiment breakdown: 78% positive, 14% neutral, 8% negative">
+        <div className="h-full" style={{ width: "78%", background: "#2563EB" }} />
+        <div className="h-full" style={{ width: "14%", background: "#D1D5DB" }} />
+        <div className="h-full" style={{ width: "8%", background: "#DC2626" }} />
+       </div>
+
+       {/* Legend — each segment labeled with color dot + label + % */}
+       <div className="flex flex-col gap-2">
+        {[
+         { label: "Positive", value: "78%", color: "#2563EB" },
+         { label: "Neutral", value: "14%", color: "#D1D5DB" },
+         { label: "Negative", value: "8%", color: "#DC2626" },
+        ].map((s) => (
+         <div key={s.label} className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+           <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: s.color }} />
+           <span className="text-[12px] text-foreground">{s.label}</span>
+          </div>
+          <span className="text-[12px] font-medium text-foreground" style={monoFont}>{s.value}</span>
+         </div>
+        ))}
+       </div>
+      </div>
+
+      {/* Footer */}
+      <div className="flex items-center justify-between mt-3 pt-2 border-t border-border/30">
+       <span className="text-[12px] text-muted-foreground" style={monoFont}>47 responses</span>
+       <span className="text-[12px] font-medium" style={{ color: "#2563EB" }}>↑ 3% this month</span>
+      </div>
+     </div>
+
+     {/* ═══════════════════════════════════════════════════════════════════════
+         SMALL WIDGET: Recognition (1 column, square ratio)
+         Shows total Good Vibes count with a 6-week SVG sparkline trend —
+         inspired by Apple's Stocks widget (big number + trend line).
+         Sparkline communicates momentum at a glance.
+     ═══════════════════════════════════════════════════════════════════════ */}
+     <div
+      onClick={() => onNavigate?.("org-health/recognition")}
+      className="col-span-1 aspect-square bg-card rounded-[20px] p-5 cursor-pointer transition-all duration-200 hover:shadow-lg group border border-border/40 flex flex-col"
+      role="button"
+      tabIndex={0}
+      aria-label="Recognition: 31 Good Vibes this week, down 8 percent. Click to view details."
+      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onNavigate?.("org-health/recognition"); } }}
+     >
+      {/* Header */}
+      <div className="flex items-center justify-between mb-3">
+       <div className="flex items-center gap-1.5">
+        <div className="w-6 h-6 rounded-lg flex items-center justify-center" style={{ background: "rgba(249,115,22,0.1)" }}>
+         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#F97316" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" /></svg>
+        </div>
+        <span className="text-[12px] font-semibold uppercase tracking-wider text-muted-foreground" style={monoFont}>Recognition</span>
+       </div>
+       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground/50 group-hover:text-foreground/70 transition-colors"><polyline points="9 18 15 12 9 6" /></svg>
+      </div>
+
+      {/* Hero count + delta */}
+      <div className="flex items-baseline gap-2 mb-1">
+       <span className="text-[36px] font-semibold tracking-tight text-foreground leading-none">31</span>
+       <span className="text-[13px] font-medium text-muted-foreground">Good Vibes</span>
+      </div>
+      <span className="text-[12px] font-medium" style={{ color: "#D97706" }}>↓ 8% vs last week</span>
+
+      {/* Sparkline — 6-week trend, Apple Stocks-style */}
+      <div className="flex-1 flex items-end mt-2">
+       <svg
+        width="100%" viewBox="0 0 160 52" preserveAspectRatio="none"
+        role="img" aria-label="Recognition trend over 6 weeks: 42, 38, 45, 36, 34, 31. Declining."
+        className="overflow-visible"
+       >
+        <defs>
+         <linearGradient id="recogSparkGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#F97316" stopOpacity={0.15} />
+          <stop offset="100%" stopColor="#F97316" stopOpacity={0.02} />
+         </linearGradient>
+        </defs>
+        {(() => {
+         const data = [42, 38, 45, 36, 34, 31];
+         const min = Math.min(...data), max = Math.max(...data);
+         const range = max - min || 1;
+         const pts = data.map((v, i) => ({
+          x: (i / (data.length - 1)) * 152 + 4,
+          y: 48 - ((v - min) / range) * 44 + 2,
+         }));
+         const line = pts.map(p => `${p.x},${p.y}`).join(" ");
+         const area = `${pts[0].x},50 ${line} ${pts[pts.length - 1].x},50`;
+         return (
+          <>
+           <polygon points={area} fill="url(#recogSparkGrad)" />
+           <polyline points={line} fill="none" stroke="#F97316" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+           {/* End dot — current week */}
+           <circle cx={pts[pts.length - 1].x} cy={pts[pts.length - 1].y} r="3.5" fill="#F97316" />
+           <circle cx={pts[pts.length - 1].x} cy={pts[pts.length - 1].y} r="5.5" fill="none" stroke="#F97316" strokeWidth="1" opacity="0.3" />
+          </>
+         );
+        })()}
+       </svg>
+      </div>
+
+      {/* Footer */}
+      <div className="flex items-center justify-between mt-3 pt-2 border-t border-border/30">
+       <span className="text-[12px] text-muted-foreground" style={monoFont}>6-week trend</span>
+       <span className="text-[12px] font-medium text-muted-foreground">Eng lowest</span>
+      </div>
+     </div>
+
+     {/* ═══════════════════════════════════════════════════════════════════════
+         SMALL WIDGET: Retention (1 column, square ratio)
+         The outcome metric — what engagement, feedback, and recognition
+         ultimately predict. Framed positively (retention rate) rather than
+         negatively (turnover). Hero percentage + compact "stayed vs left"
+         stacked bar creates an instantly legible ratio visualization.
+         Different viz from feedback (sentiment bar) and recognition
+         (sparkline) — this uses a single proportional bar + departure count.
+     ═══════════════════════════════════════════════════════════════════════ */}
+     <div
+      onClick={() => onNavigate?.("org-health/retention")}
+      className="col-span-1 aspect-square bg-card rounded-[20px] p-5 cursor-pointer transition-all duration-200 hover:shadow-lg group border border-border/40 flex flex-col"
+      role="button"
+      tabIndex={0}
+      aria-label="Retention rate: 91 percent. 11 departures this quarter. Click to view details."
+      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onNavigate?.("org-health/retention"); } }}
+     >
+      {/* Header */}
+      <div className="flex items-center justify-between mb-3">
+       <div className="flex items-center gap-1.5">
+        <div className="w-6 h-6 rounded-lg flex items-center justify-center" style={{ background: "rgba(16,185,129,0.1)" }}>
+         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#059669" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
+        </div>
+        <span className="text-[12px] font-semibold uppercase tracking-wider text-muted-foreground" style={monoFont}>Retention</span>
+       </div>
+       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground/50 group-hover:text-foreground/70 transition-colors"><polyline points="9 18 15 12 9 6" /></svg>
+      </div>
+
+      {/* Hero: retention rate */}
+      <div className="flex items-baseline gap-1.5">
+       <span className="text-[36px] font-semibold tracking-tight text-foreground leading-none">91%</span>
+       <span className="text-[13px] font-medium text-muted-foreground leading-tight">retained</span>
+      </div>
+      <span className="text-[12px] font-medium mt-1" style={{ color: "#DC2626" }}>↓ 3% vs last quarter</span>
+
+      {/* Stayed vs Left — proportional bar */}
+      <div className="flex-1 flex flex-col justify-center gap-3 mt-3">
+       {/* Visual: thick proportional bar — stayed (green) vs left (red) */}
+       <div className="w-full h-4 rounded-full overflow-hidden flex" role="img" aria-label="113 employees stayed, 11 departed this quarter">
+        <div className="h-full rounded-l-full" style={{ width: "91%", background: "#059669" }} />
+        <div className="h-full rounded-r-full" style={{ width: "9%", background: "#DC2626" }} />
+       </div>
+
+       {/* Legend */}
+       <div className="flex flex-col gap-2">
+        <div className="flex items-center justify-between">
+         <div className="flex items-center gap-2">
+          <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: "#059669" }} />
+          <span className="text-[12px] text-foreground">Stayed</span>
+         </div>
+         <span className="text-[12px] font-medium text-foreground" style={monoFont}>113</span>
+        </div>
+        <div className="flex items-center justify-between">
+         <div className="flex items-center gap-2">
+          <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: "#DC2626" }} />
+          <span className="text-[12px] text-foreground">Departed</span>
+         </div>
+         <span className="text-[12px] font-medium text-foreground" style={monoFont}>11</span>
+        </div>
+       </div>
+      </div>
+
+      {/* Footer */}
+      <div className="flex items-center justify-between mt-3 pt-2 border-t border-border/30">
+       <span className="text-[12px] text-muted-foreground" style={monoFont}>This quarter</span>
+       <span className="text-[12px] font-medium text-muted-foreground">5 in Eng</span>
+      </div>
+     </div>
+
     </div>
-  );
+   </div>
+
+   {/* Scroll clearance */}
+   <div className="pb-16" />
+  </div>
+
+  {/* ─── Share Data Point Modal ─── */}
+  {/* ─── Share Modal ─── */}
+  {shareModal && (() => {
+   const isChart = shareModal.metric === "chart";
+   const deptName = shareModal.deptName || "Engineering";
+   const dept = departments.find(d => d.name === deptName) || departments[0];
+
+   // For single-metric modals (engagement / turnover)
+   const isEngagement = shareModal.metric === "engagement";
+   const metricLabel = isChart ? "Multi-Signal Overview" : isEngagement ? "Engagement" : "Turnover";
+   const metricValue = isEngagement ? dept.engagement : dept.turnover;
+   const metricDelta = isEngagement ? dept.engagementDelta : dept.turnoverDelta;
+   const metricUnit = isEngagement ? "" : "%";
+   const singleTrendData = isEngagement ? dept.trends.engagement : dept.trends.turnover;
+   const deltaColor = "hsl(var(--risk))";
+   const lineColor = isEngagement ? "hsl(var(--foreground))" : "hsl(var(--risk))";
+
+   const contextLines = isChart ? [
+    `${deptName} health score: ${dept.healthScore} — ${dept.riskLevel === "risk" ? "needs attention" : dept.riskLevel === "watch" ? "monitor closely" : "trending well"}.`,
+    `Top signal: ${dept.topSignal}`,
+    `Engagement ${dept.engagementDelta > 0 ? "up" : "down"} ${Math.abs(dept.engagementDelta)}pts, turnover at ${dept.turnover}%.`,
+   ] : isEngagement ? [
+    "Dropped 8pts over 12 months — steepest decline in the org.",
+    "Tracks manager effectiveness on a ~4 week delay.",
+    "Inflection point: September reorg announcement.",
+   ] : [
+    "Nearly doubled in 12 months (10% to 18%).",
+    "3 flight risks flagged by converging signals.",
+    "Correlated with declining manager effectiveness.",
+   ];
+
+   return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center" style={{ animation: "fadeIn 0.15s ease" }}>
+     <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShareModal(null)} />
+     <div className="relative bg-card rounded-2xl border border-border shadow-2xl w-[560px] max-w-[90vw] overflow-hidden" style={{ animation: "modalUp 0.25s cubic-bezier(0.16, 1, 0.3, 1)" }}>
+      {/* Header */}
+      <div className="flex items-center justify-between px-6 pt-6 pb-4">
+       <div>
+        <p className={cn(monoLabel, "text-muted-foreground/70 mb-1")} style={monoFont}>{deptName} — {metricLabel}</p>
+        {!isChart && (
+         <div className="flex items-baseline gap-2">
+          <span className="text-[32px] font-semibold tracking-tight text-card-foreground" style={{ fontFamily: "var(--font-editorial-wide)" }}>
+           {metricValue}{metricUnit}
+          </span>
+          <span className="text-[14px] font-medium" style={{ color: deltaColor }}>
+           {metricDelta > 0 ? "+" : ""}{metricDelta}{isEngagement ? "pts" : "pp"} <span className="text-muted-foreground/70 font-normal">12mo</span>
+          </span>
+         </div>
+        )}
+        {isChart && (
+         <p className="text-[14px] text-card-foreground/70 mt-0.5">4 signals over 12 months</p>
+        )}
+       </div>
+       <button onClick={() => setShareModal(null)} aria-label="Close share modal" className="p-2.5 rounded-xl hover:bg-secondary transition-colors">
+        <X className="w-4 h-4 text-muted-foreground/70" />
+       </button>
+      </div>
+
+      {/* Chart */}
+      <div className="px-6 pb-4">
+       <div className="bg-secondary/30 rounded-xl p-4">
+        {isChart ? (
+         /* Multi-signal chart — uses the recharts component with hover tooltips */
+         <MultiSignalChart dept={dept} />
+        ) : (
+         /* Single metric — interactive SVG with hover */
+         <ShareModalChart trendData={singleTrendData} lineColor={lineColor} monoFont={monoFont} metricUnit={metricUnit} />
+        )}
+       </div>
+      </div>
+
+      {/* Context */}
+      <div className="px-6 pb-4">
+       <p className={cn(monoLabel, "text-muted-foreground/70 mb-2")} style={monoFont}>Context</p>
+       <div className="space-y-1.5">
+        {contextLines.map((line, i) => (
+         <div key={i} className="flex items-baseline gap-2">
+          <span className="text-muted-foreground/60 text-[10px] shrink-0">—</span>
+          <p className="text-[13px] leading-snug text-card-foreground/80">{line}</p>
+         </div>
+        ))}
+       </div>
+       <p className="text-[11px] text-muted-foreground/65 mt-3" style={monoFont}>
+        Data from {dept.sources.join(", ")} · Updated Mar 14, 2026
+       </p>
+      </div>
+
+      {/* Actions */}
+      <div className="border-t border-border px-6 py-4 flex items-center justify-between">
+       <button onClick={() => setShareModal(null)} className="text-[12px] text-muted-foreground/60 hover:text-muted-foreground transition-colors">Cancel</button>
+       <div className="flex items-center gap-2">
+        <button onClick={() => setShareModal(null)} className="inline-flex items-center gap-2 text-[12px] font-medium px-4 py-2 rounded-lg bg-secondary text-card-foreground hover:bg-secondary/80 transition-all duration-200">
+         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>
+         Export
+        </button>
+        <button onClick={() => setShareModal(null)} className="inline-flex items-center gap-2 text-[12px] font-medium px-4 py-2 rounded-xl text-white hover:opacity-90 transition-all duration-200" style={{ background: "#111827" }}>
+         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" y1="2" x2="12" y2="15" /></svg>
+         Share
+        </button>
+       </div>
+      </div>
+     </div>
+    </div>
+   );
+  })()}
+
+  {/* ─── HR Skip-level Agenda Modal ─── */}
+  {agendaModal && (() => {
+   const dept = departments.find(d => d.name === agendaModal.deptName);
+   const narrative = narratives[agendaModal.deptName];
+   if (!dept || !narrative) return null;
+   const agendaItems = agendaModal.deptName === "Engineering" ? [
+    {
+     title: "Open with context, not concern",
+     rationale: "Skip-levels work best when the leader signals genuine curiosity. Sarah may be defensive if she senses this is evaluative.",
+     opener: "I wanted to connect directly because I value what you're building. How are you feeling about where things are?",
+     sources: ["NNG: skip-level best practices", "1:1 research"],
+     tag: "Build trust",
+    },
+    {
+     title: "Explore the management layer",
+     rationale: "Manager effectiveness dropped from 76 to 72. Sarah may not see the full picture from her level. This is about understanding blockers, not assigning blame.",
+     opener: "What's making your leads' jobs harder right now? Anything structural I should know about?",
+     sources: ["Pulse trend", "Manager effectiveness data"],
+     tag: "Diagnose",
+    },
+    {
+     title: "Name the engagement pattern",
+     rationale: "Engagement has declined steadily from 76 to 68 over 12 months. Sarah deserves to see the data and partner on a response.",
+     opener: "I want to share some patterns I'm seeing in the data and get your read on what's driving them.",
+     sources: ["Pulse Survey", "HiBob turnover data"],
+     tag: "Align",
+    },
+    {
+     title: "Co-create the next step",
+     rationale: "The goal is for Sarah to leave with ownership, not a mandate. Stay interviews for the 3 flagged individuals should come from her, not HR.",
+     opener: "If we were going to do one thing this month to shift the trajectory, what would you want it to be?",
+     sources: ["Retention playbook"],
+     tag: "Commit",
+    },
+   ] : agendaModal.deptName === "Finance" ? [
+    {
+     title: "Check in on Tom's capacity",
+     rationale: "Manager effectiveness dropped from 78 to 74. One direct report has had no 1:1 in 4 weeks. Tom may be stretched, not disengaged.",
+     opener: "How's your bandwidth been lately? I noticed the team is growing and wanted to check in.",
+     sources: ["Pulse Survey", "1:1 cadence data"],
+     tag: "Understand",
+    },
+    {
+     title: "Surface the pattern early",
+     rationale: "Finance is ~3 months behind Engineering on the same declining curve. Early intervention here prevents a larger problem.",
+     opener: "I'm seeing a pattern I wanted to flag while it's still early and easy to address.",
+     sources: ["Cross-dept trend analysis"],
+     tag: "Prevent",
+    },
+   ] : [
+    {
+     title: "Explore what's behind the signal",
+     rationale: "The data shows a trend worth understanding. A direct conversation will reveal context the numbers can't.",
+     opener: "I wanted to connect and understand what you're seeing on the ground.",
+     sources: ["Pulse Survey", "Cross-team signals"],
+     tag: "Discover",
+    },
+   ];
+   return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-background" style={{ backdropFilter: "blur(8px)" }} onClick={() => setAgendaModal(null)}>
+     <div className="w-full max-w-[640px] max-h-[85vh] overflow-y-auto px-6" onClick={e => e.stopPropagation()}>
+      {/* Header */}
+      <div className="mb-8">
+       <div className="flex items-center gap-2 mb-3">
+        <Sparkles className="w-4 h-4 text-primary" />
+        <p className={cn(monoLabel, "text-primary")} style={monoFont}>Workleap suggested agenda</p>
+        <span className="text-[10px] text-muted-foreground/65 ml-1">Built from signals</span>
+       </div>
+       <h2 className="text-[28px] font-semibold leading-tight text-foreground mb-2" style={{ fontFamily: "var(--font-editorial-wide)" }}>
+        Skip-level with {agendaModal.lead}
+       </h2>
+       <p className="text-[14px] text-muted-foreground">{dept.name} · {dept.headcount} people</p>
+      </div>
+
+      {/* Context strip */}
+      <div className="p-4 rounded-xl bg-primary/[0.06] border-l-[3px] border-primary mb-8">
+       <p className="text-[12px] leading-relaxed text-foreground/70">{narrative.headline} {narrative.correlations.split(".").slice(0, 1).join(".")}.</p>
+      </div>
+
+      {/* Agenda items */}
+      <div className="space-y-4 mb-10">
+       {agendaItems.map((item, i) => (
+        <div key={i} className="rounded-xl border border-border bg-card p-5">
+         <div className="flex items-center gap-3 mb-3">
+          <div className="w-6 h-6 rounded-full bg-secondary flex items-center justify-center shrink-0">
+           <span className="text-[11px] font-semibold text-muted-foreground">{i + 1}</span>
+          </div>
+          <h3 className="text-[14px] font-semibold text-foreground">{item.title}</h3>
+          <span className="ml-auto text-[10px] px-2 py-0.5 rounded-full bg-secondary text-muted-foreground">{item.tag}</span>
+         </div>
+         <p className="text-[12px] leading-relaxed text-muted-foreground mb-3 pl-9">{item.rationale}</p>
+         <div className="pl-9 p-3 rounded-lg bg-secondary/50 mb-3">
+          <p className="text-[12px] italic text-foreground/70">"{item.opener}"</p>
+         </div>
+         <div className="pl-9 flex flex-wrap gap-1.5">
+          {item.sources.map(s => (
+           <span key={s} className="text-[10px] px-2 py-0.5 rounded-full bg-secondary text-muted-foreground/60">{s}</span>
+          ))}
+         </div>
+        </div>
+       ))}
+      </div>
+
+      {/* Footer */}
+      <div className="flex items-center justify-between pb-8">
+       <button onClick={() => setAgendaModal(null)} className="text-[13px] text-muted-foreground hover:text-foreground transition-colors">Back to dashboard</button>
+       <button onClick={() => setAgendaModal(null)} className="inline-flex items-center gap-2 text-[13px] font-medium px-5 py-2.5 rounded-lg bg-foreground text-background hover:opacity-90 transition-all duration-200">
+        I'm ready for this skip-level
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+       </button>
+      </div>
+     </div>
+    </div>
+   );
+  })()}
+
+  {/* ─── Schedule Modal ─── */}
+  {scheduleModal && (
+   <div className="fixed inset-0 z-50 flex items-center justify-center" style={{ background: "rgba(0,0,0,0.4)", backdropFilter: "blur(4px)" }}>
+    <div className="bg-card rounded-2xl shadow-2xl border border-border w-[420px] overflow-hidden" onClick={e => e.stopPropagation()}>
+     <div className="px-6 pt-6 pb-4 border-b border-border">
+      <div className="flex items-center justify-between mb-1">
+       <h3 className="text-[15px] font-semibold text-card-foreground">{scheduleModal.action.label}</h3>
+       <button onClick={() => setScheduleModal(null)} aria-label="Close" className="p-2.5 rounded-lg hover:bg-secondary transition-colors"><X className="w-4 h-4 text-muted-foreground/70" /></button>
+      </div>
+      <p className="text-[12px] text-muted-foreground">{scheduleModal.action.detail || "Based on calendar availability, here are some suggested times."}</p>
+     </div>
+     <div className="px-6 py-4 space-y-2">
+      <p className={cn("text-[10px] font-medium tracking-[0.2em] uppercase text-muted-foreground/70 mb-3")} style={monoFont}>Suggested times</p>
+      {[
+       { day: "Tomorrow", time: "10:00 - 10:30 AM", note: "Both calendars open" },
+       { day: "Thursday", time: "2:00 - 2:30 PM", note: "After standup" },
+       { day: "Friday", time: "11:00 - 11:30 AM", note: "Quiet morning slot" },
+      ].map((slot, i) => (
+       <button
+        key={i}
+        onClick={() => {
+         const deptName = scheduleModal.deptName;
+         const label = scheduleModal.action.label;
+         setCompletedActions(prev => ({ ...prev, [deptName]: { type: "schedule", summary: label, slot: `${slot.day} at ${slot.time}` } }));
+         setScheduleModal(null);
+         setActionToast(`Scheduled: ${label} - ${slot.day} at ${slot.time}`);
+         setTimeout(() => setActionToast(null), 3500);
+        }}
+        className="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-border hover:border-foreground/12 hover:bg-foreground/[0.02] transition-all text-left group"
+       >
+        <div>
+         <span className="text-[13px] font-medium text-card-foreground">{slot.day}</span>
+         <span className="text-[13px] text-muted-foreground ml-2">{slot.time}</span>
+        </div>
+        <span className="text-[11px] text-muted-foreground/70 group-hover:text-muted-foreground transition-colors">{slot.note}</span>
+       </button>
+      ))}
+     </div>
+     <div className="px-6 pb-5 pt-2 flex justify-end">
+      <button onClick={() => setScheduleModal(null)} className="text-[12px] text-muted-foreground/60 hover:text-muted-foreground transition-colors px-3 py-1.5">Cancel</button>
+     </div>
+    </div>
+   </div>
+  )}
+
+  {/* ─── Leadership Briefing Share Modal ─── */}
+  {/* This is the generative output from Lanny's 3-17 brief: "something she can
+      walk into a leadership meeting with." Styled as a presentation slide preview
+      so it reads as a deliverable, not a data screen. Export destinations are
+      the apps HR admins actually use for exec communication. */}
+  {briefingModal && (
+   <div
+    className="fixed inset-0 z-50 flex items-center justify-center"
+    style={{ animation: "fadeIn 0.15s ease" }}
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="briefing-modal-title"
+    onKeyDown={(e) => {
+     // Escape closes the modal (WCAG keyboard access)
+     if (e.key === "Escape") setBriefingModal(false);
+     // Trap focus within the modal (Tab / Shift+Tab cycling)
+     if (e.key === "Tab") {
+      const modal = e.currentTarget;
+      const focusable = modal.querySelectorAll<HTMLElement>(
+       'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+      );
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+       e.preventDefault(); last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+       e.preventDefault(); first.focus();
+      }
+     }
+    }}
+    /* Auto-focus the modal container so Escape works immediately */
+    ref={(el) => el?.focus()}
+    tabIndex={-1}
+   >
+    <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setBriefingModal(false)} aria-label="Close modal" />
+    <div className="relative bg-card rounded-2xl border border-border shadow-2xl w-[1040px] max-w-[95vw] overflow-hidden" style={{ animation: "modalUp 0.25s cubic-bezier(0.16, 1, 0.3, 1)" }}>
+
+     {/* Modal header */}
+     <div className="flex items-center justify-between px-6 pt-5 pb-3">
+      <div>
+       <p className="text-[11px] font-medium tracking-[0.15em] uppercase text-muted-foreground/70" style={monoFont}>Leadership briefing</p>
+       <p id="briefing-modal-title" className="text-[16px] font-semibold text-card-foreground mt-1">Engineering Team — Risk Summary</p>
+      </div>
+      {/* Close — 44×44px minimum touch target (WCAG 2.5.5 / Apple HIG) */}
+      <button onClick={() => setBriefingModal(false)} aria-label="Close briefing modal" className="flex items-center justify-center min-w-[44px] min-h-[44px] rounded-xl hover:bg-secondary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+       <X className="w-4 h-4 text-muted-foreground/70" />
+      </button>
+     </div>
+
+     {/* ─── The slide preview — 16:9 aspect ratio, like a real presentation slide ─── */}
+     <div className="mx-6 mb-5 rounded-xl overflow-hidden border border-border/60 shadow-sm" style={{ background: "#0C1754" }}>
+      <div className="px-7 pt-6 pb-5">
+
+       {/* Slide title */}
+       <p className="text-[18px] font-semibold text-white/95 leading-snug mb-5" style={{ fontFamily: "var(--font-editorial-wide)" }}>
+        Engineering needs attention before Q2
+       </p>
+
+       {/* Two-column: metrics left, org chart right */}
+       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }} className="mb-5">
+
+        {/* Left column: signal cards stacked */}
+        <div className="space-y-2.5">
+         {/* Three signal cards in a row */}
+         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
+          {/* Engagement — WCAG AA: labels at white/60 (≥4.5:1 on #0C1754), sublabels at white/60 */}
+          <div className="rounded-lg px-3.5 py-3" style={{ background: "rgba(255,255,255,0.07)" }}>
+           <p className="text-[10px] font-medium tracking-[0.15em] uppercase text-white/60 mb-1" style={monoFont}>Engagement</p>
+           <div className="flex items-baseline gap-1.5">
+            <span className="text-[24px] font-semibold text-white/90 leading-none tracking-tight">68</span>
+            <span className="text-[12px] font-medium text-red-400">-8pts</span>
+           </div>
+           <p className="text-[10px] text-white/60 mt-1 leading-snug">12-month decline</p>
+          </div>
+
+          {/* Turnover */}
+          <div className="rounded-lg px-3.5 py-3" style={{ background: "rgba(255,255,255,0.07)" }}>
+           <p className="text-[10px] font-medium tracking-[0.15em] uppercase text-white/60 mb-1" style={monoFont}>Turnover</p>
+           <div className="flex items-baseline gap-1.5">
+            <span className="text-[24px] font-semibold text-white/90 leading-none tracking-tight">18%</span>
+            <span className="text-[12px] font-medium text-red-400">+3pp</span>
+           </div>
+           <p className="text-[10px] text-white/60 mt-1 leading-snug">Nearly doubled YoY</p>
+          </div>
+
+          {/* Manager score */}
+          <div className="rounded-lg px-3.5 py-3" style={{ background: "rgba(255,255,255,0.07)" }}>
+           <p className="text-[10px] font-medium tracking-[0.15em] uppercase text-white/60 mb-1" style={monoFont}>Mgr. score</p>
+           <div className="flex items-baseline gap-1.5">
+            <span className="text-[24px] font-semibold text-white/90 leading-none tracking-tight">72</span>
+            <span className="text-[12px] font-medium text-red-400">-6pts</span>
+           </div>
+           <p className="text-[10px] text-white/60 mt-1 leading-snug">Frontend + Platform</p>
+          </div>
+         </div>
+
+         {/* What's happening */}
+         <div className="rounded-lg px-3.5 py-3" style={{ background: "rgba(255,255,255,0.05)" }}>
+          <p className="text-[10px] font-medium tracking-[0.15em] uppercase text-white/60 mb-1.5" style={monoFont}>What we're seeing</p>
+          <p className="text-[13px] text-white/80 leading-relaxed">
+           Three independent signals are pointing the same direction: people are less engaged, more are leaving, and the managers closest to the problem are stretched thin. Concentrated in Frontend and Platform.
+          </p>
+         </div>
+        </div>
+
+        {/* Right column: cropped org chart — shows the risk cluster */}
+        <div className="rounded-lg overflow-hidden flex items-center justify-center" style={{ background: "rgba(255,255,255,0.04)" }}>
+         <div className="px-3 py-3 w-full">
+          <p className="text-[10px] font-medium tracking-[0.15em] uppercase text-white/60 mb-2 px-1" style={monoFont}>Where the risk sits</p>
+          {/* Cropped SVG — viewBox focuses on Sarah → Amy/Kim → reports
+              Cards are 180×56 to give text plenty of room.
+              Layout: Sarah centered at x=240, Amy at x=130, Kim at x=350.
+              viewBox = 0 0 480 290 — generous fit for the 3-row cluster. */}
+          <svg
+           viewBox="0 0 480 290"
+           width="100%"
+           height="100%"
+           className="block"
+           role="img"
+           aria-label="Org chart segment showing flight risk concentration in Frontend team"
+          >
+           {/* ─── Card dimensions: 180w × 56h, avatar r=15 ─── */}
+
+           {/* Connecting lines */}
+           <path d="M 240 58 V 78 H 130 V 92" fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth="1.5" />
+           <path d="M 240 58 V 78 H 350 V 92" fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth="1.5" />
+           <path d="M 130 148 V 168 H 130 V 182" fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth="1.5" />
+           <path d="M 350 148 V 168 H 350 V 182" fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth="1.5" />
+
+           {/* Sarah Chen — VP */}
+           <rect x={240-90} y={30-28} width={180} height={56} rx={10} fill="rgba(255,255,255,0.07)" stroke="rgba(255,255,255,0.1)" strokeWidth={1} />
+           <circle cx={240-90+26} cy={30} r={15} fill="rgba(255,255,255,0.12)" />
+           <text x={240-90+26} y={31} textAnchor="middle" dominantBaseline="central" fontSize="11" fontWeight="600" fill="rgba(255,255,255,0.7)" fontFamily="Inter, system-ui, sans-serif">SC</text>
+           <text x={240-90+50} y={24} fontSize="13" fontWeight="600" fill="rgba(255,255,255,0.95)" fontFamily="Inter, system-ui, sans-serif">Sarah Chen</text>
+           <text x={240-90+50} y={40} fontSize="11" fill="rgba(255,255,255,0.7)" fontFamily="Inter, system-ui, sans-serif">VP Eng.</text>
+
+           {/* Amy L. — Frontend Lead (RISK) */}
+           <rect x={130-90} y={120-28} width={180} height={56} rx={10} fill="rgba(255,255,255,0.07)" stroke="hsl(var(--ai-tile-risk))" strokeWidth={2} />
+           <rect x={130-90} y={120-23} width={4} height={46} rx={2} fill="hsl(var(--ai-tile-risk))" />
+           <circle cx={130-90+26} cy={120} r={15} fill="rgba(255,255,255,0.12)" />
+           <text x={130-90+26} y={121} textAnchor="middle" dominantBaseline="central" fontSize="11" fontWeight="600" fill="rgba(255,255,255,0.7)" fontFamily="Inter, system-ui, sans-serif">AL</text>
+           <text x={130-90+50} y={114} fontSize="13" fontWeight="600" fill="rgba(255,255,255,0.95)" fontFamily="Inter, system-ui, sans-serif">Amy L.</text>
+           <text x={130-90+50} y={131} fontSize="11" fill="rgba(255,255,255,0.7)" fontFamily="Inter, system-ui, sans-serif">Frontend Lead</text>
+           <circle cx={130-90+180-14} cy={114} r={5} fill="hsl(var(--ai-tile-risk))" />
+
+           {/* Kim S. — Platform Lead (WATCH) */}
+           <rect x={350-90} y={120-28} width={180} height={56} rx={10} fill="rgba(255,255,255,0.07)" stroke="hsl(var(--ai-tile-watch))" strokeWidth={2} />
+           <rect x={350-90} y={120-23} width={4} height={46} rx={2} fill="hsl(var(--ai-tile-watch))" />
+           <circle cx={350-90+26} cy={120} r={15} fill="rgba(255,255,255,0.12)" />
+           <text x={350-90+26} y={121} textAnchor="middle" dominantBaseline="central" fontSize="11" fontWeight="600" fill="rgba(255,255,255,0.7)" fontFamily="Inter, system-ui, sans-serif">KS</text>
+           <text x={350-90+50} y={114} fontSize="13" fontWeight="600" fill="rgba(255,255,255,0.95)" fontFamily="Inter, system-ui, sans-serif">Kim S.</text>
+           <text x={350-90+50} y={131} fontSize="11" fill="rgba(255,255,255,0.7)" fontFamily="Inter, system-ui, sans-serif">Platform Lead</text>
+           <circle cx={350-90+180-14} cy={114} r={5} fill="hsl(var(--ai-tile-watch))" />
+
+           {/* Maya R. — under Amy's branch */}
+           <rect x={130-90} y={210-28} width={180} height={56} rx={10} fill="rgba(255,255,255,0.07)" stroke="rgba(255,255,255,0.1)" strokeWidth={1} />
+           <circle cx={130-90+26} cy={210} r={15} fill="rgba(255,255,255,0.12)" />
+           <text x={130-90+26} y={211} textAnchor="middle" dominantBaseline="central" fontSize="11" fontWeight="600" fill="rgba(255,255,255,0.7)" fontFamily="Inter, system-ui, sans-serif">MR</text>
+           <text x={130-90+50} y={204} fontSize="13" fontWeight="600" fill="rgba(255,255,255,0.95)" fontFamily="Inter, system-ui, sans-serif">Maya R.</text>
+           <text x={130-90+50} y={221} fontSize="11" fill="rgba(255,255,255,0.7)" fontFamily="Inter, system-ui, sans-serif">Sr. Backend</text>
+
+           {/* Sam K. — under Kim's branch (WATCH) */}
+           <rect x={350-90} y={210-28} width={180} height={56} rx={10} fill="rgba(255,255,255,0.07)" stroke="hsl(var(--ai-tile-watch))" strokeWidth={2} />
+           <rect x={350-90} y={210-23} width={4} height={46} rx={2} fill="hsl(var(--ai-tile-watch))" />
+           <circle cx={350-90+26} cy={210} r={15} fill="rgba(255,255,255,0.12)" />
+           <text x={350-90+26} y={211} textAnchor="middle" dominantBaseline="central" fontSize="11" fontWeight="600" fill="rgba(255,255,255,0.7)" fontFamily="Inter, system-ui, sans-serif">SK</text>
+           <text x={350-90+50} y={204} fontSize="13" fontWeight="600" fill="rgba(255,255,255,0.95)" fontFamily="Inter, system-ui, sans-serif">Sam K.</text>
+           <text x={350-90+50} y={221} fontSize="11" fill="rgba(255,255,255,0.7)" fontFamily="Inter, system-ui, sans-serif">Platform</text>
+           <circle cx={350-90+180-14} cy={204} r={5} fill="hsl(var(--ai-tile-watch))" />
+
+           {/* Legend — WCAG AA: bumped to 0.75 opacity for ≥4.5:1 on navy */}
+           <circle cx={140} cy={274} r={5} fill="hsl(var(--ai-tile-risk))" />
+           <text x={150} y={274} fontSize="11" fontFamily="Inter, system-ui, sans-serif" fill="rgba(255,255,255,0.75)" dominantBaseline="central">Flight risk</text>
+           <circle cx={240} cy={274} r={5} fill="hsl(var(--ai-tile-watch))" />
+           <text x={250} y={274} fontSize="11" fontFamily="Inter, system-ui, sans-serif" fill="rgba(255,255,255,0.75)" dominantBaseline="central">Watch</text>
+          </svg>
+         </div>
+        </div>
+       </div>
+
+       {/* Recommended action — one clear line */}
+       <div className="flex items-center gap-2.5 mt-4">
+        <div className="w-5 h-5 rounded-full flex items-center justify-center shrink-0" style={{ background: "rgba(255,255,255,0.12)" }}>
+         <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.7)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
+        </div>
+        <p className="text-[13px] text-white/80 leading-snug">
+         <span className="text-white/95 font-medium">Recommended:</span> Skip-level with Engineering lead + targeted stay conversations for at-risk team members.
+        </p>
+       </div>
+      </div>
+
+      {/* Slide footer — branding + data freshness */}
+      {/* Slide footer — WCAG AA: bumped from white/25-30 → white/50 for ≥4.5:1 */}
+      <div className="flex items-center justify-between px-7 py-2.5 border-t" style={{ borderColor: "rgba(255,255,255,0.08)", background: "rgba(255,255,255,0.02)" }}>
+       <div className="flex items-center gap-2">
+        <Leaf className="w-3 h-3 text-white/50" />
+        <span className="text-[10px] text-white/50" style={monoFont}>Workleap Intelligence</span>
+       </div>
+       <span className="text-[10px] text-white/50" style={monoFont}>Data through Mar 20, 2026</span>
+      </div>
+     </div>
+
+     {/* ─── Export destinations ─── */}
+     <div className="px-6 pb-5">
+      <p className="text-[11px] font-medium tracking-[0.15em] uppercase text-muted-foreground mb-3" style={monoFont}>Send to</p>
+      <div className="flex items-center gap-2 flex-wrap">
+
+       {/* PowerPoint */}
+       <button onClick={() => setBriefingModal(false)} className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2.5 rounded-lg border border-border hover:border-border/80 hover:bg-secondary/50 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="2" fill="#D04423"/><text x="12" y="16" textAnchor="middle" fill="white" fontSize="11" fontWeight="700" fontFamily="Arial">P</text></svg>
+        <span className="text-[13px] font-medium text-card-foreground">PowerPoint</span>
+       </button>
+
+       {/* Google Slides */}
+       <button onClick={() => setBriefingModal(false)} className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2.5 rounded-lg border border-border hover:border-border/80 hover:bg-secondary/50 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="2" fill="#F4B400"/><rect x="7" y="8" width="10" height="6" rx="1" fill="white"/></svg>
+        <span className="text-[13px] font-medium text-card-foreground">Slides</span>
+       </button>
+
+       {/* Notion */}
+       <button onClick={() => setBriefingModal(false)} className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2.5 rounded-lg border border-border hover:border-border/80 hover:bg-secondary/50 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="4" y="3" width="16" height="18" rx="2" fill="#000"/><path d="M8 7h5.5l-2 2.5L14 12l-2.5 2.5L14 17H8" stroke="white" strokeWidth="1.5" fill="none"/></svg>
+        <span className="text-[13px] font-medium text-card-foreground">Notion</span>
+       </button>
+
+       {/* Slack */}
+       <button onClick={() => setBriefingModal(false)} className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2.5 rounded-lg border border-border hover:border-border/80 hover:bg-secondary/50 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <svg width="16" height="16" viewBox="0 0 54 54" fill="none">
+         <path d="M19.712.133a5.381 5.381 0 0 0-5.376 5.387 5.381 5.381 0 0 0 5.376 5.386h5.376V5.52A5.381 5.381 0 0 0 19.712.133m0 14.365H5.376A5.381 5.381 0 0 0 0 19.884a5.381 5.381 0 0 0 5.376 5.387h14.336a5.381 5.381 0 0 0 5.376-5.387 5.381 5.381 0 0 0-5.376-5.386" fill="#E01E5A"/>
+         <path d="M53.76 19.884a5.381 5.381 0 0 0-5.376-5.386 5.381 5.381 0 0 0-5.376 5.386v5.387h5.376a5.381 5.381 0 0 0 5.376-5.387m-14.336 0V5.52A5.381 5.381 0 0 0 34.048.133a5.381 5.381 0 0 0-5.376 5.387v14.364a5.381 5.381 0 0 0 5.376 5.387 5.381 5.381 0 0 0 5.376-5.387" fill="#36C5F0"/>
+         <path d="M34.048 54a5.381 5.381 0 0 0 5.376-5.387 5.381 5.381 0 0 0-5.376-5.386h-5.376v5.386A5.381 5.381 0 0 0 34.048 54m0-14.365h14.336a5.381 5.381 0 0 0 5.376-5.386 5.381 5.381 0 0 0-5.376-5.387H34.048a5.381 5.381 0 0 0-5.376 5.387 5.381 5.381 0 0 0 5.376 5.386" fill="#2EB67D"/>
+         <path d="M0 34.249a5.381 5.381 0 0 0 5.376 5.386 5.381 5.381 0 0 0 5.376-5.386v-5.387H5.376A5.381 5.381 0 0 0 0 34.249m14.336 0v14.364A5.381 5.381 0 0 0 19.712 54a5.381 5.381 0 0 0 5.376-5.387V34.249a5.381 5.381 0 0 0-5.376-5.386 5.381 5.381 0 0 0-5.376 5.386" fill="#ECB22E"/>
+        </svg>
+        <span className="text-[13px] font-medium text-card-foreground">Slack</span>
+       </button>
+
+       {/* Email */}
+       <button onClick={() => setBriefingModal(false)} className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2.5 rounded-lg border border-border hover:border-border/80 hover:bg-secondary/50 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 6l10 7 10-7"/></svg>
+        <span className="text-[13px] font-medium text-card-foreground">Email</span>
+       </button>
+
+       {/* Copy link */}
+       <button onClick={() => setBriefingModal(false)} className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2.5 rounded-lg border border-border hover:border-border/80 hover:bg-secondary/50 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>
+        <span className="text-[13px] font-medium text-card-foreground">Copy link</span>
+       </button>
+
+      </div>
+     </div>
+    </div>
+   </div>
+  )}
+
+  {/* ─── Auto-action Toast ─── */}
+  {actionToast && (
+   <div
+    className="fixed bottom-8 left-1/2 z-50 flex items-center gap-2.5 bg-card border border-border shadow-lg rounded-xl px-5 py-3"
+    style={{ transform: "translateX(-50%)", animation: "toast-in 0.3s ease-out" }}
+   >
+    <div className="w-5 h-5 rounded-full bg-healthy/20 flex items-center justify-center shrink-0">
+     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="hsl(var(--healthy))" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+    </div>
+    <span className="text-[13px] text-card-foreground">{actionToast}</span>
+   </div>
+  )}
+  </>
+ );
 };
 
-
 // ═════════════════════════════════════════════════════════════════════════════
-// VARIANT SWITCHER — Sticky footer
+// AGENT ACTIVITY LOG- Automated actions taken by Workleap AI
 // ═════════════════════════════════════════════════════════════════════════════
-
-const VARIANTS = [
-  { id: 1, label: "The Dashboard", range: "Mild", desc: "Familiar structured layout — KPIs, team table, trend chart." },
-  { id: 2, label: "The Radar", range: "Moderate", desc: "Org map as the page. Signal overlays. See the org spatially." },
-  { id: 3, label: "The Story", range: "Bold", desc: "AI tells you the narrative. Multi-signal chart spots correlations." },
-  { id: 4, label: "The Heatmap", range: "Wild", desc: "Bubble heatmap on a Pingboard-style org chart. Two signals at once." },
-];
+// Main export
+// ═════════════════════════════════════════════════════════════════════════════
 
 export default function OrgHealth({
-  scenario = "hr",
-  onScenarioSwitch,
+ onNavigate: _externalNavigate,
+ onToggleLog,
 }: {
-  scenario?: "meeting" | "hr";
-  onScenarioSwitch?: (s: "meeting" | "hr") => void;
+ onNavigate?: (target: string) => void;
+ onToggleLog?: () => void;
 } = {}) {
-  const [variant, setVariant] = useState(1);
-  const v = VARIANTS.find(x => x.id === variant)!;
-
-  return (
-    <div style={{ position: "relative" }}>
-      {variant === 1 && <V1Dashboard />}
-      {variant === 2 && <V2Radar />}
-      {variant === 3 && <V3Story />}
-      {variant === 4 && <V4Heatmap />}
-
-      {/* Sticky dark footer */}
-      <div style={{
-        position: "fixed", bottom: 0, left: 0, right: 0, zIndex: 200,
-        background: "#0d0d0d", borderTop: "1px solid #282828",
-        padding: "10px 28px", display: "flex", alignItems: "center",
-        justifyContent: "space-between", gap: 16,
-      }}>
-        {/* Left: variant switcher */}
-        <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
-          {VARIANTS.map(vt => (
-            <button
-              key={vt.id}
-              onClick={() => setVariant(vt.id)}
-              style={{
-                all: "unset", cursor: "pointer", fontFamily: sans, fontSize: 12, fontWeight: 500,
-                padding: "6px 14px", borderRadius: 6,
-                border: `1px solid ${variant === vt.id ? "rgba(255,255,255,0.8)" : "#333"}`,
-                background: variant === vt.id ? "rgba(255,255,255,0.1)" : "transparent",
-                color: variant === vt.id ? "#fff" : "rgba(255,255,255,0.35)",
-              }}
-            >
-              {vt.id}. {vt.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Center: range tag */}
-        <div style={{ fontFamily: mono, fontSize: 10, color: "rgba(255,255,255,0.25)", letterSpacing: "0.1em", textTransform: "uppercase" }}>
-          {v.range}
-        </div>
-
-        {/* Right: scenario toggle */}
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <span style={{ fontFamily: sans, fontSize: 11, color: "rgba(255,255,255,0.25)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 240 }}>{v.desc}</span>
-          {onScenarioSwitch && (
-            <>
-              <div style={{ width: 1, height: 24, background: "#333" }} />
-              <div style={{ display: "flex", gap: 2, background: "#1a1a1a", padding: "3px 4px", borderRadius: 6 }}>
-                {([["meeting", "Meeting"], ["hr", "HR View"]] as const).map(([s, label]) => (
-                  <button
-                    key={s}
-                    onClick={() => onScenarioSwitch(s)}
-                    style={{
-                      all: "unset", cursor: "pointer",
-                      fontFamily: sans, fontSize: 11, fontWeight: 500,
-                      padding: "4px 12px", borderRadius: 5,
-                      background: scenario === s ? "rgba(255,255,255,0.12)" : "transparent",
-                      color: scenario === s ? "#fff" : "rgba(255,255,255,0.3)",
-                      transition: "all 0.15s ease",
-                    }}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
-      </div>
-    </div>
-  );
+ // Activity Log drawer is now managed by WLNextLayout in App.tsx.
+ // OrgHealth just renders the page content and calls onToggleLog when the Log button is clicked.
+ return (
+  <NadiaHomeContent onToggleActivity={onToggleLog || (() => {})} onNavigate={_externalNavigate} />
+ );
 }

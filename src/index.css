@@ -1,54 +1,139 @@
-/* Tailwind v4 — replaces the old @tailwind directives */
+/* Tailwind v4  -  replaces the old @tailwind directives */
 @import "tailwindcss";
 
-/* ShadCN/UI — CSS custom properties for theming
-   These are consumed by Tailwind via @theme inline below.
-   Edit the values here to retheme the entire app. */
+/* ─── Workleap brand design system ──────────────────────────────────────────
+   Primary: Leapin' blue #2545FF, Boardroom navy #0C1754, Onboarding orange
+   #FF5B22, Workin' ivory #F0E9E1, Restin' ivory #F9F8F6, Feedback yellow
+   #FFC13A. Secondary: Lilac #B4ABFF, PTO blue #A0F4FF, Screen green #CCFF42,
+   Wednesday pink #FF9FCA.
+   ────────────────────────────────────────────────────────────────────────── */
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    /* Surfaces — cool blue-gray family */
+    --background: 228 40% 97%;       /* Very light blue-gray */
+    --foreground: 231 75% 19%;       /* #0C1754 Boardroom navy */
+    --card: 0 0% 100%;               /* #FFFFFF Wifi white */
+    --card-foreground: 231 75% 19%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 222.2 47.4% 11.2%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 222.2 84% 4.9%;
-    --radius: 0.5rem;
+    --popover-foreground: 231 75% 19%;
+
+    /* Interactive — Leapin' blue */
+    --primary: 231 100% 57%;         /* #2545FF */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 228 80% 95%;        /* ~#E6EBFF cool blue tint */
+    --secondary-foreground: 231 75% 19%;
+
+    /* Muted / subdued */
+    --muted: 228 50% 94%;            /* Cool blue-gray */
+    --muted-foreground: 231 22% 40%; /* Darkened from 48% for WCAG AA 4.5:1 */
+
+    /* Accent — Leapin' blue */
+    --accent: 231 100% 57%;
+    --accent-foreground: 0 0% 100%;
+
+    /* Destructive — darkened for 4.5:1 AA on white */
+    --destructive: 15 91% 40%;       /* #C4410A — 5.11:1 on white */
+    --destructive-foreground: 0 0% 100%;
+
+    /* Chrome — cool blue-gray borders */
+    --border: 228 25% 89%;
+    --input: 228 25% 89%;
+    --ring: 231 100% 57%;            /* Blue focus ring */
+    --radius: 0.75rem;
+
+    /* Status signals — darkened for 3:1 on white (WCAG 1.4.11 UI components) */
+    --healthy: 145 72% 36%;          /* #1B9E3E — 3.50:1 on white */
+    --healthy-bg: 145 50% 94%;
+    --watch: 38 91% 41%;             /* #C4820D — 3.21:1 on white */
+    --watch-bg: 38 90% 94%;
+    --risk: 14 69% 50%;              /* #D4522B — 4.17:1 on white */
+    --risk-bg: 17 100% 96%;
+
+    /* AI tile  -  Boardroom navy bg */
+    --ai-tile: 231 75% 19%;          /* #0C1754 */
+    --ai-tile-foreground: 40 20% 97%;/* Restin' ivory text */
+    --ai-tile-muted: 231 35% 72%;    /* #9FA6D1 — 7.0:1 on navy, AA+ */
+    --ai-tile-risk: 17 100% 65%;     /* Same as --risk on dark bg, fine contrast */
+    --ai-tile-watch: 38 100% 64%;    /* #F5A623 amber — 3.6:1 on navy, distinct from risk red */
+    /* Chart signal lines on AI tile — light on dark navy */
+    --ai-tile-line-engage: 0 0% 100%;      /* white */
+    --ai-tile-line-turnover: 0 100% 71%;   /* #FF6B6B */
+    --ai-tile-line-perf: 210 100% 73%;     /* #74B9FF */
+    --ai-tile-line-mgr: 244 98% 81%;       /* #A29BFE */
+    --ai-tile-legend: 0 0% 100%;           /* white at low opacity */
+    --ai-tile-axis: 0 0% 100%;             /* white at low opacity */
+
+    /* Sidebar — cool blue tones */
+    --sidebar: 0 0% 100%;
+    --sidebar-foreground: 231 75% 19%;
+    --sidebar-border: 228 25% 91%;
+    --sidebar-muted: 228 50% 94%;
+    --sidebar-accent: 228 80% 95%;
+    --sidebar-accent-foreground: 231 75% 19%;
   }
 
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 212.7 26.8% 83.9%;
+    /* Surfaces — Kevin's dark palette */
+    --background: 228 27% 10%;       /* #131620 */
+    --foreground: 30 12% 90%;        /* #E8E6E3 */
+    --card: 228 22% 13%;             /* #1A1D2A */
+    --card-foreground: 30 12% 90%;
+    --popover: 228 22% 13%;
+    --popover-foreground: 30 12% 90%;
+
+    /* Interactive — darkened for 4.5:1 white-on-primary AA */
+    --primary: 231 100% 61%;         /* #3A5AFF — 5.14:1 white text */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 228 24% 16%;        /* #1F2233 */
+    --secondary-foreground: 30 12% 90%;
+
+    /* Muted */
+    --muted: 228 24% 16%;            /* #1F2233 */
+    --muted-foreground: 230 9% 57%;  /* #8A8D9A */
+
+    /* Accent */
+    --accent: 230 25% 20%;           /* #252940 */
+    --accent-foreground: 30 12% 90%;
+
+    /* Destructive — keep bright in dark mode (5.82:1 on dark bg) */
+    --destructive: 15 100% 57%;      /* #FF5B22 — fine on dark surfaces */
+    --destructive-foreground: 0 0% 100%;
+
+    /* Chrome */
+    --border: 0 0% 100% / 0.10;
+    --input: 230 25% 20%;            /* #252940 */
+    --ring: 231 100% 65%;            /* #4D6BFF */
+
+    /* Status signals — Kevin's signal colors */
+    --healthy: 145 58% 49%;          /* #34C759 signal-green */
+    --healthy-bg: 145 40% 12%;
+    --watch: 38 91% 55%;             /* #F5A623 signal-amber */
+    --watch-bg: 38 40% 12%;
+    --risk: 17 100% 65%;             /* #FF7A4D signal-coral */
+    --risk-bg: 17 40% 12%;
+
+    /* AI tile — Group chat lilac bg with dark text in dark mode */
+    --ai-tile: 248 100% 91%;         /* #D9D4FF lilac */
+    --ai-tile-foreground: 231 75% 19%; /* #0C1754 Boardroom navy text */
+    --ai-tile-muted: 231 40% 40%;    /* Muted navy for labels */
+    --ai-tile-risk: 8 78% 39%;       /* #B22813 warm red — 4.62:1 AA on #D9D4FF */
+    --ai-tile-watch: 30 80% 35%;     /* #A16B11 dark amber — 4.52:1 AA on #D9D4FF, distinct from risk */
+    /* Chart signal lines on AI tile — dark on lilac for contrast */
+    --ai-tile-line-engage: 231 75% 19%;    /* #0C1754 navy — 11.70:1 AAA */
+    --ai-tile-line-turnover: 8 78% 39%;    /* #B22813 warm red — 4.62:1 AA */
+    --ai-tile-line-perf: 207 58% 33%;      /* #1A4D8C deep blue — 5.96:1 AA */
+    --ai-tile-line-mgr: 271 41% 40%;       /* #5C3D91 deep purple — 5.85:1 AA */
+    --ai-tile-legend: 231 75% 19%;         /* navy at low opacity */
+    --ai-tile-axis: 231 75% 19%;           /* navy at low opacity */
+
+    /* Sidebar */
+    --sidebar: 228 32% 8%;           /* #0E1019 */
+    --sidebar-foreground: 30 12% 90%;
+    --sidebar-border: 0 0% 100% / 0.08;
+    --sidebar-muted: 230 25% 20%;
+    --sidebar-accent: 230 25% 20%;
+    --sidebar-accent-foreground: 30 12% 90%;
   }
 }
 
@@ -59,10 +144,15 @@
   body {
     background-color: hsl(var(--background));
     color: hsl(var(--foreground));
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    letter-spacing: -0.011em;
   }
 }
 
-/* Map ShadCN CSS variables to Tailwind v4 theme tokens */
+/* Map CSS variables to Tailwind v4 theme tokens */
 @theme inline {
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
@@ -84,4 +174,159 @@
   --color-input: hsl(var(--input));
   --color-ring: hsl(var(--ring));
   --radius: var(--radius);
+
+  --color-healthy: hsl(var(--healthy));
+  --color-healthy-bg: hsl(var(--healthy-bg));
+  --color-watch: hsl(var(--watch));
+  --color-watch-bg: hsl(var(--watch-bg));
+  --color-risk: hsl(var(--risk));
+  --color-risk-bg: hsl(var(--risk-bg));
+
+  --color-sidebar: hsl(var(--sidebar));
+  --color-sidebar-foreground: hsl(var(--sidebar-foreground));
+  --color-sidebar-border: hsl(var(--sidebar-border));
+  --color-sidebar-muted: hsl(var(--sidebar-muted));
+
+  --color-ai-tile: hsl(var(--ai-tile));
+  --color-ai-tile-foreground: hsl(var(--ai-tile-foreground));
+  --color-ai-tile-muted: hsl(var(--ai-tile-muted));
+  --color-ai-tile-risk: hsl(var(--ai-tile-risk));
+  --color-ai-tile-watch: hsl(var(--ai-tile-watch));
+
+  --font-editorial: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --font-editorial-wide: 'Lora', Georgia, 'Times New Roman', serif;
+
+  --color-signal-purple: #4D6BFF;
+  --color-sidebar-accent: hsl(var(--sidebar-accent, 32 33% 91%));
+  --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground, 231 75% 19%));
+}
+
+/* Background atmosphere — radial mesh gradient + noise texture (from Kevin's prototype) */
+.bg-atmosphere {
+  background-color: hsl(var(--background));
+  background-image:
+    radial-gradient(ellipse 90% 70% at 5% -10%, rgba(37, 69, 255, 0.18) 0%, transparent 65%),
+    radial-gradient(ellipse 70% 55% at 90% 5%, rgba(255, 91, 34, 0.12) 0%, transparent 55%),
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(180, 171, 255, 0.14) 0%, transparent 60%),
+    radial-gradient(ellipse 55% 45% at 95% 50%, rgba(37, 69, 255, 0.08) 0%, transparent 50%),
+    radial-gradient(ellipse 50% 40% at 0% 65%, rgba(204, 255, 66, 0.07) 0%, transparent 50%),
+    radial-gradient(ellipse 60% 50% at 40% 80%, rgba(255, 91, 34, 0.05) 0%, transparent 55%);
+  background-attachment: fixed;
+}
+
+.bg-atmosphere::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 200px 200px;
+  opacity: 0.08;
+  mix-blend-mode: overlay;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Dark mode — stronger blue/purple glows, subtler noise */
+.dark .bg-atmosphere {
+  background-color: hsl(var(--background));
+  background-image:
+    radial-gradient(ellipse 90% 70% at 5% -10%, rgba(77, 107, 255, 0.25) 0%, transparent 65%),
+    radial-gradient(ellipse 70% 55% at 90% 5%, rgba(255, 122, 77, 0.14) 0%, transparent 55%),
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(180, 171, 255, 0.18) 0%, transparent 60%),
+    radial-gradient(ellipse 55% 45% at 95% 50%, rgba(77, 107, 255, 0.10) 0%, transparent 50%),
+    radial-gradient(ellipse 50% 40% at 0% 65%, rgba(214, 255, 107, 0.06) 0%, transparent 50%),
+    radial-gradient(ellipse 60% 50% at 40% 80%, rgba(255, 122, 77, 0.06) 0%, transparent 55%);
+  background-attachment: fixed;
+}
+
+.dark .bg-atmosphere::before {
+  opacity: 0.05;
+  mix-blend-mode: color-dodge;
+  background-size: 350px 350px;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.4' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Global focus-visible ring for keyboard accessibility */
+*:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Remove inner focus ring on buttons that already show visual state */
+button:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+/* Smooth theme transitions */
+body, .theme-transition, .theme-transition * {
+  transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+/* Slack toast slide-in animation */
+@keyframes slideIn {
+  from { transform: translateX(60px); opacity: 0; }
+  to   { transform: translateX(0); opacity: 1; }
+}
+
+/* Action toast animation */
+@keyframes toast-in {
+  from { transform: translateX(-50%) translateY(12px); opacity: 0; }
+  to   { transform: translateX(-50%) translateY(0); opacity: 1; }
+}
+
+/* Modal backdrop fade */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* Modal content rise */
+@keyframes modalUp {
+  from { transform: translateY(16px) scale(0.97); opacity: 0; }
+  to   { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+/* Chart grows from sparkline size */
+@keyframes chartGrow {
+  from { transform: scaleY(0.3) scaleX(0.5); transform-origin: bottom left; opacity: 0; }
+  40%  { transform: scaleY(0.6) scaleX(0.8); opacity: 0.6; }
+  to   { transform: scaleY(1) scaleX(1); transform-origin: bottom left; opacity: 1; }
+}
+
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideCollapse {
+  from { opacity: 0; max-height: 0; }
+  to   { opacity: 1; max-height: 200px; }
+}
+
+/* ─── Reduced motion ─────────────────────────────────────────────────────────
+   Disable animations and transitions for users who prefer reduced motion.
+   WCAG 2.3.3 (AAA) and best practice per NNGroup motion sensitivity guidance.
+   ────────────────────────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ─── Scrollbar hide utility ─────────────────────────────────────────────────
+   Hides scrollbars while preserving scroll functionality.
+   Used for Apple-style scroll-snap paging on the Team Health dashboard.
+   ────────────────────────────────────────────────────────────────────────── */
+.scrollbar-hide {
+  -ms-overflow-style: none;   /* IE / Edge */
+  scrollbar-width: none;      /* Firefox */
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;              /* Chrome, Safari, Opera */
 }
