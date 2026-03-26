@@ -1,7 +1,7 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { cn } from "@/lib/utils";
 import { Sparkles, X, Leaf } from "lucide-react";
-import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, BarChart, Bar, PieChart, Pie, Cell, RadialBarChart, RadialBar, Area, AreaChart } from "recharts";
+import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Area, AreaChart } from "recharts";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ORG HEALTH- 2 STORY EXPLORATIONS
@@ -1464,165 +1464,364 @@ const NadiaHomeContent = ({ onToggleActivity, onNavigate }: { onSelectDept?: (na
    })()}
 
    {/* ─── SIGNAL WIDGETS ─── */}
-   {/* Apple-style data widgets — each links to its full detail page */}
+   {/* Apple-style widget grid: 3 columns. Large = 3 cols, Small = 1 col (square) */}
    <div className="mt-24 mb-4">
-    <span className={cn(monoLabel, "text-muted-foreground/70 mb-4 block")} style={monoFont}>SIGNALS</span>
-    <div className="grid grid-cols-2 gap-4">
+    <span className={cn(monoLabel, "text-muted-foreground/70 mb-5 block")} style={monoFont}>SIGNALS</span>
+    <div className="grid grid-cols-3 gap-4">
 
-     {/* ── Engagement Widget ── */}
+     {/* ═══════════════════════════════════════════════════════════════════════
+         LARGE WIDGET: Engagement (spans all 3 columns)
+         Split layout: donut score (left) + 12-month trend (right).
+         Score displayed as X.X/10 scale. Donut gives instant "how are we
+         doing" read; trend line shows trajectory. Department breakdown below.
+
+         WCAG AA: All text ≥ 12px. Full text-muted-foreground contrast.
+     ═══════════════════════════════════════════════════════════════════════ */}
      <div
       onClick={() => onNavigate?.("org-health/engagement")}
-      className="bg-card rounded-2xl p-5 cursor-pointer transition-all duration-200 hover:shadow-md group"
+      className="col-span-3 bg-card rounded-[20px] p-6 pb-5 cursor-pointer transition-all duration-200 hover:shadow-lg group border border-border/40"
+      role="button"
+      tabIndex={0}
+      aria-label="Engagement score: 7.2 out of 10, down 0.4 points. Click to view details."
+      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onNavigate?.("org-health/engagement"); } }}
      >
-      <div className="flex items-center justify-between mb-1">
-       <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground/70" style={monoFont}>Engagement</span>
-       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground/40 group-hover:text-foreground/60 transition-colors"><polyline points="9 18 15 12 9 6" /></svg>
+      {/* Top row: label + chevron */}
+      <div className="flex items-center justify-between mb-5">
+       <div className="flex items-center gap-2">
+        <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ background: "rgba(99,102,241,0.1)" }}>
+         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6366F1" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12" /></svg>
+        </div>
+        <span className="text-[12px] font-semibold uppercase tracking-wider text-muted-foreground" style={monoFont}>Engagement</span>
+       </div>
+       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground/50 group-hover:text-foreground/70 transition-colors"><polyline points="9 18 15 12 9 6" /></svg>
       </div>
-      <div className="flex items-baseline gap-2 mb-3">
-       <span className="text-[32px] font-semibold tracking-tight text-foreground leading-none">72</span>
-       <span className="text-[13px] font-medium" style={{ color: "#EF4444" }}>↓ 4pts</span>
+
+      {/* Main content: donut (left) + trend chart (right) */}
+      <div className="flex gap-6 items-center">
+
+       {/* Left: donut score — 7.2/10 */}
+       <div className="flex flex-col items-center flex-shrink-0">
+        <div className="relative">
+         <svg width="140" height="140" viewBox="0 0 140 140" role="img" aria-label="Engagement score 7.2 out of 10">
+          {/* Track */}
+          <circle cx="70" cy="70" r="58" fill="none" stroke="hsl(var(--muted) / 0.4)" strokeWidth="10" />
+          {/* Score arc — 7.2/10 = 72%. Circumference = 2π×58 ≈ 364.4 */}
+          <circle
+           cx="70" cy="70" r="58" fill="none"
+           stroke="#6366F1" strokeWidth="10"
+           strokeLinecap="round"
+           strokeDasharray="364.4"
+           strokeDashoffset={364.4 * (1 - 0.72)}
+           transform="rotate(-90 70 70)"
+           style={{ transition: "stroke-dashoffset 0.8s ease" }}
+          />
+          {/* Score inside — large number, divider line, small denominator */}
+          <text x="70" y="58" textAnchor="middle" dominantBaseline="central" fill="currentColor" fontSize="36" fontWeight="600" letterSpacing="-1.5">7.2</text>
+          <line x1="56" y1="74" x2="84" y2="74" stroke="hsl(var(--muted-foreground))" strokeWidth="1" opacity="0.3" />
+          <text x="70" y="90" textAnchor="middle" dominantBaseline="central" fill="hsl(var(--muted-foreground))" fontSize="14" fontWeight="500">10</text>
+         </svg>
+        </div>
+        {/* Delta + benchmark below donut */}
+        <div className="flex items-center gap-3 mt-2">
+         <span className="text-[13px] font-semibold" style={{ color: "#DC2626" }}>↓ 0.4 pts</span>
+         <span className="text-[12px] text-muted-foreground">·</span>
+         <span className="text-[12px] text-muted-foreground" style={monoFont}>Benchmark 7.5</span>
+        </div>
+       </div>
+
+       {/* Right: 12-month trend chart */}
+       <div className="flex-1 min-w-0">
+        <div className="h-[150px]">
+         <ResponsiveContainer width="100%" height="100%">
+          <AreaChart data={[
+           { month: "Apr", score: 7.9 }, { month: "May", score: 7.8 }, { month: "Jun", score: 7.7 },
+           { month: "Jul", score: 7.7 }, { month: "Aug", score: 7.6 }, { month: "Sep", score: 7.5 },
+           { month: "Oct", score: 7.4 }, { month: "Nov", score: 7.4 }, { month: "Dec", score: 7.3 },
+           { month: "Jan", score: 7.3 }, { month: "Feb", score: 7.2 }, { month: "Mar", score: 7.2 },
+          ]} margin={{ top: 8, right: 8, bottom: 0, left: 20 }}>
+           <defs>
+            <linearGradient id="engWidgetGrad" x1="0" y1="0" x2="0" y2="1">
+             <stop offset="0%" stopColor="#6366F1" stopOpacity={0.15} />
+             <stop offset="100%" stopColor="#6366F1" stopOpacity={0.01} />
+            </linearGradient>
+           </defs>
+           <CartesianGrid vertical={false} stroke="hsl(var(--foreground) / 0.04)" strokeDasharray="3 3" />
+           {/* Benchmark reference line at 7.5 */}
+           <Line type="monotone" dataKey={() => 7.5} stroke="hsl(var(--muted-foreground) / 0.25)" strokeWidth={1} strokeDasharray="6 4" dot={false} legendType="none" isAnimationActive={false} />
+           <Area type="monotone" dataKey="score" stroke="#6366F1" strokeWidth={2.5} fill="url(#engWidgetGrad)" dot={false} />
+           <XAxis
+            dataKey="month"
+            tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
+            axisLine={false}
+            tickLine={false}
+            interval={2}
+            style={monoFont}
+           />
+           <YAxis hide domain={[6.8, 8.2]} />
+           <Tooltip
+            cursor={false}
+            formatter={(value: number) => [`${value.toFixed(1)}/10`, "Score"]}
+            contentStyle={{
+             background: "hsl(var(--card))",
+             border: "1px solid hsl(var(--border))",
+             borderRadius: "12px",
+             padding: "6px 10px",
+             fontSize: "12px",
+             boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
+            }}
+            labelStyle={{ fontSize: "11px", color: "hsl(var(--muted-foreground))" }}
+           />
+          </AreaChart>
+         </ResponsiveContainer>
+        </div>
+       </div>
       </div>
-      <div className="h-[80px] -mx-1">
-       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={[
-         { month: "Oct", score: 79 }, { month: "Nov", score: 77 }, { month: "Dec", score: 76 },
-         { month: "Jan", score: 74 }, { month: "Feb", score: 73 }, { month: "Mar", score: 72 },
-        ]} margin={{ top: 4, right: 4, bottom: 0, left: 4 }}>
-         <defs>
-          <linearGradient id="engGrad" x1="0" y1="0" x2="0" y2="1">
-           <stop offset="0%" stopColor="#6366F1" stopOpacity={0.2} />
-           <stop offset="100%" stopColor="#6366F1" stopOpacity={0.02} />
-          </linearGradient>
-         </defs>
-         <Area type="monotone" dataKey="score" stroke="#6366F1" strokeWidth={2.5} fill="url(#engGrad)" dot={false} />
-         <XAxis dataKey="month" hide />
-         <YAxis hide domain={[65, 85]} />
-        </AreaChart>
-       </ResponsiveContainer>
+
+      {/* Department breakdown — mini horizontal bars */}
+      <div className="mt-5 pt-4 border-t border-border/30">
+       <div className="grid grid-cols-6 gap-3">
+        {[
+         { name: "Eng", score: 6.8, color: "#DC2626" },
+         { name: "Sales", score: 7.1, color: "#D97706" },
+         { name: "Finance", score: 7.3, color: "#D97706" },
+         { name: "CS", score: 7.6, color: "#059669" },
+         { name: "Mktg", score: 7.8, color: "#059669" },
+         { name: "People", score: 8.2, color: "#059669" },
+        ].map((d) => (
+         <div key={d.name} className="flex flex-col items-center gap-1">
+          <div className="w-full h-2 rounded-full bg-muted/60 overflow-hidden">
+           <div
+            className="h-full rounded-full transition-all duration-500"
+            style={{ width: `${d.score * 10}%`, background: d.color }}
+            role="progressbar"
+            aria-valuenow={d.score}
+            aria-valuemin={0}
+            aria-valuemax={10}
+            aria-label={`${d.name} engagement: ${d.score} out of 10`}
+           />
+          </div>
+          <span className="text-[12px] font-medium text-foreground leading-none mt-1">{d.score.toFixed(1)}</span>
+          <span className="text-[12px] text-muted-foreground" style={monoFont}>{d.name}</span>
+         </div>
+        ))}
+       </div>
       </div>
-      <p className="text-[11px] text-muted-foreground mt-2">Steady decline since October. Engineering pulling the average down.</p>
      </div>
 
-     {/* ── Feedback Widget ── */}
+     {/* ═══════════════════════════════════════════════════════════════════════
+         SMALL WIDGET: Feedback — Sentiment (1 column, square ratio)
+         Lead with sentiment % — the single most actionable feedback metric
+         for an HR admin (per Officevibe, TinyPulse, CultureMonkey patterns).
+         Stacked bar shows positive/neutral/negative distribution — a
+         universally understood viz where segments always sum to 100%.
+         Unlike the old theme-bars approach, this answers "how are people
+         feeling?" instantly without requiring the viewer to decode
+         disconnected numbers.
+     ═══════════════════════════════════════════════════════════════════════ */}
      <div
       onClick={() => onNavigate?.("org-health/feedback")}
-      className="bg-card rounded-2xl p-5 cursor-pointer transition-all duration-200 hover:shadow-md group"
+      className="col-span-1 aspect-square bg-card rounded-[20px] p-5 cursor-pointer transition-all duration-200 hover:shadow-lg group border border-border/40 flex flex-col"
+      role="button"
+      tabIndex={0}
+      aria-label="Feedback sentiment: 78 percent positive, 14 percent neutral, 8 percent negative from 47 responses. Click to view details."
+      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onNavigate?.("org-health/feedback"); } }}
      >
-      <div className="flex items-center justify-between mb-1">
-       <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground/70" style={monoFont}>Feedback Themes</span>
-       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground/40 group-hover:text-foreground/60 transition-colors"><polyline points="9 18 15 12 9 6" /></svg>
+      {/* Header */}
+      <div className="flex items-center justify-between mb-3">
+       <div className="flex items-center gap-1.5">
+        <div className="w-6 h-6 rounded-lg flex items-center justify-center" style={{ background: "rgba(59,130,246,0.1)" }}>
+         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>
+        </div>
+        <span className="text-[12px] font-semibold uppercase tracking-wider text-muted-foreground" style={monoFont}>Feedback</span>
+       </div>
+       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground/50 group-hover:text-foreground/70 transition-colors"><polyline points="9 18 15 12 9 6" /></svg>
       </div>
-      <div className="flex items-baseline gap-2 mb-3">
-       <span className="text-[32px] font-semibold tracking-tight text-foreground leading-none">47</span>
-       <span className="text-[13px] text-muted-foreground">responses this month</span>
+
+      {/* Hero: sentiment percentage — the core number */}
+      <div className="flex items-baseline gap-2">
+       <span className="text-[36px] font-semibold tracking-tight text-foreground leading-none">78%</span>
+       <span className="text-[13px] font-medium text-muted-foreground leading-tight">positive</span>
       </div>
-      <div className="h-[80px] -mx-1">
-       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={[
-         { theme: "Mgmt", count: 14 },
-         { theme: "Workload", count: 11 },
-         { theme: "Growth", count: 9 },
-         { theme: "Culture", count: 8 },
-         { theme: "Comp", count: 5 },
-        ]} margin={{ top: 4, right: 4, bottom: 0, left: 4 }} barCategoryGap="20%">
-         <Bar dataKey="count" radius={[4, 4, 0, 0]}>
-          {[
-           "#EF4444",
-           "#F59E0B",
-           "#10B981",
-           "#3B82F6",
-           "#F59E0B",
-          ].map((color, i) => (
-           <Cell key={i} fill={color} fillOpacity={0.85} />
-          ))}
-         </Bar>
-         <XAxis dataKey="theme" tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} />
-         <YAxis hide />
-        </BarChart>
-       </ResponsiveContainer>
+
+      {/* Stacked sentiment bar — positive/neutral/negative always sums to 100%.
+          Colorblind-safe palette: blue/gray/red instead of green/amber/red.
+          Green + amber + red collapse for deuteranopia/protanopia (~8% of men).
+          Blue vs gray vs red differ in both hue AND lightness, remaining
+          distinguishable across all common color vision deficiencies. */}
+      <div className="flex-1 flex flex-col justify-center gap-3 mt-3">
+       <div className="w-full h-3 rounded-full overflow-hidden flex" role="img" aria-label="Sentiment breakdown: 78% positive, 14% neutral, 8% negative">
+        <div className="h-full" style={{ width: "78%", background: "#2563EB" }} />
+        <div className="h-full" style={{ width: "14%", background: "#D1D5DB" }} />
+        <div className="h-full" style={{ width: "8%", background: "#DC2626" }} />
+       </div>
+
+       {/* Legend — each segment labeled with color dot + label + % */}
+       <div className="flex flex-col gap-2">
+        {[
+         { label: "Positive", value: "78%", color: "#2563EB" },
+         { label: "Neutral", value: "14%", color: "#D1D5DB" },
+         { label: "Negative", value: "8%", color: "#DC2626" },
+        ].map((s) => (
+         <div key={s.label} className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+           <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: s.color }} />
+           <span className="text-[12px] text-foreground">{s.label}</span>
+          </div>
+          <span className="text-[12px] font-medium text-foreground" style={monoFont}>{s.value}</span>
+         </div>
+        ))}
+       </div>
       </div>
-      <p className="text-[11px] text-muted-foreground mt-2">Management quality is the top theme — up 40% from last month.</p>
+
+      {/* Footer */}
+      <div className="flex items-center justify-between mt-3 pt-2 border-t border-border/30">
+       <span className="text-[12px] text-muted-foreground" style={monoFont}>47 responses</span>
+       <span className="text-[12px] font-medium" style={{ color: "#2563EB" }}>↑ 3% this month</span>
+      </div>
      </div>
 
-     {/* ── Recognition Widget ── */}
+     {/* ═══════════════════════════════════════════════════════════════════════
+         SMALL WIDGET: Recognition (1 column, square ratio)
+         Shows total Good Vibes count with a 6-week SVG sparkline trend —
+         inspired by Apple's Stocks widget (big number + trend line).
+         Sparkline communicates momentum at a glance.
+     ═══════════════════════════════════════════════════════════════════════ */}
      <div
       onClick={() => onNavigate?.("org-health/recognition")}
-      className="bg-card rounded-2xl p-5 cursor-pointer transition-all duration-200 hover:shadow-md group"
+      className="col-span-1 aspect-square bg-card rounded-[20px] p-5 cursor-pointer transition-all duration-200 hover:shadow-lg group border border-border/40 flex flex-col"
+      role="button"
+      tabIndex={0}
+      aria-label="Recognition: 31 Good Vibes this week, down 8 percent. Click to view details."
+      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onNavigate?.("org-health/recognition"); } }}
      >
-      <div className="flex items-center justify-between mb-1">
-       <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground/70" style={monoFont}>Recognition</span>
-       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground/40 group-hover:text-foreground/60 transition-colors"><polyline points="9 18 15 12 9 6" /></svg>
+      {/* Header */}
+      <div className="flex items-center justify-between mb-3">
+       <div className="flex items-center gap-1.5">
+        <div className="w-6 h-6 rounded-lg flex items-center justify-center" style={{ background: "rgba(249,115,22,0.1)" }}>
+         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#F97316" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" /></svg>
+        </div>
+        <span className="text-[12px] font-semibold uppercase tracking-wider text-muted-foreground" style={monoFont}>Recognition</span>
+       </div>
+       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground/50 group-hover:text-foreground/70 transition-colors"><polyline points="9 18 15 12 9 6" /></svg>
       </div>
-      <div className="flex items-baseline gap-2 mb-3">
-       <span className="text-[32px] font-semibold tracking-tight text-foreground leading-none">31</span>
-       <span className="text-[13px] text-muted-foreground">Good Vibes this week</span>
+
+      {/* Hero count + delta */}
+      <div className="flex items-baseline gap-2 mb-1">
+       <span className="text-[36px] font-semibold tracking-tight text-foreground leading-none">31</span>
+       <span className="text-[13px] font-medium text-muted-foreground">Good Vibes</span>
       </div>
-      <div className="h-[80px] flex items-end gap-1 px-1">
-       {(() => {
-        // Colors chosen for max adjacent contrast + colorblind safety (deutan/protan)
-        // Pattern: purple → amber → blue → rose → teal → orange (alternating hue families)
-        const deptVibes = [
-         { dept: "Mktg", count: 12, color: "#8B5CF6" },
-         { dept: "Product", count: 8, color: "#F59E0B" },
-         { dept: "Eng", count: 4, color: "#3B82F6" },
-         { dept: "Sales", count: 4, color: "#EC4899" },
-         { dept: "Finance", count: 2, color: "#14B8A6" },
-         { dept: "HR", count: 1, color: "#F97316" },
-        ];
-        const total = deptVibes.reduce((s, d) => s + d.count, 0);
-        return (
-         <div className="w-full flex flex-col gap-2">
-          <div className="flex w-full h-6 rounded-full overflow-hidden">
-           {deptVibes.map((d, i) => (
-            <div key={i} style={{ width: `${(d.count / total) * 100}%`, background: d.color }} title={`${d.dept}: ${d.count}`} />
-           ))}
-          </div>
-          <div className="flex justify-between px-0.5">
-           {deptVibes.slice(0, 4).map((d, i) => (
-            <span key={i} className="text-[10px] text-muted-foreground" style={monoFont}>{d.dept} {d.count}</span>
-           ))}
-          </div>
-         </div>
-        );
-       })()}
+      <span className="text-[12px] font-medium" style={{ color: "#D97706" }}>↓ 8% vs last week</span>
+
+      {/* Sparkline — 6-week trend, Apple Stocks-style */}
+      <div className="flex-1 flex items-end mt-2">
+       <svg
+        width="100%" viewBox="0 0 160 52" preserveAspectRatio="none"
+        role="img" aria-label="Recognition trend over 6 weeks: 42, 38, 45, 36, 34, 31. Declining."
+        className="overflow-visible"
+       >
+        <defs>
+         <linearGradient id="recogSparkGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#F97316" stopOpacity={0.15} />
+          <stop offset="100%" stopColor="#F97316" stopOpacity={0.02} />
+         </linearGradient>
+        </defs>
+        {(() => {
+         const data = [42, 38, 45, 36, 34, 31];
+         const min = Math.min(...data), max = Math.max(...data);
+         const range = max - min || 1;
+         const pts = data.map((v, i) => ({
+          x: (i / (data.length - 1)) * 152 + 4,
+          y: 48 - ((v - min) / range) * 44 + 2,
+         }));
+         const line = pts.map(p => `${p.x},${p.y}`).join(" ");
+         const area = `${pts[0].x},50 ${line} ${pts[pts.length - 1].x},50`;
+         return (
+          <>
+           <polygon points={area} fill="url(#recogSparkGrad)" />
+           <polyline points={line} fill="none" stroke="#F97316" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+           {/* End dot — current week */}
+           <circle cx={pts[pts.length - 1].x} cy={pts[pts.length - 1].y} r="3.5" fill="#F97316" />
+           <circle cx={pts[pts.length - 1].x} cy={pts[pts.length - 1].y} r="5.5" fill="none" stroke="#F97316" strokeWidth="1" opacity="0.3" />
+          </>
+         );
+        })()}
+       </svg>
       </div>
-      <p className="text-[11px] text-muted-foreground mt-2">Engineering is the lowest — recognition gap correlates with engagement dip.</p>
+
+      {/* Footer */}
+      <div className="flex items-center justify-between mt-3 pt-2 border-t border-border/30">
+       <span className="text-[12px] text-muted-foreground" style={monoFont}>6-week trend</span>
+       <span className="text-[12px] font-medium text-muted-foreground">Eng lowest</span>
+      </div>
      </div>
 
-     {/* ── Surveys Widget ── */}
+     {/* ═══════════════════════════════════════════════════════════════════════
+         SMALL WIDGET: Retention (1 column, square ratio)
+         The outcome metric — what engagement, feedback, and recognition
+         ultimately predict. Framed positively (retention rate) rather than
+         negatively (turnover). Hero percentage + compact "stayed vs left"
+         stacked bar creates an instantly legible ratio visualization.
+         Different viz from feedback (sentiment bar) and recognition
+         (sparkline) — this uses a single proportional bar + departure count.
+     ═══════════════════════════════════════════════════════════════════════ */}
      <div
-      onClick={() => onNavigate?.("org-health/surveys")}
-      className="bg-card rounded-2xl p-5 cursor-pointer transition-all duration-200 hover:shadow-md group"
+      onClick={() => onNavigate?.("org-health/retention")}
+      className="col-span-1 aspect-square bg-card rounded-[20px] p-5 cursor-pointer transition-all duration-200 hover:shadow-lg group border border-border/40 flex flex-col"
+      role="button"
+      tabIndex={0}
+      aria-label="Retention rate: 91 percent. 11 departures this quarter. Click to view details."
+      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onNavigate?.("org-health/retention"); } }}
      >
-      <div className="flex items-center justify-between mb-1">
-       <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground/70" style={monoFont}>Surveys</span>
-       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground/40 group-hover:text-foreground/60 transition-colors"><polyline points="9 18 15 12 9 6" /></svg>
+      {/* Header */}
+      <div className="flex items-center justify-between mb-3">
+       <div className="flex items-center gap-1.5">
+        <div className="w-6 h-6 rounded-lg flex items-center justify-center" style={{ background: "rgba(16,185,129,0.1)" }}>
+         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#059669" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
+        </div>
+        <span className="text-[12px] font-semibold uppercase tracking-wider text-muted-foreground" style={monoFont}>Retention</span>
+       </div>
+       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground/50 group-hover:text-foreground/70 transition-colors"><polyline points="9 18 15 12 9 6" /></svg>
       </div>
-      <div className="flex items-baseline gap-2 mb-3">
-       <span className="text-[32px] font-semibold tracking-tight text-foreground leading-none">84%</span>
-       <span className="text-[13px] text-muted-foreground">participation rate</span>
+
+      {/* Hero: retention rate */}
+      <div className="flex items-baseline gap-1.5">
+       <span className="text-[36px] font-semibold tracking-tight text-foreground leading-none">91%</span>
+       <span className="text-[13px] font-medium text-muted-foreground leading-tight">retained</span>
       </div>
-      <div className="h-[80px] -mx-1">
-       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={[
-         { dept: "HR", rate: 100 },
-         { dept: "Mktg", rate: 94 },
-         { dept: "Product", rate: 88 },
-         { dept: "Sales", rate: 82 },
-         { dept: "Finance", rate: 79 },
-         { dept: "Eng", rate: 68 },
-        ]} margin={{ top: 4, right: 4, bottom: 0, left: 4 }} barCategoryGap="15%">
-         <Bar dataKey="rate" radius={[4, 4, 0, 0]}>
-          {[100, 94, 88, 82, 79, 68].map((rate, i) => (
-           <Cell key={i} fill={rate >= 85 ? "#10B981" : rate >= 75 ? "#F59E0B" : "#EF4444"} fillOpacity={0.85} />
-          ))}
-         </Bar>
-         <XAxis dataKey="dept" tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} />
-         <YAxis hide domain={[0, 100]} />
-        </BarChart>
-       </ResponsiveContainer>
+      <span className="text-[12px] font-medium mt-1" style={{ color: "#DC2626" }}>↓ 3% vs last quarter</span>
+
+      {/* Stayed vs Left — proportional bar */}
+      <div className="flex-1 flex flex-col justify-center gap-3 mt-3">
+       {/* Visual: thick proportional bar — stayed (green) vs left (red) */}
+       <div className="w-full h-4 rounded-full overflow-hidden flex" role="img" aria-label="113 employees stayed, 11 departed this quarter">
+        <div className="h-full rounded-l-full" style={{ width: "91%", background: "#059669" }} />
+        <div className="h-full rounded-r-full" style={{ width: "9%", background: "#DC2626" }} />
+       </div>
+
+       {/* Legend */}
+       <div className="flex flex-col gap-2">
+        <div className="flex items-center justify-between">
+         <div className="flex items-center gap-2">
+          <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: "#059669" }} />
+          <span className="text-[12px] text-foreground">Stayed</span>
+         </div>
+         <span className="text-[12px] font-medium text-foreground" style={monoFont}>113</span>
+        </div>
+        <div className="flex items-center justify-between">
+         <div className="flex items-center gap-2">
+          <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: "#DC2626" }} />
+          <span className="text-[12px] text-foreground">Departed</span>
+         </div>
+         <span className="text-[12px] font-medium text-foreground" style={monoFont}>11</span>
+        </div>
+       </div>
       </div>
-      <p className="text-[11px] text-muted-foreground mt-2">Engineering participation is lowest at 68%. 12 employees haven't responded.</p>
+
+      {/* Footer */}
+      <div className="flex items-center justify-between mt-3 pt-2 border-t border-border/30">
+       <span className="text-[12px] text-muted-foreground" style={monoFont}>This quarter</span>
+       <span className="text-[12px] font-medium text-muted-foreground">5 in Eng</span>
+      </div>
      </div>
 
     </div>
