@@ -685,30 +685,54 @@ const SourceChip = ({ label }: { label: string }) => (
 const mono = "'SF Mono', 'Fira Code', Menlo, Consolas, monospace";
 
 // Exported so App.tsx can reuse the same header style for org-health child pages
-export const OrgHealthHeader = ({ title, subtitle, onToggleLog }: { title: string; subtitle?: string; onToggleLog?: () => void }) => (
+/**
+ * Universal app header — used across ALL pages for consistency.
+ *
+ * Layout:
+ *   Logo | Parent page name  ........................  [Log] button
+ *   ← Parent (breadcrumb, only on child pages)
+ *   H1 child/page title                          date overline
+ *
+ * Props:
+ *  - title:      Parent page name shown next to the logo (e.g. "Org Health", "Performance")
+ *  - subtitle:   Optional child/sub-page name rendered as the large H1.
+ *                 When omitted, falls back to a welcome message.
+ *  - onToggleLog: Opens the AI log drawer.
+ *  - onBack:     When provided, shows a small breadcrumb link above the H1
+ *                 that navigates back to the parent page.
+ */
+export const OrgHealthHeader = ({ title, subtitle, onBack }: { title: string; subtitle?: string; onToggleLog?: () => void; onBack?: () => void }) => (
  <div className="mb-8">
-  {/* Top row: logo | page title ... log button */}
-  <div className="flex items-center justify-between mb-4">
+  {/* Top row: logo | parent page title */}
+  <div className="flex items-center mb-4">
    <div className="flex items-center gap-3">
     <div className="flex items-center gap-2">
      <Leaf className="w-5 h-5 text-foreground opacity-70" />
      <span className="text-[15px] font-semibold tracking-tight text-foreground">Urban Wonders</span>
     </div>
-    <span className="text-muted-foreground/40 text-[18px] font-light">|</span>
-    <span className="text-[20px] font-medium text-foreground" style={{ fontFamily: "var(--font-editorial-wide)" }}>{title}</span>
+    <span className="text-muted-foreground/30 text-[16px] font-light select-none">|</span>
+    {/* Parent page name — clickable when on a child page */}
+    {onBack ? (
+     <button onClick={onBack} className="text-[15px] font-medium text-foreground hover:text-foreground/70 transition-colors">
+      {title}
+     </button>
+    ) : (
+     <span className="text-[15px] font-medium text-foreground">{title}</span>
+    )}
    </div>
-   <button
-    onClick={onToggleLog}
-    className="flex items-center gap-2 min-h-[44px] min-w-[44px] px-4 py-2.5 rounded-lg border border-foreground/70 hover:border-foreground hover:bg-foreground/[0.05] transition-all text-foreground/70 hover:text-foreground"
-   >
-    <Sparkles className="w-4 h-4" />
-    <span className="text-[13px] font-medium">Log</span>
-   </button>
   </div>
-  {/* Subheader row: H1 left, overline date right */}
-  <div className="flex items-baseline justify-between">
-   <h1 className="text-[42px] leading-none tracking-tight text-foreground" style={{ fontFamily: "var(--font-editorial-wide)" }}>{subtitle || "Hi Nadia, here's what needs attention:"}</h1>
-   <span className="text-[12px] font-medium tracking-[0.2em] uppercase text-muted-foreground shrink-0 ml-6" style={{ fontFamily: mono }}>MAR 20, 2026</span>
+  {/* Subheader row: H1 left (with optional breadcrumb above), date right */}
+  <div className="flex items-end justify-between">
+   <div>
+    {onBack && (
+     <button onClick={onBack} className="flex items-center gap-1.5 text-[12px] text-muted-foreground hover:text-foreground transition-colors mb-2 -ml-0.5 min-h-[28px]">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6" /></svg>
+      <span>{title}</span>
+     </button>
+    )}
+    <h1 className="text-[42px] leading-none tracking-tight text-foreground" style={{ fontFamily: "var(--font-editorial-wide)" }}>{subtitle || title}</h1>
+   </div>
+   <span className="text-[12px] font-medium tracking-[0.2em] uppercase text-muted-foreground shrink-0 ml-6" style={{ fontFamily: mono }}>MAR 26, 2026</span>
   </div>
  </div>
 );
@@ -798,7 +822,7 @@ const NadiaHomeContent = ({ onToggleActivity, onNavigate }: { onSelectDept?: (na
 
    {/* Header now comes from the shared PageHeader in App.tsx via onToggleLog prop */}
    {onToggleActivity && (
-    <PageHeaderLocal title="Org Health" onToggleLog={onToggleActivity} />
+    <PageHeaderLocal title="Org Health" subtitle="Hi Nadia, here's what needs attention:" onToggleLog={onToggleActivity} />
    )}
 
    {/* ─── THE TL;DR — Dark hero tile with animated collapse/expand ─── */}
@@ -1516,7 +1540,7 @@ const NadiaHomeContent = ({ onToggleActivity, onNavigate }: { onSelectDept?: (na
            style={{ transition: "stroke-dashoffset 0.8s ease" }}
           />
           {/* Score inside — large number, divider line, small denominator */}
-          <text x="70" y="58" textAnchor="middle" dominantBaseline="central" fill="currentColor" fontSize="36" fontWeight="600" letterSpacing="-1.5">7.2</text>
+          <text x="70" y="58" textAnchor="middle" dominantBaseline="central" fill="currentColor" fontSize="36" fontWeight="600" letterSpacing="-1.5" fontFamily="Lora, Georgia, 'Times New Roman', serif">7.2</text>
           <line x1="56" y1="74" x2="84" y2="74" stroke="hsl(var(--muted-foreground))" strokeWidth="1" opacity="0.3" />
           <text x="70" y="90" textAnchor="middle" dominantBaseline="central" fill="hsl(var(--muted-foreground))" fontSize="14" fontWeight="500">10</text>
          </svg>
@@ -1529,15 +1553,15 @@ const NadiaHomeContent = ({ onToggleActivity, onNavigate }: { onSelectDept?: (na
         </div>
        </div>
 
-       {/* Right: 12-month trend chart */}
+       {/* Right: 12-month trend chart with variable benchmark line */}
        <div className="flex-1 min-w-0">
         <div className="h-[150px]">
          <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={[
-           { month: "Apr", score: 7.9 }, { month: "May", score: 7.8 }, { month: "Jun", score: 7.7 },
-           { month: "Jul", score: 7.7 }, { month: "Aug", score: 7.6 }, { month: "Sep", score: 7.5 },
-           { month: "Oct", score: 7.4 }, { month: "Nov", score: 7.4 }, { month: "Dec", score: 7.3 },
-           { month: "Jan", score: 7.3 }, { month: "Feb", score: 7.2 }, { month: "Mar", score: 7.2 },
+           { month: "Apr", score: 7.9, benchmark: 7.6 }, { month: "May", score: 7.8, benchmark: 7.6 }, { month: "Jun", score: 7.7, benchmark: 7.5 },
+           { month: "Jul", score: 7.7, benchmark: 7.5 }, { month: "Aug", score: 7.6, benchmark: 7.5 }, { month: "Sep", score: 7.5, benchmark: 7.5 },
+           { month: "Oct", score: 7.4, benchmark: 7.4 }, { month: "Nov", score: 7.4, benchmark: 7.4 }, { month: "Dec", score: 7.3, benchmark: 7.5 },
+           { month: "Jan", score: 7.3, benchmark: 7.5 }, { month: "Feb", score: 7.2, benchmark: 7.5 }, { month: "Mar", score: 7.2, benchmark: 7.5 },
           ]} margin={{ top: 8, right: 8, bottom: 0, left: 20 }}>
            <defs>
             <linearGradient id="engWidgetGrad" x1="0" y1="0" x2="0" y2="1">
@@ -1546,8 +1570,8 @@ const NadiaHomeContent = ({ onToggleActivity, onNavigate }: { onSelectDept?: (na
             </linearGradient>
            </defs>
            <CartesianGrid vertical={false} stroke="hsl(var(--foreground) / 0.04)" strokeDasharray="3 3" />
-           {/* Benchmark reference line at 7.5 */}
-           <Line type="monotone" dataKey={() => 7.5} stroke="hsl(var(--muted-foreground) / 0.25)" strokeWidth={1} strokeDasharray="6 4" dot={false} legendType="none" isAnimationActive={false} />
+           {/* Benchmark trend line — varies month to month, matches detail page default */}
+           <Line type="monotone" dataKey="benchmark" stroke="hsl(var(--muted-foreground) / 0.35)" strokeWidth={1.5} strokeDasharray="6 4" dot={false} legendType="none" isAnimationActive={false} />
            <Area type="monotone" dataKey="score" stroke="#6366F1" strokeWidth={2.5} fill="url(#engWidgetGrad)" dot={false} />
            <XAxis
             dataKey="month"
@@ -1558,18 +1582,41 @@ const NadiaHomeContent = ({ onToggleActivity, onNavigate }: { onSelectDept?: (na
             style={monoFont}
            />
            <YAxis hide domain={[6.8, 8.2]} />
+           {/* Custom tooltip — score + benchmark with readable contrast */}
            <Tooltip
             cursor={false}
-            formatter={(value: number) => [`${value.toFixed(1)}/10`, "Score"]}
-            contentStyle={{
-             background: "hsl(var(--card))",
-             border: "1px solid hsl(var(--border))",
-             borderRadius: "12px",
-             padding: "6px 10px",
-             fontSize: "12px",
-             boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
+            content={({ active, payload, label }) => {
+             if (!active || !payload?.length) return null;
+             const scoreEntry = payload.find(p => p.dataKey === "score");
+             const benchEntry = payload.find(p => p.dataKey === "benchmark");
+             return (
+              <div style={{
+               background: "hsl(var(--card))",
+               border: "1px solid hsl(var(--border))",
+               borderRadius: "12px",
+               padding: "8px 12px",
+               fontSize: "12px",
+               boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
+               minWidth: "120px",
+              }}>
+               <div style={{ fontSize: "11px", color: "hsl(var(--muted-foreground))", marginBottom: "5px", ...monoFont }}>{label}</div>
+               {scoreEntry && (
+                <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: benchEntry ? "3px" : 0 }}>
+                 <span style={{ width: 7, height: 7, borderRadius: "50%", background: "#6366F1", flexShrink: 0 }} />
+                 <span style={{ color: "hsl(var(--foreground))", fontWeight: 600, ...monoFont }}>{Number(scoreEntry.value).toFixed(1)}</span>
+                 <span style={{ color: "hsl(var(--muted-foreground))", fontSize: "11px" }}>Score</span>
+                </div>
+               )}
+               {benchEntry && (
+                <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                 <span style={{ width: 7, height: 2, borderRadius: "1px", background: "hsl(var(--foreground) / 0.45)", flexShrink: 0 }} />
+                 <span style={{ color: "hsl(var(--foreground))", fontWeight: 500, ...monoFont }}>{Number(benchEntry.value).toFixed(1)}</span>
+                 <span style={{ color: "hsl(var(--muted-foreground))", fontSize: "11px" }}>Benchmark</span>
+                </div>
+               )}
+              </div>
+             );
             }}
-            labelStyle={{ fontSize: "11px", color: "hsl(var(--muted-foreground))" }}
            />
           </AreaChart>
          </ResponsiveContainer>
@@ -1639,7 +1686,7 @@ const NadiaHomeContent = ({ onToggleActivity, onNavigate }: { onSelectDept?: (na
 
       {/* Hero: sentiment percentage — the core number */}
       <div className="flex items-baseline gap-2">
-       <span className="text-[36px] font-semibold tracking-tight text-foreground leading-none">78%</span>
+       <span className="text-[36px] font-semibold tracking-tight text-foreground leading-none" style={{ fontFamily: "var(--font-editorial-wide)" }}>78%</span>
        <span className="text-[13px] font-medium text-muted-foreground leading-tight">positive</span>
       </div>
 
@@ -1707,7 +1754,7 @@ const NadiaHomeContent = ({ onToggleActivity, onNavigate }: { onSelectDept?: (na
 
       {/* Hero count + delta */}
       <div className="flex items-baseline gap-2 mb-1">
-       <span className="text-[36px] font-semibold tracking-tight text-foreground leading-none">31</span>
+       <span className="text-[36px] font-semibold tracking-tight text-foreground leading-none" style={{ fontFamily: "var(--font-editorial-wide)" }}>31</span>
        <span className="text-[13px] font-medium text-muted-foreground">Good Vibes</span>
       </div>
       <span className="text-[12px] font-medium" style={{ color: "#D97706" }}>↓ 8% vs last week</span>
@@ -1785,7 +1832,7 @@ const NadiaHomeContent = ({ onToggleActivity, onNavigate }: { onSelectDept?: (na
 
       {/* Hero: retention rate */}
       <div className="flex items-baseline gap-1.5">
-       <span className="text-[36px] font-semibold tracking-tight text-foreground leading-none">91%</span>
+       <span className="text-[36px] font-semibold tracking-tight text-foreground leading-none" style={{ fontFamily: "var(--font-editorial-wide)" }}>91%</span>
        <span className="text-[13px] font-medium text-muted-foreground leading-tight">retained</span>
       </div>
       <span className="text-[12px] font-medium mt-1" style={{ color: "#DC2626" }}>↓ 3% vs last quarter</span>
