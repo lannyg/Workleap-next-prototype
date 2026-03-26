@@ -22,3 +22,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+nadia-comic*.html
+CHANGES_APPLIED.md
+README_APPLY_CHANGES.md
+SESSION-SUMMARY.docx
+apply-changes.py
+apply-changes.sh
+navigation-research.md

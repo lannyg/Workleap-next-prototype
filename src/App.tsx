@@ -3,6 +3,7 @@ import { Leaf, Sparkles, Home, Users, ArrowUp, ChevronDown, ChevronRight, HeartP
 import { cn } from "@/lib/utils";
 import { ResponsiveContainer, AreaChart, Area, BarChart, Bar } from "recharts";
 import OrgHealth, { OrgHealthHeader } from "@/components/OrgHealth";
+import EngagementDetail from "@/components/EngagementDetail";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // WL NEXT FLOW PROTOTYPE- high-fidelity revision
@@ -626,6 +627,15 @@ const MeetingSidebar = ({ persona, activeNav = "home", onNavigate, onPersonaChan
       </button>
      ))}
     </div>
+    {/* Activity log link — replaces the header Log button */}
+    <button
+     onClick={() => drawerBus.toggle()}
+     className="mx-3 mb-3 flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-[12px] text-muted-foreground hover:text-foreground hover:bg-sidebar-accent/30 transition-colors w-[calc(100%-24px)]"
+    >
+     <Sparkles className="w-3.5 h-3.5 text-[#6366F1]/70 shrink-0" />
+     <span className="leading-tight">See what Workleap has done for you</span>
+    </button>
+
     {/* Persona switcher */}
     <div className="relative border-t border-sidebar-border" ref={personaMenuRef}>
      <div
@@ -3362,34 +3372,112 @@ const activityLogsByPersona: Record<Persona, { action: string; dept: string; tim
  ],
 };
 
-const ActivityLogDrawer = ({ persona, onClose }: { persona: Persona; onClose: () => void }) => {
+/**
+ * ROI estimates per action type — loosely inspired by Loom's
+ * "saved you ~n minutes" pattern. Each logged action maps to a
+ * rough time-saved estimate based on the manual equivalent.
+ */
+const ACTION_TIME_SAVED: Record<string, number> = {
+ "Sent": 4,          // drafting + sending a Slack message manually
+ "Pulled": 8,        // navigating dashboards, exporting data
+ "Generated": 12,    // writing an agenda from scratch
+ "Dispatched": 6,    // configuring + sending a survey
+ "Auto-archived": 3, // housekeeping completed items
+ "Refreshed": 5,     // manually refreshing dashboards
+ "Flagged": 7,       // reviewing data to spot issues
+ "Prepared": 15,     // building a 1:1 agenda from signals
+ "Detected": 10,     // reviewing activity logs manually
+ "Updated": 5,       // manual data entry / profile updates
+ "Reminded": 3,      // setting up and sending reminders
+ "Noted": 2,         // checking calendars / dates
+ "Added": 4,         // manually editing agendas
+};
+
+/** Estimate total minutes saved from a list of actions */
+function estimateTimeSaved(actions: { action: string }[]): number {
+ return actions.reduce((total, a) => {
+  const firstWord = a.action.split(" ")[0];
+  return total + (ACTION_TIME_SAVED[firstWord] || 5);
+ }, 0);
+}
+
+const ActivityLogModal = ({ persona, onClose }: { persona: Persona; onClose: () => void }) => {
  const actions = activityLogsByPersona[persona] || [];
+ const minutesSaved = estimateTimeSaved(actions);
+ const hoursSaved = (minutesSaved / 60).toFixed(1);
+
  return (
-  <div className="h-full bg-card border-l border-border flex flex-col overflow-hidden rounded-l-xl">
-   <div className="flex items-center justify-between px-6 py-6 border-b border-border">
-    <div className="flex items-center gap-2.5">
-     <Sparkles className="w-4 h-4 text-muted-foreground/70" />
-     <h2 className="text-[17px] font-semibold tracking-tight text-card-foreground">Agent Activity Log</h2>
+  /* Backdrop */
+  <div
+   className="fixed inset-0 z-50 flex items-center justify-center"
+   onClick={onClose}
+   style={{ background: "rgba(0,0,0,0.4)", animation: "fadeIn 0.15s ease" }}
+  >
+   {/* Modal */}
+   <div
+    className="bg-card border border-border rounded-2xl shadow-2xl w-full max-w-lg max-h-[80vh] flex flex-col overflow-hidden"
+    onClick={e => e.stopPropagation()}
+    style={{ animation: "modalUp 0.2s ease" }}
+   >
+    {/* Header */}
+    <div className="flex items-center justify-between px-6 py-5 border-b border-border">
+     <div className="flex items-center gap-2.5">
+      <Sparkles className="w-4 h-4 text-[#6366F1]" />
+      <h2 className="text-[17px] font-semibold tracking-tight text-card-foreground">What Workleap has done for you</h2>
+     </div>
+     <button onClick={onClose} aria-label="Close activity log" className="p-2.5 rounded-xl hover:bg-secondary transition-colors min-h-[36px] min-w-[36px]">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+     </button>
     </div>
-    <button onClick={onClose} aria-label="Close activity drawer" className="p-2.5 rounded-xl hover:bg-secondary transition-colors min-h-[36px] min-w-[36px]">
-     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-    </button>
-   </div>
-   <div className="flex-1 overflow-y-auto px-6 py-4">
-    <p className="text-[12px] text-muted-foreground/70 mb-4">Automated actions taken by Workleap AI on your behalf.</p>
-    <div className="space-y-0">
-     {actions.map((a, i) => (
-      <div key={i} className={cn("py-4 flex items-start gap-3", i > 0 && "border-t border-border/50")}>
-       <div className="w-1.5 h-1.5 rounded-full bg-primary/40 mt-[7px] shrink-0" />
-       <div className="flex-1 min-w-0">
-        <p className="text-[13px] leading-relaxed text-card-foreground">{a.action}</p>
-        <div className="flex items-center gap-2 mt-1.5">
-         <span className="text-[10px] text-muted-foreground/70 bg-secondary px-2 py-0.5 rounded-full">{a.dept}</span>
-         <span className="text-[10px] text-muted-foreground/70">{a.time}</span>
-        </div>
-       </div>
+
+    {/* ROI banner */}
+    <div className="px-6 py-4 bg-[#6366F1]/[0.04] border-b border-border/40">
+     <div className="flex items-center gap-3">
+      <div className="flex flex-col">
+       <span className="text-[24px] font-semibold tracking-tight text-foreground" style={{ fontFamily: "Lora, Georgia, serif" }}>
+        ~{minutesSaved} min
+       </span>
+       <span className="text-[12px] text-muted-foreground">saved this week</span>
       </div>
-     ))}
+      <span className="text-muted-foreground/30 text-[20px] font-light mx-2 select-none">|</span>
+      <div className="flex flex-col">
+       <span className="text-[24px] font-semibold tracking-tight text-foreground" style={{ fontFamily: "Lora, Georgia, serif" }}>
+        {actions.length}
+       </span>
+       <span className="text-[12px] text-muted-foreground">actions taken</span>
+      </div>
+      <span className="text-muted-foreground/30 text-[20px] font-light mx-2 select-none">|</span>
+      <div className="flex flex-col">
+       <span className="text-[24px] font-semibold tracking-tight text-foreground" style={{ fontFamily: "Lora, Georgia, serif" }}>
+        ~{hoursSaved} hrs
+       </span>
+       <span className="text-[12px] text-muted-foreground">per month at this pace</span>
+      </div>
+     </div>
+    </div>
+
+    {/* Action list */}
+    <div className="flex-1 overflow-y-auto px-6 py-4">
+     <p className="text-[12px] text-muted-foreground/70 mb-3">Automated actions taken on your behalf this week.</p>
+     <div className="space-y-0">
+      {actions.map((a, i) => {
+       const firstWord = a.action.split(" ")[0];
+       const saved = ACTION_TIME_SAVED[firstWord] || 5;
+       return (
+        <div key={i} className={cn("py-3.5 flex items-start gap-3", i > 0 && "border-t border-border/50")}>
+         <div className="w-1.5 h-1.5 rounded-full bg-[#6366F1]/40 mt-[7px] shrink-0" />
+         <div className="flex-1 min-w-0">
+          <p className="text-[13px] leading-relaxed text-card-foreground">{a.action}</p>
+          <div className="flex items-center gap-2 mt-1.5">
+           <span className="text-[10px] text-muted-foreground/70 bg-secondary px-2 py-0.5 rounded-full">{a.dept}</span>
+           <span className="text-[10px] text-muted-foreground/70">{a.time}</span>
+           <span className="text-[10px] text-[#6366F1]/70 ml-auto">~{saved} min saved</span>
+          </div>
+         </div>
+        </div>
+       );
+      })}
+     </div>
     </div>
    </div>
   </div>
@@ -3416,28 +3504,12 @@ const useDrawerBus = () => {
  return drawerBus;
 };
 
-const PageHeader = ({ title, onToggleLog }: { title: string; onToggleLog?: () => void }) => (
- <div className="mb-14">
-  {/* Top row: logo + date … log button */}
-  <div className="flex items-center justify-between mb-3">
-   <div className="flex items-center gap-4">
-    <div className="flex items-center gap-2">
-     <Leaf className="w-5 h-5 text-foreground opacity-70" />
-     <span className="text-[15px] font-semibold tracking-tight text-foreground">Urban Wonders</span>
-    </div>
-    <span className="text-[12px] font-medium tracking-[0.2em] uppercase text-muted-foreground" style={{ fontFamily: mono }}>MAR 20, 2026</span>
-   </div>
-   <button
-    onClick={onToggleLog || (() => drawerBus.toggle())}
-    className="flex items-center gap-2 min-h-[44px] min-w-[44px] px-4 py-2.5 rounded-lg border border-border hover:border-foreground/20 hover:bg-foreground/[0.05] transition-all text-foreground/70 hover:text-foreground"
-   >
-    <Sparkles className="w-4 h-4" />
-    <span className="text-[13px] font-medium">Log</span>
-   </button>
-  </div>
-  {/* Title row */}
-  <h1 className="text-[42px] leading-none tracking-tight text-foreground" style={{ fontFamily: "var(--font-editorial-wide)" }}>{title}</h1>
- </div>
+/**
+ * PageHeader — thin wrapper around OrgHealthHeader for backward compat.
+ * All pages now use the same unified header.
+ */
+const PageHeader = ({ title, subtitle, onToggleLog, onBack }: { title: string; subtitle?: string; onToggleLog?: () => void; onBack?: () => void }) => (
+ <OrgHealthHeader title={title} subtitle={subtitle} onToggleLog={onToggleLog || (() => drawerBus.toggle())} onBack={onBack} />
 );
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -3476,7 +3548,7 @@ const directoryCards = [
 
 const DirectoryPage = ({ persona, onNavigate }: { persona: Persona; onNavigate: (target: string, profileKey?: string) => void }) => (
  <div className="max-w-full lg:max-w-[85%] xl:max-w-[70%] mx-auto">
-  <PageHeader title="Directory" />
+  <PageHeader title="People" subtitle="Directory" onBack={() => onNavigate("people")} />
 
   {/* Search bar placeholder */}
   <div className="mb-8">
@@ -3539,10 +3611,21 @@ const DirectoryPage = ({ persona, onNavigate }: { persona: Persona; onNavigate: 
 // Skeleton page- used for nav destinations that aren't built out yet
 // ─────────────────────────────────────────────────────────────────────────────
 
-const SkeletonPage = ({ title, subtitle }: { title: string; subtitle?: string }) => (
+/**
+ * SkeletonPage — placeholder for pages not yet built.
+ *
+ * Uses the unified header. For child pages (e.g. performance/reviews),
+ * pass `parentTitle` + `onBack` so the header shows the parent link
+ * and the breadcrumb. The large H1 will show the child `title`.
+ */
+const SkeletonPage = ({ title, subtitle, parentTitle, onBack }: { title: string; subtitle?: string; parentTitle?: string; onBack?: () => void }) => (
  <div className="max-w-full lg:max-w-[85%] xl:max-w-[70%] mx-auto">
-  <PageHeader title={title} />
-  {subtitle && <div style={{ fontFamily: mono, fontSize: 9, color: token.muted, letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 24, marginTop: -40 }}>{subtitle}</div>}
+  <PageHeader
+   title={parentTitle || title}
+   subtitle={parentTitle ? title : undefined}
+   onBack={onBack}
+  />
+  {subtitle && <div style={{ fontFamily: mono, fontSize: 9, color: token.muted, letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 24, marginTop: -24 }}>{subtitle}</div>}
   <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
    {[1, 2, 3].map(i => (
     <div key={i} style={{ background: token.faint, border: `1px solid ${token.rule}`, borderRadius: 8, padding: 20 }}>
@@ -3859,18 +3942,10 @@ function AppWithCommandBar() {
   <>
    <FloatingCommandBar />
    <App />
-   {/* Activity Log drawer — stable DOM position outside App's conditional returns */}
-   <div
-    className="fixed top-0 right-0 h-screen z-30"
-    style={{
-     width: 380,
-     transform: bus.open ? "translateX(0)" : "translateX(380px)",
-     transition: "transform 0.3s cubic-bezier(0.32, 0.72, 0, 1)",
-     boxShadow: bus.open ? "-8px 0 30px rgba(0,0,0,0.08)" : "none",
-    }}
-   >
-    <ActivityLogDrawer persona={bus.persona} onClose={() => bus.close()} />
-   </div>
+   {/* Activity Log modal — replaces the old slide-in drawer */}
+   {bus.open && (
+    <ActivityLogModal persona={bus.persona} onClose={() => bus.close()} />
+   )}
   </>
  );
 }
@@ -4098,14 +4173,28 @@ function App() {
    );
   }
 
-  // Org Health child pages — same header style, skeleton body with child page name
+  // Engagement detail page — full page with shared header + breadcrumb
+  if (activeNav === "org-health/engagement") {
+   return (
+    <div style={{ fontFamily: sans }}>
+     <Layout nav={activeNav}>
+      <div className="max-w-full lg:max-w-[85%] xl:max-w-[70%] mx-auto">
+       <OrgHealthHeader title="Org Health" subtitle="Engagement" onToggleLog={() => drawerBus.toggle()} onBack={() => setActiveNav("org-health")} />
+       <EngagementDetail onBack={() => setActiveNav("org-health")} />
+      </div>
+     </Layout>
+    </div>
+   );
+  }
+
+  // Other Org Health child pages — skeleton placeholder
   if (activeNav.startsWith("org-health/")) {
    const pageInfo = getPageInfo(activeNav);
    return (
     <div style={{ fontFamily: sans }}>
      <Layout nav={activeNav}>
       <div className="max-w-full lg:max-w-[85%] xl:max-w-[70%] mx-auto">
-       <OrgHealthHeader title="Org Health" subtitle={pageInfo.title} onToggleLog={() => drawerBus.toggle()} />
+       <OrgHealthHeader title="Org Health" subtitle={pageInfo.title} onToggleLog={() => drawerBus.toggle()} onBack={() => setActiveNav("org-health")} />
        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         {[1, 2, 3].map(i => (
          <div key={i} style={{ background: token.faint, border: `1px solid ${token.rule}`, borderRadius: 8, padding: 20 }}>
@@ -4163,11 +4252,19 @@ function App() {
   }
 
   // Any other nav destination for Nadia → skeleton page with title from IA
+  // Detect parent/child: "performance/reviews" → parent "Performance", child "Reviews"
   const pageInfo = getPageInfo(activeNav);
+  const parentKey = activeNav.includes("/") ? activeNav.split("/")[0] : null;
+  const parentInfo = parentKey ? getPageInfo(parentKey) : null;
   return (
    <div style={{ fontFamily: sans }}>
-    <Layout>
-     <SkeletonPage title={pageInfo.title} subtitle={pageInfo.subtitle} />
+    <Layout nav={activeNav}>
+     <SkeletonPage
+      title={pageInfo.title}
+      subtitle={pageInfo.subtitle}
+      parentTitle={parentInfo?.title}
+      onBack={parentKey ? () => setActiveNav(parentKey) : undefined}
+     />
     </Layout>
    </div>
   );
@@ -4295,10 +4392,17 @@ function App() {
 
   // Any other Connie nav destination → skeleton page
   const pageInfo = getPageInfo(activeNav);
+  const parentKey = activeNav.includes("/") ? activeNav.split("/")[0] : null;
+  const parentInfo = parentKey ? getPageInfo(parentKey) : null;
   return (
    <div style={{ fontFamily: sans }}>
-    <Layout>
-     <SkeletonPage title={pageInfo.title} subtitle={pageInfo.subtitle} />
+    <Layout nav={activeNav}>
+     <SkeletonPage
+      title={pageInfo.title}
+      subtitle={pageInfo.subtitle}
+      parentTitle={parentInfo?.title}
+      onBack={parentKey ? () => setActiveNav(parentKey) : undefined}
+     />
     </Layout>
    </div>
   );
@@ -4350,10 +4454,17 @@ function App() {
   // Non-home nav items → skeleton pages (except directory/profile handled above)
   if (activeNav !== "home" && !activeNav.startsWith("home")) {
    const pageInfo = getPageInfo(activeNav);
+   const parentKey = activeNav.includes("/") ? activeNav.split("/")[0] : null;
+   const parentInfo = parentKey ? getPageInfo(parentKey) : null;
    return (
     <div style={{ fontFamily: sans }}>
-     <Layout>
-      <SkeletonPage title={pageInfo.title} subtitle={pageInfo.subtitle} />
+     <Layout nav={activeNav}>
+      <SkeletonPage
+       title={pageInfo.title}
+       subtitle={pageInfo.subtitle}
+       parentTitle={parentInfo?.title}
+       onBack={parentKey ? () => setActiveNav(parentKey) : undefined}
+      />
      </Layout>
     </div>
    );
