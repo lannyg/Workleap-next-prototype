@@ -1990,8 +1990,8 @@ const FloatingCommandBar = () => {
       onSubmit={e => { e.preventDefault(); handleSubmit(input); }}
       onClick={() => { if (!isOpen) setIsOpen(true); }}
       style={{ borderRadius: isOpen ? "1rem" : "9999px", transition: `border-radius 300ms ${ease}, padding 300ms ${ease}, background-color 150ms ${ease}, border-color 150ms ${ease}, box-shadow 150ms ${ease}, transform 75ms ${ease}` }}
-      className={`relative flex items-center w-full h-14 border border-foreground/[0.15] bg-foreground/[0.06] dark:bg-black/[0.4] backdrop-blur-md shadow-xl shadow-black/[0.08] dark:shadow-black/30 gap-3 ${
-       isOpen ? "px-3" : "px-5 cursor-pointer hover:shadow-2xl hover:bg-foreground/[0.10] dark:hover:bg-black/[0.5] hover:border-[#4D6BFF]/30 hover:scale-[1.02]"
+      className={`relative flex items-center w-full h-14 border border-foreground/[0.12] bg-background/95 dark:bg-[#1a1f2e]/95 backdrop-blur-xl shadow-xl shadow-black/[0.08] dark:shadow-black/30 gap-3 ${
+       isOpen ? "px-3" : "px-5 cursor-pointer hover:shadow-2xl hover:bg-background dark:hover:bg-[#1a1f2e] hover:border-[#4D6BFF]/30 hover:scale-[1.02]"
       }`}
      >
       <div className="flex flex-1 items-center gap-3 min-w-0 px-1">

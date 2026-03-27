@@ -1,6 +1,6 @@
 import { useState, useCallback } from "react";
 import { cn } from "@/lib/utils";
-import { Sparkles, X, Leaf } from "lucide-react";
+import { Sparkles, X, Leaf, Lightbulb } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Area, AreaChart } from "recharts";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -742,6 +742,7 @@ const NadiaHomeContent = ({ onToggleActivity, onNavigate }: { onSelectDept?: (na
  const [shareModal, setShareModal] = useState<{ metric: string; deptName?: string } | null>(null);
  // Leadership briefing share modal — the generative output Nadia takes to her exec meeting
  const [briefingModal, setBriefingModal] = useState(false);
+ const [signalsOpen, setSignalsOpen] = useState(false); // Progressive disclosure for converging signals
  // Track dismissed/snoozed tiles — these collapse into a "completed" row
  const [dismissedTiles, setDismissedTiles] = useState<Record<string, "snoozed" | "dismissed">>({});
 
@@ -874,94 +875,119 @@ const NadiaHomeContent = ({ onToggleActivity, onNavigate }: { onSelectDept?: (na
        </p>
       </div>
 
-      {/* ─── Org Chart + Converging Signals — side by side ─── */}
-      {/* Two-column layout: org chart left, signals right.
-          Using inline grid-template-columns for reliable Tailwind v4 support. */}
-      <div
-       className="w-full rounded-xl overflow-hidden mb-6 bg-ai-tile-foreground/[0.04]"
-       style={{ display: "grid", gridTemplateColumns: "1fr 280px" }}
-      >
+      {/* ─── Org Chart — full width with share button in corner ─── */}
+      <div className="relative w-full rounded-xl overflow-hidden mb-6 bg-ai-tile-foreground/[0.04]">
+       {/* Share briefing button — top-right corner of org chart */}
+       <button
+        onClick={(e) => { e.stopPropagation(); setBriefingModal(true); }}
+        className="absolute top-3 right-3 z-10 inline-flex items-center gap-1.5 text-[12px] font-medium min-h-[36px] px-3 py-2 rounded-lg bg-ai-tile-foreground/10 text-ai-tile-foreground/70 hover:bg-ai-tile-foreground/15 hover:text-ai-tile-foreground/90 transition-all duration-200"
+        aria-label="Share insight"
+       >
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+        Share insight
+       </button>
 
-       {/* Left: Org chart — fixed size on its own scrollable canvas.
-           940px matches the SVG viewBox width (includes left/right padding for edge cards). */}
+       {/* Org chart — fixed size on its own scrollable canvas */}
        <div className="px-4 pt-5 pb-4 min-w-0 overflow-auto">
         <div style={{ width: 940, minWidth: 940 }}>
          <EngineeringOrgChart />
         </div>
        </div>
+      </div>
 
-       {/* Right: Converging signals — solid background panel */}
-       <div className="flex flex-col justify-center px-5 py-5 bg-ai-tile-foreground/[0.06] border-l border-ai-tile-foreground/[0.08]">
-        <p className={cn(monoLabel, "text-ai-tile-muted mb-2.5")} style={monoFont}>Converging signals</p>
-        <div className="space-y-1.5">
-         {(signalBullets["Engineering"] || []).map((bullet: string, i: number) => (
-          <div key={i} className="flex items-baseline gap-2">
-           <span className="text-ai-tile-foreground/30 text-[11px] shrink-0">—</span>
-           <p className="text-[13px] leading-snug text-ai-tile-foreground/80">{bullet}</p>
-          </div>
-         ))}
-        </div>
-        {/* Facepile sources chip — under signals */}
-        <div className="flex items-center gap-2 pt-3">
-         <div className="flex items-center -space-x-2">
-          {[
-           { label: "Jira", bg: "#0052CC", text: "white", initials: "J" },
-           { label: "Officevibe", bg: "#FF6B35", text: "white", initials: "O" },
-           { label: "Outlook", bg: "#0078D4", text: "white", initials: "M" },
-           { label: "Slack", bg: "#4A154B", text: "white", initials: "S" },
-          ].map((src, i) => (
-           <div key={i} className="w-5 h-5 rounded-full flex items-center justify-center text-[8px] font-bold border-2 border-ai-tile shrink-0" style={{ background: src.bg, color: src.text }} title={src.label}>
-            {src.initials}
-           </div>
-          ))}
-         </div>
-         <span className={cn(monoLabel, "text-ai-tile-muted")} style={monoFont}>+2 sources</span>
-        </div>
+      {/* ─── Footer row: converging signals (left) + actions (right) ─── */}
+      <div className="flex items-center justify-between gap-4">
+       {/* Left: Converging signals toggle + source chip */}
+       <button
+        onClick={(e) => { e.stopPropagation(); setSignalsOpen(!signalsOpen); }}
+        className="inline-flex items-center gap-2 min-h-[44px] rounded-lg px-1 py-1 text-ai-tile-foreground/70 hover:text-ai-tile-foreground/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ai-tile-foreground/50"
+        aria-expanded={signalsOpen}
+        aria-label="Toggle converging signals detail"
+       >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+         className={`shrink-0 transition-transform duration-200 ${signalsOpen ? "rotate-90" : ""}`}
+        ><polyline points="9 18 15 12 9 6"/></svg>
+        <span className="text-[13px] text-ai-tile-foreground/70">Converging signals</span>
+        {/* Source chip — spaced logos inside a pill */}
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-ai-tile-foreground/[0.08] min-h-[24px]" aria-hidden="true">
+         <span className="flex items-center gap-1.5">
+          {/* Jira */}
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" className="shrink-0"><path d="M12.005 2L2 12.005l4.497 4.497L12.005 11l5.508 5.502L22 12.005 12.005 2z" fill="#4C9AFF"/></svg>
+          {/* Slack — official 4-dot logo, clean at small sizes */}
+          <svg width="12" height="12" viewBox="0 0 54 54" fill="none" className="shrink-0"><path d="M19.7 40.3a4.85 4.85 0 01-4.85 4.85 4.85 4.85 0 110-9.7h4.85v4.85zm2.45 0a4.85 4.85 0 019.7 0v12.15a4.85 4.85 0 11-9.7 0V40.3z" fill="#E01E5A"/><path d="M27 19.7a4.85 4.85 0 01-4.85-4.85 4.85 4.85 0 119.7 0v4.85H27zm0 2.45a4.85 4.85 0 010 9.7H14.85a4.85 4.85 0 110-9.7H27z" fill="#36C5F0"/><path d="M34.3 27a4.85 4.85 0 014.85-4.85 4.85 4.85 0 110 9.7H34.3V27zm-2.45 0a4.85 4.85 0 01-9.7 0V14.85a4.85 4.85 0 119.7 0V27z" fill="#2EB67D"/><path d="M27 34.3a4.85 4.85 0 014.85 4.85 4.85 4.85 0 11-9.7 0V34.3H27zm0-2.45a4.85 4.85 0 010-9.7h12.15a4.85 4.85 0 110 9.7H27z" fill="#ECB22E"/></svg>
+          {/* Survey pulse — brightened to #818CF8 for ≥3:1 on navy */}
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#818CF8" strokeWidth="2.5" strokeLinecap="round" className="shrink-0"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          {/* Calendar — brightened to #818CF8 for ≥3:1 on navy */}
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#818CF8" strokeWidth="2" strokeLinecap="round" className="shrink-0"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+         </span>
+         <span className="text-[10px] font-medium text-ai-tile-foreground/70">+2</span>
+        </span>
+       </button>
+
+       {/* Right: Action buttons */}
+       <div className="flex items-center gap-2 shrink-0">
+        <button
+         onClick={(e) => { e.stopPropagation(); handleAction("Engineering", narratives["Engineering"].action); }}
+         className="inline-flex items-center gap-2 text-[13px] font-semibold min-h-[44px] px-5 py-2.5 rounded-lg transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ai-tile-foreground/50 focus-visible:ring-offset-2 focus-visible:ring-offset-ai-tile"
+         style={{ background: "hsl(var(--ai-tile-foreground))", color: "hsl(var(--ai-tile))" }}
+        >
+         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+         Schedule skip-level with Sarah
+        </button>
+        {dismissedTiles["Engineering"] ? (
+         <button
+          onClick={(e) => { e.stopPropagation(); handleRestore("Engineering"); }}
+          className="flex items-center justify-center w-11 h-11 rounded-lg text-ai-tile-foreground/60 hover:text-ai-tile-foreground/90 hover:bg-ai-tile-foreground/[0.08] transition-all duration-200 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ai-tile-foreground/50"
+          aria-label={dismissedTiles["Engineering"] === "snoozed" ? "Unsnooze" : "Restore"}
+          title={dismissedTiles["Engineering"] === "snoozed" ? "Unsnooze" : "Restore"}
+         >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/></svg>
+         </button>
+        ) : (
+         <>
+          <button
+           onClick={(e) => { e.stopPropagation(); handleDismiss("Engineering", "snoozed"); }}
+           className="flex items-center justify-center w-11 h-11 rounded-lg text-ai-tile-foreground/60 hover:text-ai-tile-foreground/90 hover:bg-ai-tile-foreground/[0.08] transition-all duration-200 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ai-tile-foreground/50"
+           aria-label="Snooze this insight"
+           title="Snooze"
+          >
+           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </button>
+          <button
+           onClick={(e) => { e.stopPropagation(); handleDismiss("Engineering", "dismissed"); }}
+           className="flex items-center justify-center w-11 h-11 rounded-lg text-ai-tile-foreground/60 hover:text-ai-tile-foreground/90 hover:bg-ai-tile-foreground/[0.08] transition-all duration-200 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ai-tile-foreground/50"
+           aria-label="Dismiss this insight"
+           title="Dismiss"
+          >
+           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+         </>
+        )}
        </div>
       </div>
 
-      {/* Suggested action — at the bottom of the tile, no red left edge */}
-      <div className="p-5 rounded-xl bg-ai-tile-foreground/[0.06]">
-       <p className={cn(monoLabel, "text-ai-tile-muted mb-2")} style={monoFont}>Suggested action</p>
-       <p className="text-[14px] leading-relaxed text-ai-tile-foreground/90 mb-4">{narratives["Engineering"].recommendation}</p>
-       {/* Actions row — primary CTAs left, snooze/dismiss right */}
-       <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-2">
-         {/* Primary CTA — bright contained button, WCAG 44px min target */}
-         <button
-          onClick={(e) => { e.stopPropagation(); handleAction("Engineering", narratives["Engineering"].action); }}
-          className="inline-flex items-center gap-2 text-[13px] font-semibold min-h-[44px] px-5 py-2.5 rounded-lg transition-all duration-200"
-          style={{ background: "hsl(var(--ai-tile-foreground))", color: "hsl(var(--ai-tile))" }}
-         >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-          Schedule skip-level with Sarah
-         </button>
-         {/* Share briefing — generates a leadership-ready slide for export */}
-         <button
-          onClick={(e) => { e.stopPropagation(); setBriefingModal(true); }}
-          className="inline-flex items-center gap-2 text-[13px] font-medium min-h-[44px] px-4 py-2.5 rounded-lg bg-ai-tile-foreground/10 text-ai-tile-foreground/90 hover:bg-ai-tile-foreground/15 transition-all duration-200"
-         >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
-          Share briefing
-         </button>
+      {/* Expanded signals detail — animates open/closed */}
+      <div
+       className="overflow-hidden transition-all duration-300 ease-in-out"
+       style={{
+        maxHeight: signalsOpen ? 400 : 0,
+        opacity: signalsOpen ? 1 : 0,
+        marginTop: signalsOpen ? 8 : 0,
+       }}
+      >
+       <div className="rounded-xl bg-ai-tile-foreground/[0.04] p-5">
+        <div className="space-y-2">
+         {(signalBullets["Engineering"] || []).map((bullet: string, i: number) => (
+          <div key={i} className="flex items-start gap-2.5">
+           <div className="w-1.5 h-1.5 rounded-full bg-ai-tile-foreground/30 mt-[7px] shrink-0" aria-hidden="true" />
+           <p className="text-[13px] leading-relaxed text-ai-tile-foreground/85">{bullet}</p>
+          </div>
+         ))}
         </div>
-        {/* Snooze / Dismiss — right-aligned, lighter weight */}
-        <div className="flex items-center gap-1.5">
-         {dismissedTiles["Engineering"] ? (
-          <button onClick={(e) => { e.stopPropagation(); handleRestore("Engineering"); }} className="text-[12px] font-medium min-h-[36px] px-3 py-2 rounded-lg text-ai-tile-foreground/50 hover:text-ai-tile-foreground/80 hover:bg-ai-tile-foreground/[0.06] transition-all duration-200">
-           {dismissedTiles["Engineering"] === "snoozed" ? "Unsnooze" : "Restore"}
-          </button>
-         ) : (
-          <>
-           <button onClick={(e) => { e.stopPropagation(); handleDismiss("Engineering", "snoozed"); }} className="text-[12px] font-medium min-h-[36px] px-3 py-2 rounded-lg text-ai-tile-foreground/50 hover:text-ai-tile-foreground/80 hover:bg-ai-tile-foreground/[0.06] transition-all duration-200">
-            Snooze
-           </button>
-           <button onClick={(e) => { e.stopPropagation(); handleDismiss("Engineering", "dismissed"); }} className="text-[12px] font-medium min-h-[36px] px-3 py-2 rounded-lg text-ai-tile-foreground/50 hover:text-ai-tile-foreground/80 hover:bg-ai-tile-foreground/[0.06] transition-all duration-200">
-            Dismiss
-           </button>
-          </>
-         )}
-        </div>
+        {/* Recommendation text — context for why the CTA matters */}
+        <p className="text-[13px] leading-relaxed text-ai-tile-foreground/70 mt-4 pt-3 border-t border-ai-tile-foreground/[0.08]">
+         {narratives["Engineering"].recommendation}
+        </p>
        </div>
       </div>
      </div>
@@ -1642,6 +1668,14 @@ const NadiaHomeContent = ({ onToggleActivity, onNavigate }: { onSelectDept?: (na
          </div>
         ))}
        </div>
+      </div>
+
+      {/* Insight sentence — mirrors the engagement detail page pattern */}
+      <div className="mt-4 rounded-xl bg-[#6366F1]/[0.06] px-4 py-3 flex items-start gap-2.5">
+       <Lightbulb className="w-4 h-4 shrink-0 text-[#6366F1] mt-0.5" aria-hidden="true" />
+       <p className="text-[12px] leading-relaxed text-foreground/80">
+        <strong className="font-semibold">Engineering is pulling the org score down</strong> — comp pressure + late-night work suggest it may get worse.
+       </p>
       </div>
      </div>
 
