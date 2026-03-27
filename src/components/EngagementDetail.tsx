@@ -23,6 +23,7 @@ import {
   AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer,
   CartesianGrid, Line,
 } from "recharts";
+import { Lightbulb, Sparkles, ChevronRight, X, TrendingDown, MessageSquare, DollarSign, Globe, Calendar } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /* ── Inline icons (Lucide-style) ──────────────────────────────────── */
@@ -361,13 +362,118 @@ const TIME_RANGES = [
 
 /** Tab definitions */
 const TABS = [
-  { key: "metrics", label: "Metrics & drivers" },
+  { key: "signals", label: "Full signal" },
+  { key: "metrics", label: "Survey metrics" },
   { key: "comparison", label: "Comparison" },
   { key: "enps", label: "eNPS" },
   { key: "participation", label: "Participation" },
 ] as const;
 
 type TabKey = typeof TABS[number]["key"];
+
+/* ── Source logo SVGs (tiny inline icons for attribution tags) ─────── */
+const SourceLogos: Record<string, React.ReactNode> = {
+  slack: <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M14.5 2a2.5 2.5 0 00-.5 4.95V10h3.05A2.5 2.5 0 1014.5 2z" fill="#E01E5A"/><path d="M2 14.5a2.5 2.5 0 004.95.5H10v-3.05A2.5 2.5 0 102 14.5z" fill="#36C5F0"/><path d="M14.5 22a2.5 2.5 0 00.5-4.95V14h-3.05A2.5 2.5 0 1014.5 22z" fill="#2EB67D"/><path d="M22 9.5a2.5 2.5 0 00-4.95-.5H14v3.05A2.5 2.5 0 1022 9.5z" fill="#ECB22E"/></svg>,
+  jira: <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M12.005 2L2 12.005l4.497 4.497L12.005 11l5.508 5.502L22 12.005 12.005 2z" fill="#2684FF"/></svg>,
+  linkedin: <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><rect x="2" y="2" width="20" height="20" rx="3" fill="#0A66C2"/><path d="M7 10v7M7 7v.01M10 17v-4a2 2 0 014 0v4M14 13v4" stroke="#fff" strokeWidth="1.5" strokeLinecap="round"/></svg>,
+  glassdoor: <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><rect x="3" y="2" width="18" height="20" rx="3" fill="#0CAA41"/><rect x="7" y="6" width="10" height="3" rx="1" fill="#fff"/></svg>,
+  calendar: <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#6366F1" strokeWidth="2" strokeLinecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>,
+  survey: <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#6366F1" strokeWidth="2" strokeLinecap="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>,
+  market: <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#059669" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>,
+  github: <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M12 2C6.477 2 2 6.477 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.93 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02A9.56 9.56 0 0112 6.8c.85 0 1.7.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.16.59.67.5A10 10 0 0022 12c0-5.523-4.477-10-10-10z" fill="#333"/></svg>,
+};
+
+/** Inline source attribution tag — shows logos + overflow count
+ *  WCAG: min 28px touch target, 4.5:1 contrast for text, focus-visible ring */
+const SourceTag = ({ sources, onClick }: { sources: string[]; onClick: () => void }) => {
+  const visible = sources.slice(0, 3);
+  const overflow = sources.length - visible.length;
+  return (
+    <button
+      onClick={(e) => { e.stopPropagation(); onClick(); }}
+      className="inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full bg-secondary hover:bg-secondary/80 transition-colors min-h-[28px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
+      aria-label={`View ${sources.length} data sources`}
+    >
+      <span className="flex items-center gap-1">
+        {visible.map(s => <span key={s} className="shrink-0">{SourceLogos[s]}</span>)}
+      </span>
+      {overflow > 0 && <span className="text-[11px] font-medium text-foreground/60">+{overflow}</span>}
+    </button>
+  );
+};
+
+/** Signal pattern data — each insight drawn from multiple sources.
+ *  The first item (highest severity) renders as a "hero" card.
+ *  Remaining items render as compact left-border rows. */
+const SIGNAL_PATTERNS = [
+  {
+    id: "collab-drop",
+    label: "Collaboration",
+    icon: <MessageSquare className="w-5 h-5 text-[#DC2626]" aria-hidden="true" />,
+    headline: "Eng × Product communication dropped 34%",
+    text: <>This pattern often <strong className="font-semibold">precedes engagement dips by 4–6 weeks</strong>. The current score may not yet reflect this shift.</>,
+    severity: "high" as const,
+    accentColor: "#DC2626",
+    sources: ["slack", "calendar", "survey"],
+    action: "Schedule a cross-team sync between Eng and Product leads",
+  },
+  {
+    id: "work-rhythm",
+    label: "Work rhythm",
+    icon: <TrendingDown className="w-4 h-4 text-[#D97706]" aria-hidden="true" />,
+    headline: "40% of Eng commits now happen after 6pm",
+    text: <>Up from 22% three months ago. Output is steady, but work is shifting later — a common <strong className="font-semibold">early burnout signal</strong>.</>,
+    severity: "medium" as const,
+    accentColor: "#D97706",
+    sources: ["github", "jira", "slack"],
+    action: "Review Eng workload distribution and sprint capacity",
+  },
+  {
+    id: "market-comp",
+    label: "Compensation",
+    icon: <DollarSign className="w-4 h-4 text-[#D97706]" aria-hidden="true" />,
+    headline: "Market comp for Eng roles shifted +8% in Q1",
+    text: <>Your comp equity score (7.1) may come under pressure. Similar companies saw <strong className="font-semibold">12% attrition spikes</strong> when this gap exceeded 10%.</>,
+    severity: "medium" as const,
+    accentColor: "#D97706",
+    sources: ["market", "glassdoor", "linkedin", "survey"],
+    action: "Run a comp equity audit for Engineering roles",
+  },
+  {
+    id: "industry-context",
+    label: "Industry",
+    icon: <Globe className="w-4 h-4 text-muted-foreground" aria-hidden="true" />,
+    headline: "3 competitors announced layoffs this month",
+    text: <>Industry instability correlates with a <strong className="font-semibold">0.8pt bump in job security concerns</strong> within 6 weeks. Your current score: 6.4.</>,
+    severity: "low" as const,
+    accentColor: "hsl(var(--muted-foreground))",
+    sources: ["market", "linkedin", "glassdoor"],
+    action: "Draft a leadership stability message for the next all-hands",
+  },
+  {
+    id: "oneone-adherence",
+    label: "1:1 cadence",
+    icon: <Calendar className="w-4 h-4 text-[#D97706]" aria-hidden="true" />,
+    headline: "Sales 1:1 adherence dropped from 89% → 72%",
+    text: <>Teams with consistent 1:1s score <strong className="font-semibold">1.4pts higher on manager effectiveness</strong> — this tracks with their 0.6pt engagement dip.</>,
+    severity: "medium" as const,
+    accentColor: "#D97706",
+    sources: ["calendar", "survey"],
+    action: "Nudge Sales managers to re-commit to weekly 1:1s",
+  },
+];
+
+/** Detailed source metadata for the drawer */
+const SOURCE_DETAILS: Record<string, { name: string; description: string; lastSync: string; dataPoints: string }> = {
+  slack: { name: "Slack", description: "Team communication volume & response patterns (never message content)", lastSync: "2 hours ago", dataPoints: "Channel activity, response times, cross-team threads" },
+  jira: { name: "Jira", description: "Sprint velocity, ticket flow, and work distribution", lastSync: "6 hours ago", dataPoints: "Completion rates, cycle time, after-hours activity" },
+  github: { name: "GitHub", description: "Commit patterns and review turnaround (never code content)", lastSync: "4 hours ago", dataPoints: "Commit timing, PR review speed, contributor distribution" },
+  linkedin: { name: "LinkedIn", description: "Market talent movement and competitor hiring trends", lastSync: "1 day ago", dataPoints: "Role postings, talent flow, industry benchmarks" },
+  glassdoor: { name: "Glassdoor", description: "Competitor sentiment and compensation benchmarks", lastSync: "1 day ago", dataPoints: "Company ratings, salary ranges, review sentiment" },
+  calendar: { name: "Google Calendar", description: "Meeting load, 1:1 cadence, and focus time", lastSync: "1 hour ago", dataPoints: "Meeting frequency, 1:1 skip rates, focus blocks" },
+  survey: { name: "Workleap Surveys", description: "Pulse survey scores and open-ended feedback themes", lastSync: "3 days ago", dataPoints: "10 engagement metrics, sub-metrics, eNPS, comments" },
+  market: { name: "Market Intelligence", description: "Industry news, layoffs, and compensation data", lastSync: "12 hours ago", dataPoints: "Industry events, comp benchmarks, economic indicators" },
+};
 
 /* ── Helpers ───────────────────────────────────────────────────────── */
 
@@ -411,7 +517,15 @@ export default function EngagementDetail({ onBack }: EngagementDetailProps) {
   /* State */
   const [selectedDepts, setSelectedDepts] = useState<string[]>(["all"]);
   const [timeRange, setTimeRange] = useState("quarter");
-  const [activeTab, setActiveTab] = useState<TabKey>("metrics");
+  const [activeTab, setActiveTab] = useState<TabKey>("signals");
+
+  /* Source detail drawer state */
+  const [sourceDrawerOpen, setSourceDrawerOpen] = useState(false);
+  const [sourceDrawerSources, setSourceDrawerSources] = useState<string[]>([]);
+  const openSourceDrawer = (sources: string[]) => { setSourceDrawerSources(sources); setSourceDrawerOpen(true); };
+
+  /* eNPS bar ↔ card hover linkage */
+  const [hoveredSegment, setHoveredSegment] = useState<string | null>(null);
 
   /* Dropdown + modal open states */
   const [showTimeDropdown, setShowTimeDropdown] = useState(false);
@@ -597,7 +711,7 @@ export default function EngagementDetail({ onBack }: EngagementDetailProps) {
       {/* ═══════════════════════════════════════════════════════════════════
           HERO TILE — Overall Engagement Score
       ═══════════════════════════════════════════════════════════════════ */}
-      <div className="bg-card rounded-[20px] border border-border/40 p-6 mb-2">
+      <div className="bg-card rounded-[20px] border border-border/40 p-6 mb-8">
         {/* Title row: left = title + date, right = participation (clickable) */}
         <div className="flex items-start justify-between mb-6">
           <div>
@@ -781,23 +895,28 @@ export default function EngagementDetail({ onBack }: EngagementDetailProps) {
           </div>
         </div>
 
-        {/* AI insight — single sentence, humanist sans-serif + sparkle icon */}
-        <div className="mt-5 pt-4 border-t border-border/30 flex items-start gap-2.5">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" className="shrink-0 mt-[2px]">
-            <path d="M12 2l1.09 3.26L16.36 6.36l-3.26 1.09L12 10.72l-1.09-3.27L7.64 6.36l3.27-1.1L12 2z" fill="#6366F1" opacity="0.7" />
-            <path d="M18 12l.72 2.18 2.18.72-2.18.72L18 17.8l-.72-2.18L15.1 14.9l2.18-.72L18 12z" fill="#6366F1" opacity="0.5" />
-            <path d="M7 14l.54 1.64 1.64.54-1.64.54L7 18.36l-.54-1.64L4.82 16.18l1.64-.54L7 14z" fill="#6366F1" opacity="0.4" />
-          </svg>
-          <p className="text-[13px] leading-relaxed text-muted-foreground" style={{ fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" }}>
-            Engineering's steady decline over 6 months is pulling the org score below benchmark — addressing manager effectiveness there would have the highest impact.
+        {/* AI insight card — pale blue container with lightbulb icon + dive deeper CTA */}
+        <div className="mt-5 rounded-xl bg-[#6366F1]/[0.06] px-5 py-4 flex items-center gap-3">
+          <Lightbulb className="w-5 h-5 shrink-0 text-[#6366F1]" aria-hidden="true" />
+          <p className="text-[13px] leading-relaxed text-foreground flex-1" style={{ fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" }}>
+            Surveys, Slack, and commit patterns all point the same way: <strong className="font-semibold">Engineering is pulling the org score down</strong>, and <strong className="font-semibold">comp pressure + late-night work</strong> suggest it may get worse before it gets better.
           </p>
+          <button
+            onClick={(e) => { e.stopPropagation(); setActiveTab("signals"); }}
+            className="shrink-0 inline-flex items-center gap-1 text-[13px] font-medium text-[#6366F1] hover:text-[#4F46E5] min-h-[36px] px-3 py-1.5 rounded-lg hover:bg-[#6366F1]/[0.08] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2"
+            aria-label="View full signal analysis"
+          >
+            Full signal
+            <ChevronRight className="w-4 h-4" aria-hidden="true" />
+          </button>
         </div>
       </div>
 
       {/* ═══════════════════════════════════════════════════════════════════
           TAB BAR
       ═══════════════════════════════════════════════════════════════════ */}
-      <div className="flex gap-1 mb-6 border-b border-border/40" role="tablist" aria-label="Engagement data sections">
+      {/* ShadCN-style pill tabs */}
+      <div className="inline-flex items-center gap-1 rounded-lg bg-muted p-1 mb-8" role="tablist" aria-label="Engagement data sections">
         {TABS.map(tab => (
           <button
             key={tab.key}
@@ -805,19 +924,119 @@ export default function EngagementDetail({ onBack }: EngagementDetailProps) {
             aria-selected={activeTab === tab.key}
             onClick={() => setActiveTab(tab.key)}
             className={cn(
-              "min-h-[44px] px-4 py-3 text-[13px] font-medium transition-colors relative",
+              "min-h-[36px] px-3 py-1.5 rounded-md text-[13px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
               activeTab === tab.key
-                ? "text-foreground"
-                : "text-muted-foreground hover:text-foreground"
+                ? "bg-background text-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground hover:bg-background/50"
             )}
           >
             {tab.label}
-            {activeTab === tab.key && (
-              <span className="absolute bottom-0 left-2 right-2 h-[2px] bg-foreground rounded-full" />
-            )}
           </button>
         ))}
       </div>
+
+      {/* ═══════════════════════════════════════════════════════════════════
+          TAB: Full Signal — multi-source pattern insights
+      ═══════════════════════════════════════════════════════════════════ */}
+      {activeTab === "signals" && (() => {
+        const hero = SIGNAL_PATTERNS[0];
+        const rest = SIGNAL_PATTERNS.slice(1);
+        return (
+          <div className="space-y-5">
+            {/* Preamble — "8 connected sources" is the drawer link */}
+            <p className="text-[13px] text-muted-foreground">
+              Patterns across{" "}
+              <button
+                onClick={() => openSourceDrawer(Object.keys(SOURCE_DETAILS))}
+                className="font-medium text-[#6366F1] hover:text-[#4F46E5] underline underline-offset-2 decoration-[#6366F1]/30 hover:decoration-[#6366F1]/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] rounded-sm"
+              >
+                8 connected sources
+              </button>
+              . Probabilistic signals, not certainties.
+            </p>
+
+            {/* ── Hero signal — highest severity, colored border only ── */}
+            <div className="rounded-2xl border border-[#DC2626]/25 bg-card px-6 py-5">
+              {/* Label + icon row */}
+              <div className="flex items-center gap-2.5 mb-3">
+                <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: `${hero.accentColor}12` }}>
+                  {hero.icon}
+                </div>
+                <span className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: hero.accentColor }}>{hero.label}</span>
+                <div className="ml-auto">
+                  <SourceTag sources={hero.sources} onClick={() => openSourceDrawer(hero.sources)} />
+                </div>
+              </div>
+              {/* Headline — large, scannable */}
+              <h3 className="text-[18px] font-semibold tracking-tight text-foreground leading-snug mb-2" style={{ fontFamily: "Lora, Georgia, serif" }}>
+                {hero.headline}
+              </h3>
+              {/* Supporting detail */}
+              <p className="text-[13px] leading-relaxed text-muted-foreground mb-4">
+                {hero.text}
+              </p>
+              {/* Hero action */}
+              <button
+                onClick={(e) => e.stopPropagation()}
+                className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#6366F1] hover:text-[#4F46E5] min-h-[36px] px-3 py-1.5 rounded-lg hover:bg-[#6366F1]/[0.06] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"
+              >
+                <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                {hero.action}
+              </button>
+            </div>
+
+            {/* ── Supporting signals — clean cards, icon color carries severity ── */}
+            <div className="space-y-2">
+              {rest.map(pattern => (
+                <div
+                  key={pattern.id}
+                  className="rounded-xl bg-card border border-border/40 px-5 py-4"
+                >
+                  {/* Top row: category label + source chips */}
+                  <div className="flex items-center justify-between gap-3 mb-1.5">
+                    <div className="flex items-center gap-2">
+                      <span className="shrink-0">{pattern.icon}</span>
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{pattern.label}</span>
+                    </div>
+                    <SourceTag sources={pattern.sources} onClick={() => openSourceDrawer(pattern.sources)} />
+                  </div>
+                  {/* Headline — medium weight, scannable */}
+                  <p className="text-[14px] font-medium text-foreground leading-snug mb-1">
+                    {pattern.headline}
+                  </p>
+                  {/* Detail — one line of context */}
+                  <p className="text-[12px] leading-relaxed text-muted-foreground mb-2.5">
+                    {pattern.text}
+                  </p>
+                  {/* Per-signal action */}
+                  <button
+                    onClick={(e) => e.stopPropagation()}
+                    className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#6366F1] hover:text-[#4F46E5] min-h-[32px] px-2.5 py-1 rounded-lg hover:bg-[#6366F1]/[0.06] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"
+                  >
+                    <Sparkles className="w-3 h-3" aria-hidden="true" />
+                    {pattern.action}
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            {/* Bottom CTA — opens AI chat with targeted remediation plan */}
+            <div className="rounded-xl bg-[#6366F1]/[0.05] border border-[#6366F1]/15 px-5 py-4 flex items-center gap-4">
+              <div className="flex-1 min-w-0">
+                <p className="text-[13px] font-medium text-foreground">5 signals need attention across Engineering and Sales.</p>
+                <p className="text-[12px] text-muted-foreground mt-0.5">Get a prioritized action plan based on what's worked in similar orgs.</p>
+              </div>
+              <button
+                onClick={(e) => e.stopPropagation()}
+                className="shrink-0 inline-flex items-center gap-2 text-[13px] font-semibold min-h-[40px] px-4 py-2 rounded-xl bg-[#6366F1] text-white hover:bg-[#4F46E5] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2"
+              >
+                <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                Build action plan
+              </button>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* ═══════════════════════════════════════════════════════════════════
           TAB: Metrics & Drivers
@@ -928,12 +1147,41 @@ export default function EngagementDetail({ onBack }: EngagementDetailProps) {
             Employee Net Promoter Score — "How likely are you to recommend this company as a great place to work?"
           </p>
 
-          {/* eNPS hero score */}
+          {/* eNPS hero score — simple filled-arc speedometer */}
           <div className="flex flex-col items-center mb-8">
-            <span className="text-[48px] font-semibold text-foreground leading-none" style={{ fontFamily: "Lora, Georgia, 'Times New Roman', serif" }}>
-              {ENPS_DATA.score > 0 ? "+" : ""}{ENPS_DATA.score}
-            </span>
-            <span className="text-[14px] font-semibold text-muted-foreground mt-2">eNPS score</span>
+            {(() => {
+              const score = ENPS_DATA.score;
+              const cx = 140, cy = 120, r = 100;
+              /* Map score [-100, 100] → angle [π, 0] for the filled arc.
+                 The full semicircle is 180° so any fill is always < 180° → largeArc = 0. */
+              const pct = (score + 100) / 200;
+              const fillAngle = Math.PI * (1 - pct);
+              const fx = cx + r * Math.cos(fillAngle);
+              const fy = cy - r * Math.sin(fillAngle);
+              return (
+                <svg width="280" height="170" viewBox="0 0 280 170" role="img" aria-label={`eNPS score ${score > 0 ? "+" : ""}${score} out of a range from negative 100 to positive 100`}>
+                  {/* Background track — full half-circle */}
+                  <path
+                    d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`}
+                    fill="none" stroke="hsl(var(--muted) / 0.25)" strokeWidth="18" strokeLinecap="round"
+                  />
+                  {/* Filled arc — dark green from -100 up to score */}
+                  <path
+                    d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${fx} ${fy}`}
+                    fill="none" stroke="#059669" strokeWidth="18" strokeLinecap="round"
+                  />
+                  {/* Score text — centered in gauge */}
+                  <text x={cx} y={cy - 28} textAnchor="middle" dominantBaseline="central" fill="currentColor" fontSize="36" fontWeight="600" letterSpacing="-1.5" fontFamily="Lora, Georgia, 'Times New Roman', serif">
+                    {score > 0 ? "+" : ""}{score}
+                  </text>
+                  {/* Range labels */}
+                  <text x={cx - r} y={cy + 28} textAnchor="middle" fill="hsl(var(--muted-foreground))" fontSize="11" fontWeight="500">−100</text>
+                  <text x={cx} y={cy + 28} textAnchor="middle" fill="hsl(var(--muted-foreground))" fontSize="11" fontWeight="500">0</text>
+                  <text x={cx + r} y={cy + 28} textAnchor="middle" fill="hsl(var(--muted-foreground))" fontSize="11" fontWeight="500">+100</text>
+                </svg>
+              );
+            })()}
+            <span className="text-[14px] font-semibold text-muted-foreground -mt-1">Good</span>
             <div className="flex items-center gap-4 mt-2">
               <DeltaBadge delta={ENPS_DATA.score - ENPS_DATA.previousScore} />
               <span className="text-[13px] text-muted-foreground">vs last quarter</span>
@@ -942,34 +1190,80 @@ export default function EngagementDetail({ onBack }: EngagementDetailProps) {
             </div>
           </div>
 
-          {/* Stacked bar */}
-          <div className="mb-8">
-            <div className="w-full h-8 rounded-full overflow-hidden flex">
-              <div className="h-full transition-all duration-500" style={{ width: `${ENPS_DATA.promoters.pct}%`, background: "#059669" }} title={`Promoters: ${ENPS_DATA.promoters.pct}%`} />
-              <div className="h-full transition-all duration-500" style={{ width: `${ENPS_DATA.passives.pct}%`, background: "#D1D5DB" }} title={`Passives: ${ENPS_DATA.passives.pct}%`} />
-              <div className="h-full transition-all duration-500" style={{ width: `${ENPS_DATA.detractors.pct}%`, background: "#DC2626" }} title={`Detractors: ${ENPS_DATA.detractors.pct}%`} />
-              <div className="h-full transition-all duration-500" style={{ width: `${ENPS_DATA.noAnswer.pct}%`, background: "hsl(var(--muted))" }} title={`No answer: ${ENPS_DATA.noAnswer.pct}%`} />
-            </div>
-          </div>
-
-          {/* Breakdown cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            {[
-              { label: "Promoters", sublabel: "Score 9–10", count: ENPS_DATA.promoters.count, pct: ENPS_DATA.promoters.pct, color: "#059669" },
-              { label: "Passives", sublabel: "Score 7–8", count: ENPS_DATA.passives.count, pct: ENPS_DATA.passives.pct, color: "#6B7280" },
-              { label: "Detractors", sublabel: "Score 0–6", count: ENPS_DATA.detractors.count, pct: ENPS_DATA.detractors.pct, color: "#DC2626" },
-              { label: "No answer", sublabel: "Did not respond", count: ENPS_DATA.noAnswer.count, pct: ENPS_DATA.noAnswer.pct, color: "hsl(var(--muted-foreground))" },
-            ].map(item => (
-              <div key={item.label} className="rounded-xl bg-muted/20 p-4">
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="w-3 h-3 rounded-full flex-shrink-0" style={{ background: item.color }} />
-                  <span className="text-[13px] font-medium text-foreground">{item.label}</span>
+          {/* Stacked bar — hover segments to highlight cards below */}
+          {(() => {
+            const segments = [
+              { key: "promoters", pct: ENPS_DATA.promoters.pct, color: "#059669", label: "Promoters" },
+              { key: "passives", pct: ENPS_DATA.passives.pct, color: "#EAB308", label: "Passives" },
+              { key: "detractors", pct: ENPS_DATA.detractors.pct, color: "#DC2626", label: "Detractors" },
+              { key: "noanswer", pct: ENPS_DATA.noAnswer.pct, color: "#9CA3AF", label: "No answer" },
+            ];
+            const cards = [
+              { key: "promoters", label: "Promoters", sublabel: "Score 9–10", count: ENPS_DATA.promoters.count, pct: ENPS_DATA.promoters.pct, color: "#059669" },
+              { key: "passives", label: "Passives", sublabel: "Score 7–8", count: ENPS_DATA.passives.count, pct: ENPS_DATA.passives.pct, color: "#EAB308" },
+              { key: "detractors", label: "Detractors", sublabel: "Score 0–6", count: ENPS_DATA.detractors.count, pct: ENPS_DATA.detractors.pct, color: "#DC2626" },
+              { key: "noanswer", label: "No answer", sublabel: "Did not respond", count: ENPS_DATA.noAnswer.count, pct: ENPS_DATA.noAnswer.pct, color: "#9CA3AF" },
+            ];
+            return (
+              <>
+                <div className="mb-8">
+                  <div
+                    className="w-full h-8 rounded-full overflow-hidden flex"
+                    role="img"
+                    aria-label={`Promoters ${ENPS_DATA.promoters.pct}%, Passives ${ENPS_DATA.passives.pct}%, Detractors ${ENPS_DATA.detractors.pct}%, No answer ${ENPS_DATA.noAnswer.pct}%`}
+                    onMouseLeave={() => setHoveredSegment(null)}
+                  >
+                    {segments.map((seg, i) => (
+                      <div
+                        key={seg.key}
+                        className={cn(
+                          "h-full transition-opacity duration-200 cursor-pointer",
+                          i === 0 && "rounded-l-full",
+                          i === segments.length - 1 && "rounded-r-full"
+                        )}
+                        style={{
+                          width: `${seg.pct}%`,
+                          background: seg.color,
+                          opacity: hoveredSegment && hoveredSegment !== seg.key ? 0.35 : 1,
+                        }}
+                        title={`${seg.label}: ${seg.pct}%`}
+                        onMouseEnter={() => setHoveredSegment(seg.key)}
+                      />
+                    ))}
+                  </div>
                 </div>
-                <div className="text-[24px] font-semibold text-foreground leading-none mb-1">{item.pct}%</div>
-                <span className="text-[12px] text-muted-foreground">{item.count} of {ENPS_DATA.total} · {item.sublabel}</span>
-              </div>
-            ))}
-          </div>
+
+                {/* Breakdown cards — highlight on bar hover */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                  {cards.map(item => {
+                    const isHighlighted = hoveredSegment === item.key;
+                    const isDimmed = hoveredSegment && hoveredSegment !== item.key;
+                    return (
+                      <div
+                        key={item.key}
+                        className={cn(
+                          "rounded-xl p-4 transition-all duration-200 cursor-default",
+                          isHighlighted
+                            ? "bg-muted/40 ring-2 ring-foreground/10"
+                            : "bg-muted/20"
+                        )}
+                        style={{ opacity: isDimmed ? 0.45 : 1 }}
+                        onMouseEnter={() => setHoveredSegment(item.key)}
+                        onMouseLeave={() => setHoveredSegment(null)}
+                      >
+                        <div className="flex items-center gap-2 mb-2">
+                          <span className="w-3 h-3 rounded-full flex-shrink-0" style={{ background: item.color }} />
+                          <span className="text-[13px] font-medium text-foreground">{item.label}</span>
+                        </div>
+                        <div className="text-[24px] font-semibold text-foreground leading-none mb-1">{item.pct}%</div>
+                        <span className="text-[12px] text-muted-foreground">{item.count} of {ENPS_DATA.total} · {item.sublabel}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
+            );
+          })()}
 
           <div className="mt-6 pt-4 border-t border-border/20">
             <p className="text-[12px] text-muted-foreground">
@@ -1249,6 +1543,70 @@ export default function EngagementDetail({ onBack }: EngagementDetailProps) {
               >
                 Done
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ═══════════════════════════════════════════════════════════════════
+          SOURCE DETAIL DRAWER — slides in from right
+          Lists each connected source with description, last sync, and
+          what data points are collected. Transparency builds trust.
+      ═══════════════════════════════════════════════════════════════════ */}
+      {sourceDrawerOpen && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end"
+          onClick={() => setSourceDrawerOpen(false)}
+          style={{ background: "rgba(0,0,0,0.3)", animation: "fadeIn 0.15s ease" }}
+        >
+          <div
+            className="bg-card border-l border-border w-full max-w-md h-full overflow-y-auto shadow-2xl"
+            onClick={e => e.stopPropagation()}
+            style={{ animation: "slideInRight 0.25s cubic-bezier(0.16, 1, 0.3, 1)" }}
+          >
+            {/* Drawer header */}
+            <div className="flex items-center justify-between px-6 py-5 border-b border-border sticky top-0 bg-card z-10">
+              <div>
+                <h3 className="text-[16px] font-semibold text-foreground">Connected sources</h3>
+                <p className="text-[12px] text-muted-foreground mt-0.5">{sourceDrawerSources.length} sources informing this view</p>
+              </div>
+              <button
+                onClick={() => setSourceDrawerOpen(false)}
+                className="p-2.5 rounded-xl hover:bg-secondary transition-colors min-h-[36px] min-w-[36px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                aria-label="Close source details"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Source list */}
+            <div className="px-6 py-4 space-y-1">
+              {sourceDrawerSources.map(key => {
+                const source = SOURCE_DETAILS[key];
+                if (!source) return null;
+                return (
+                  <div key={key} className="p-4 rounded-xl hover:bg-secondary/30 transition-colors">
+                    <div className="flex items-center gap-3 mb-2">
+                      <div className="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center shrink-0">
+                        {SourceLogos[key]}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <span className="text-[14px] font-medium text-foreground">{source.name}</span>
+                        <span className="text-[11px] text-muted-foreground ml-2">synced {source.lastSync}</span>
+                      </div>
+                    </div>
+                    <p className="text-[12px] leading-relaxed text-muted-foreground mb-2">{source.description}</p>
+                    <p className="text-[11px] text-muted-foreground/70"><span className="font-medium text-muted-foreground">Signals:</span> {source.dataPoints}</p>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Privacy note */}
+            <div className="mx-6 mb-6 p-4 rounded-xl bg-secondary/30 border border-border/40">
+              <p className="text-[12px] leading-relaxed text-muted-foreground">
+                <strong className="font-medium text-foreground">Privacy:</strong> Workleap analyzes <strong className="font-medium">patterns and volume</strong>, never message content, code, or personal communications. All signals are aggregated at the team level.
+              </p>
             </div>
           </div>
         </div>

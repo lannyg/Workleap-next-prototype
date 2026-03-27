@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Leaf, Sparkles, Home, Users, ArrowUp, ChevronDown, ChevronRight, HeartPulse, Activity, TrendingUp, Settings } from "lucide-react";
+import { Leaf, Sparkles, Home, Users, ArrowUp, ChevronDown, ChevronRight, HeartPulse, Activity, TrendingUp, Settings, Sun, Monitor, Moon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ResponsiveContainer, AreaChart, Area, BarChart, Bar } from "recharts";
 import OrgHealth, { OrgHealthHeader } from "@/components/OrgHealth";
@@ -533,12 +533,24 @@ const MeetingSidebar = ({ persona, activeNav = "home", onNavigate, onPersonaChan
 
  const sidebarContent = (
   <>
-   {/* Logo */}
-   <div className="px-5 pt-7 pb-6">
-    <svg width="90" height="17" viewBox="0 0 1016 196" fill="none" xmlns="http://www.w3.org/2000/svg" className="text-sidebar-foreground">
-     <path d="M274.719 34.4487C237.552 34.4487 211.338 59.1129 211.338 97.2201C211.338 134.665 235.757 161.561 274.719 161.561C312.093 161.561 338.09 136.235 338.09 97.2201C338.09 60.9091 313.483 34.4487 274.719 34.4487ZM274.719 132.642C257.246 132.642 246.048 118.736 246.048 97.2201C246.048 76.6019 257.246 63.367 274.719 63.367C292.192 63.367 303.4 76.6019 303.4 97.2201C303.428 118.736 292.23 132.642 274.747 132.642H274.719ZM560.986 34.4487H518.631L472.733 83.0398V0H438.231V158.64H472.761V122.716L490.385 105.303L523.829 158.602H563.518L514.587 81.5272L560.986 34.4487ZM574.008 158.64H608.519V0H574.017L574.008 158.64ZM844.616 56.3147C837.415 43.1553 822.21 34.4487 803.887 34.4487C772.513 34.4487 750.098 60.2379 750.098 97.4564C750.098 135.337 772.513 161.561 804.34 161.561C820.245 161.561 833.465 155.066 841.082 144.299V158.64H875.593V37.3698H847.479L844.616 56.3147ZM813.063 133.087C796.478 133.087 785.053 118.283 785.015 97.0972C785.015 76.375 796.45 61.7883 813.053 61.7883C829.657 61.7883 841.082 76.1482 841.082 96.6434C841.082 118.046 829.628 133.077 813.063 133.087ZM962.22 34.477C943.888 34.477 928.692 43.1459 921.501 56.3241L918.666 37.4171H890.552V195.981H925.054V144.327C932.671 155.085 945.957 161.589 961.805 161.589C993.632 161.589 1016.03 135.356 1016.03 97.4753C1016 60.2662 993.604 34.477 962.22 34.477ZM953.007 133.096C936.413 133.096 924.978 118.292 924.978 97.1728C924.978 77.0084 936.403 62.8754 953.007 62.8754C969.61 62.8754 981.045 77.2259 981.045 97.6266C981.045 118.519 969.61 133.096 953.007 133.096ZM681.312 34.4487C645.26 34.4487 619.944 60.6727 619.944 98.5341C619.944 135.724 646.158 161.485 683.523 161.561C709.709 161.561 729.261 149.044 737.7 126.847L706.581 119.663C703.226 128.171 693.634 133.087 682.673 133.087C666.542 133.087 656.392 122.092 653.954 105.955H739.779L740.053 102.731C740.516 97.8424 740.516 92.9204 740.053 88.0312C736.651 54.405 712.723 34.4487 681.312 34.4487ZM655.277 85.3086C658.689 70.7786 669.14 61.7883 681.633 61.7883C694.806 61.7883 704.152 69.6441 705.957 85.3086H655.277ZM379.717 61.136L376.117 37.332H348.003V158.64H382.514V100.132C382.514 79.7216 396.859 67.6211 421.051 67.6211H426.211V34.4487H422.752C401.093 34.4487 387.939 43.0135 379.717 61.136ZM180.418 37.332L152.068 123.567L125.344 37.3698H91.6738L64.8643 144.043L36.2783 37.3698H0L43.6492 196.009H81.1371L108.542 88.8159L134.435 161.608H174.484L216.715 37.4171L180.418 37.332Z" fill="currentColor"/>
+   {/* Logo + org branding */}
+   <div className="flex items-center gap-2 px-5 pt-6 pb-2">
+    {/* Workleap logo mark — theme-aware (light bg on light, blue bg on dark) */}
+    <svg width="28" height="28" viewBox="0 0 316 316" fill="none" xmlns="http://www.w3.org/2000/svg" className="shrink-0 rounded-lg">
+     <rect width="316" height="316" rx="67.68" className="fill-[#F0E9E1] dark:fill-[#2545FF]" />
+     <path fillRule="evenodd" clipRule="evenodd" d="M154.658 170.601L134.237 239.846C134.052 240.472 133.662 241.005 133.149 241.395C132.626 241.785 132.001 241.99 131.354 242H90.6851C89.9158 242 89.1671 241.744 88.5619 241.282C87.9465 240.82 87.5054 240.164 87.3003 239.425L43 82H88.9004L112.656 168.836L137.601 84.554C137.827 83.8155 138.278 83.1693 138.893 82.7077C139.498 82.2564 140.247 82 141.017 82H179.44C180.086 82 180.722 82.2051 181.245 82.5847C181.768 82.9642 182.158 83.5078 182.342 84.1232L204.374 154.056L228.037 82H273.466L231.002 208.418C230.725 209.249 230.191 209.977 229.473 210.48C228.766 210.993 227.904 211.27 227.032 211.27H185.45C184.691 211.27 183.942 211.034 183.327 210.583C182.712 210.131 182.25 209.495 182.024 208.767L143.294 88.2055C143.212 87.9388 143.047 87.7132 142.822 87.5491C142.596 87.385 142.329 87.3029 142.053 87.3029C141.776 87.3029 141.509 87.3952 141.293 87.5593C141.078 87.7234 140.914 87.9594 140.832 88.226L110.163 192.725C126.216 189.012 141.15 181.935 154.658 170.601ZM187.307 206.47L202.836 156.784C198.672 144.394 191.184 143.553 180.691 149.245C176.434 151.943 174.485 153.194 169.613 156.856L184.804 206.48C184.886 206.746 185.06 206.982 185.286 207.146C185.512 207.311 185.789 207.403 186.066 207.403C186.343 207.403 186.619 207.311 186.845 207.146C187.071 206.982 187.235 206.746 187.327 206.48H187.307V206.47ZM105.65 193.638L92.9519 235.364C92.8801 235.62 92.716 235.846 92.5006 236C92.3365 236.123 92.1519 236.194 91.957 236.225C91.7621 236.256 91.557 236.225 91.3621 236.174C91.1672 236.123 91.0031 236 90.8595 235.856C90.7159 235.712 90.6236 235.528 90.562 235.343L80.069 195.074C88.4388 195.71 96.9727 195.146 105.64 193.638H105.65Z" className="fill-[#2545FF] dark:fill-[#F0E9E1]" />
     </svg>
-    <div className="text-[9px] font-semibold tracking-[0.2em] uppercase text-muted-foreground mt-1.5">NEXT</div>
+    {/* Org name button — navigates to the persona's home/landing page */}
+    <button
+     onClick={() => {
+      const home = persona === "nadia" ? "org-health" : persona === "connie" ? "team-health" : "home";
+      handleNav(home);
+     }}
+     className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 transition-colors hover:bg-sidebar-accent/50 cursor-pointer"
+    >
+     <Leaf className="h-4 w-4 text-foreground/70" />
+     <span className="text-[13px] font-semibold tracking-tight text-foreground">Urban Wonders</span>
+    </button>
    </div>
 
    {/* Nav items — supports expandable sub-navigation */}
@@ -607,23 +619,23 @@ const MeetingSidebar = ({ persona, activeNav = "home", onNavigate, onPersonaChan
 
    {/* Bottom: dark mode toggle + persona switcher */}
    <div className="mt-auto">
-    {/* Light / System / Dark theme toggle — 3-way pill switcher */}
+    {/* Light / System / Dark theme toggle — 3-way pill switcher with lucide icons */}
     <div className="mx-3 mb-3 flex items-center rounded-lg bg-secondary/50 p-1">
      {([
-      { value: "light" as const, label: "☀️" },
-      { value: "system" as const, label: "🖥" },
-      { value: "dark" as const, label: "🌙" },
+      { value: "light" as const, Icon: Sun },
+      { value: "system" as const, Icon: Monitor },
+      { value: "dark" as const, Icon: Moon },
      ]).map((opt) => (
       <button
        key={opt.value}
        onClick={() => setThemeMode(opt.value)}
-       className={`flex flex-1 items-center justify-center rounded-md py-1.5 text-xs transition-colors ${
+       className={`flex flex-1 items-center justify-center rounded-md py-1.5 transition-colors ${
         themeMode === opt.value
          ? "bg-background text-foreground shadow-sm"
          : "text-muted-foreground hover:text-foreground"
        }`}
       >
-       {opt.label}
+       <opt.Icon className="h-3.5 w-3.5" />
       </button>
      ))}
     </div>
@@ -632,8 +644,7 @@ const MeetingSidebar = ({ persona, activeNav = "home", onNavigate, onPersonaChan
      onClick={() => drawerBus.toggle()}
      className="mx-3 mb-3 flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-[12px] text-muted-foreground hover:text-foreground hover:bg-sidebar-accent/30 transition-colors w-[calc(100%-24px)]"
     >
-     <Sparkles className="w-3.5 h-3.5 text-[#6366F1]/70 shrink-0" />
-     <span className="leading-tight">See what Workleap has done for you</span>
+     <span className="leading-tight italic">See what Workleap has done for you</span>
     </button>
 
     {/* Persona switcher */}
@@ -689,8 +700,8 @@ const MeetingSidebar = ({ persona, activeNav = "home", onNavigate, onPersonaChan
     <span className="text-[13px] font-medium">Menu</span>
    </button>
 
-   {/* Desktop sidebar - hidden below md */}
-   <div className="hidden md:flex w-[240px] bg-sidebar border-r border-sidebar-border flex-col shrink-0 h-screen overflow-y-auto">
+   {/* Desktop sidebar — floating card style */}
+   <div className="hidden md:flex w-[240px] bg-sidebar rounded-xl border border-border/50 shadow-sm flex-col shrink-0 h-full overflow-y-auto">
     {sidebarContent}
    </div>
 
@@ -2008,9 +2019,12 @@ const FloatingCommandBar = () => {
 };
 
 const WLNextLayout = ({ persona, activeNav = "home", children, onNavigate, onPersonaChange, expandedSections, setExpandedSections }: { persona: Persona; activeNav?: string; children: React.ReactNode; onNavigate?: (target: string) => void; onPersonaChange?: (p: Persona) => void; expandedSections: Record<string, boolean>; setExpandedSections: React.Dispatch<React.SetStateAction<Record<string, boolean>>> }) => (
- <div className="flex h-screen bg-background theme-transition">
-  <MeetingSidebar persona={persona} activeNav={activeNav} onNavigate={onNavigate} onPersonaChange={onPersonaChange} expandedSections={expandedSections} setExpandedSections={setExpandedSections} />
-  <div className="relative flex-1 overflow-auto pt-16 md:pt-8 pb-28 pl-4 md:pl-8 pr-4 md:pr-8 bg-atmosphere">
+ <div className="flex h-screen bg-atmosphere theme-transition">
+  {/* Floating sidebar — padded so it appears as a card on the atmosphere background */}
+  <div className="p-2 z-10 shrink-0">
+   <MeetingSidebar persona={persona} activeNav={activeNav} onNavigate={onNavigate} onPersonaChange={onPersonaChange} expandedSections={expandedSections} setExpandedSections={setExpandedSections} />
+  </div>
+  <div className="relative flex-1 overflow-auto pt-16 md:pt-8 pb-28 pl-4 md:pl-8 pr-4 md:pr-8">
    {children}
   </div>
  </div>
@@ -3378,19 +3392,19 @@ const activityLogsByPersona: Record<Persona, { action: string; dept: string; tim
  * rough time-saved estimate based on the manual equivalent.
  */
 const ACTION_TIME_SAVED: Record<string, number> = {
- "Sent": 4,          // drafting + sending a Slack message manually
- "Pulled": 8,        // navigating dashboards, exporting data
- "Generated": 12,    // writing an agenda from scratch
- "Dispatched": 6,    // configuring + sending a survey
- "Auto-archived": 3, // housekeeping completed items
- "Refreshed": 5,     // manually refreshing dashboards
- "Flagged": 7,       // reviewing data to spot issues
- "Prepared": 15,     // building a 1:1 agenda from signals
- "Detected": 10,     // reviewing activity logs manually
- "Updated": 5,       // manual data entry / profile updates
- "Reminded": 3,      // setting up and sending reminders
- "Noted": 2,         // checking calendars / dates
- "Added": 4,         // manually editing agendas
+ "Sent": 18,          // drafting + sending a Slack message manually
+ "Pulled": 40,        // navigating dashboards, exporting data
+ "Generated": 60,     // writing an agenda from scratch
+ "Dispatched": 30,    // configuring + sending a survey
+ "Auto-archived": 15, // housekeeping completed items
+ "Refreshed": 25,     // manually refreshing dashboards
+ "Flagged": 35,       // reviewing data to spot issues
+ "Prepared": 55,      // building a 1:1 agenda from signals
+ "Detected": 40,      // reviewing activity logs manually
+ "Updated": 25,       // manual data entry / profile updates
+ "Reminded": 15,      // setting up and sending reminders
+ "Noted": 10,         // checking calendars / dates
+ "Added": 18,         // manually editing agendas
 };
 
 /** Estimate total minutes saved from a list of actions */
@@ -3404,7 +3418,8 @@ function estimateTimeSaved(actions: { action: string }[]): number {
 const ActivityLogModal = ({ persona, onClose }: { persona: Persona; onClose: () => void }) => {
  const actions = activityLogsByPersona[persona] || [];
  const minutesSaved = estimateTimeSaved(actions);
- const hoursSaved = (minutesSaved / 60).toFixed(1);
+ // Project weekly savings → monthly (~4.3 weeks/month)
+ const hoursSaved = (minutesSaved * 4.3 / 60).toFixed(1);
 
  return (
   /* Backdrop */
@@ -3422,8 +3437,7 @@ const ActivityLogModal = ({ persona, onClose }: { persona: Persona; onClose: () 
     {/* Header */}
     <div className="flex items-center justify-between px-6 py-5 border-b border-border">
      <div className="flex items-center gap-2.5">
-      <Sparkles className="w-4 h-4 text-[#6366F1]" />
-      <h2 className="text-[17px] font-semibold tracking-tight text-card-foreground">What Workleap has done for you</h2>
+      <h2 className="text-[17px] font-semibold tracking-tight text-card-foreground">See what Workleap has done for you</h2>
      </div>
      <button onClick={onClose} aria-label="Close activity log" className="p-2.5 rounded-xl hover:bg-secondary transition-colors min-h-[36px] min-w-[36px]">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -3432,22 +3446,22 @@ const ActivityLogModal = ({ persona, onClose }: { persona: Persona; onClose: () 
 
     {/* ROI banner */}
     <div className="px-6 py-4 bg-[#6366F1]/[0.04] border-b border-border/40">
-     <div className="flex items-center gap-3">
-      <div className="flex flex-col">
+     <div className="flex items-center justify-center gap-6">
+      <div className="flex flex-col items-center text-center">
        <span className="text-[24px] font-semibold tracking-tight text-foreground" style={{ fontFamily: "Lora, Georgia, serif" }}>
         ~{minutesSaved} min
        </span>
        <span className="text-[12px] text-muted-foreground">saved this week</span>
       </div>
-      <span className="text-muted-foreground/30 text-[20px] font-light mx-2 select-none">|</span>
-      <div className="flex flex-col">
+      <span className="text-muted-foreground/30 text-[20px] font-light select-none">|</span>
+      <div className="flex flex-col items-center text-center">
        <span className="text-[24px] font-semibold tracking-tight text-foreground" style={{ fontFamily: "Lora, Georgia, serif" }}>
         {actions.length}
        </span>
        <span className="text-[12px] text-muted-foreground">actions taken</span>
       </div>
-      <span className="text-muted-foreground/30 text-[20px] font-light mx-2 select-none">|</span>
-      <div className="flex flex-col">
+      <span className="text-muted-foreground/30 text-[20px] font-light select-none">|</span>
+      <div className="flex flex-col items-center text-center">
        <span className="text-[24px] font-semibold tracking-tight text-foreground" style={{ fontFamily: "Lora, Georgia, serif" }}>
         ~{hoursSaved} hrs
        </span>

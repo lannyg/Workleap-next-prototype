@@ -702,36 +702,24 @@ const mono = "'SF Mono', 'Fira Code', Menlo, Consolas, monospace";
  *                 that navigates back to the parent page.
  */
 export const OrgHealthHeader = ({ title, subtitle, onBack }: { title: string; subtitle?: string; onToggleLog?: () => void; onBack?: () => void }) => (
- <div className="mb-8">
-  {/* Top row: logo | parent page title */}
-  <div className="flex items-center mb-4">
-   <div className="flex items-center gap-3">
-    <div className="flex items-center gap-2">
-     <Leaf className="w-5 h-5 text-foreground opacity-70" />
-     <span className="text-[15px] font-semibold tracking-tight text-foreground">Urban Wonders</span>
-    </div>
-    <span className="text-muted-foreground/30 text-[16px] font-light select-none">|</span>
-    {/* Parent page name — clickable when on a child page */}
-    {onBack ? (
-     <button onClick={onBack} className="text-[15px] font-medium text-foreground hover:text-foreground/70 transition-colors">
-      {title}
-     </button>
-    ) : (
-     <span className="text-[15px] font-medium text-foreground">{title}</span>
-    )}
-   </div>
+ <div className="mb-8 pt-4 md:pt-14">
+  {/* Breadcrumb row — always reserves space so the H1 stays in a fixed position */}
+  <div className="mb-3 min-h-[28px] flex items-center -ml-0.5">
+   {onBack && (
+    <button
+     onClick={onBack}
+     className="flex items-center gap-1.5 text-[13px] text-muted-foreground hover:text-foreground transition-colors"
+     aria-label={`Back to ${title}`}
+    >
+     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6" /></svg>
+     <span>{title}</span>
+    </button>
+   )}
   </div>
-  {/* Subheader row: H1 left (with optional breadcrumb above), date right */}
+
+  {/* Title row: H1 left, date right */}
   <div className="flex items-end justify-between">
-   <div>
-    {onBack && (
-     <button onClick={onBack} className="flex items-center gap-1.5 text-[12px] text-muted-foreground hover:text-foreground transition-colors mb-2 -ml-0.5 min-h-[28px]">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6" /></svg>
-      <span>{title}</span>
-     </button>
-    )}
-    <h1 className="text-[42px] leading-none tracking-tight text-foreground" style={{ fontFamily: "var(--font-editorial-wide)" }}>{subtitle || title}</h1>
-   </div>
+   <h1 className="text-[42px] leading-none tracking-tight text-foreground" style={{ fontFamily: "var(--font-editorial-wide)" }}>{subtitle || title}</h1>
    <span className="text-[12px] font-medium tracking-[0.2em] uppercase text-muted-foreground shrink-0 ml-6" style={{ fontFamily: mono }}>MAR 26, 2026</span>
   </div>
  </div>
@@ -1231,8 +1219,8 @@ const NadiaHomeContent = ({ onToggleActivity, onNavigate }: { onSelectDept?: (na
     );
    })()}
 
-   {/* ─── ON THE HORIZON ─── */}
-   {(() => {
+   {/* ─── ON THE HORIZON (hidden — styling too similar to action tiles, causing cognitive dissonance) ─── */}
+   {false && (() => {
     const horizonItems = [
      {
       id: "offsite",
@@ -1545,16 +1533,18 @@ const NadiaHomeContent = ({ onToggleActivity, onNavigate }: { onSelectDept?: (na
           <text x="70" y="90" textAnchor="middle" dominantBaseline="central" fill="hsl(var(--muted-foreground))" fontSize="14" fontWeight="500">10</text>
          </svg>
         </div>
-        {/* Delta + benchmark below donut */}
-        <div className="flex items-center gap-3 mt-2">
-         <span className="text-[13px] font-semibold" style={{ color: "#DC2626" }}>↓ 0.4 pts</span>
-         <span className="text-[12px] text-muted-foreground">·</span>
-         <span className="text-[12px] text-muted-foreground" style={monoFont}>Benchmark 7.5</span>
-        </div>
+        {/* Qualifier below donut */}
+        <span className="text-[14px] font-medium text-muted-foreground mt-1">Good</span>
        </div>
 
        {/* Right: 12-month trend chart with variable benchmark line */}
        <div className="flex-1 min-w-0">
+        {/* Delta + benchmark — top right of trend area */}
+        <div className="flex items-center justify-end gap-3 mb-2">
+         <span className="text-[13px] font-semibold" style={{ color: "#DC2626" }}>↓ 0.4 pts</span>
+         <span className="text-[12px] text-muted-foreground">·</span>
+         <span className="text-[12px] text-muted-foreground" style={monoFont}>Benchmark 7.5</span>
+        </div>
         <div className="h-[150px]">
          <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={[
@@ -1625,7 +1615,7 @@ const NadiaHomeContent = ({ onToggleActivity, onNavigate }: { onSelectDept?: (na
       </div>
 
       {/* Department breakdown — mini horizontal bars */}
-      <div className="mt-5 pt-4 border-t border-border/30">
+      <div className="mt-5">
        <div className="grid grid-cols-6 gap-3">
         {[
          { name: "Eng", score: 6.8, color: "#DC2626" },
@@ -1721,7 +1711,7 @@ const NadiaHomeContent = ({ onToggleActivity, onNavigate }: { onSelectDept?: (na
       </div>
 
       {/* Footer */}
-      <div className="flex items-center justify-between mt-3 pt-2 border-t border-border/30">
+      <div className="flex items-center justify-between mt-3">
        <span className="text-[12px] text-muted-foreground" style={monoFont}>47 responses</span>
        <span className="text-[12px] font-medium" style={{ color: "#2563EB" }}>↑ 3% this month</span>
       </div>
@@ -1796,7 +1786,7 @@ const NadiaHomeContent = ({ onToggleActivity, onNavigate }: { onSelectDept?: (na
       </div>
 
       {/* Footer */}
-      <div className="flex items-center justify-between mt-3 pt-2 border-t border-border/30">
+      <div className="flex items-center justify-between mt-3">
        <span className="text-[12px] text-muted-foreground" style={monoFont}>6-week trend</span>
        <span className="text-[12px] font-medium text-muted-foreground">Eng lowest</span>
       </div>
@@ -1865,7 +1855,7 @@ const NadiaHomeContent = ({ onToggleActivity, onNavigate }: { onSelectDept?: (na
       </div>
 
       {/* Footer */}
-      <div className="flex items-center justify-between mt-3 pt-2 border-t border-border/30">
+      <div className="flex items-center justify-between mt-3">
        <span className="text-[12px] text-muted-foreground" style={monoFont}>This quarter</span>
        <span className="text-[12px] font-medium text-muted-foreground">5 in Eng</span>
       </div>
