@@ -145,10 +145,7 @@ export default function MyTeamPage() {
               </span>
             </div>
             {/* Intro line */}
-            <p
-              className="mt-2 mb-10 text-2xl text-foreground/65 font-normal"
-              style={{ fontFamily: "var(--font-editorial-wide)" }}
-            >
+            <p className="mt-3 mb-8 text-[17px] text-foreground/60 font-normal">
               Here&apos;s what your team needs this week. And what Workleap has been watching.
             </p>
           </header>
@@ -161,7 +158,7 @@ export default function MyTeamPage() {
                 <div
                   key={item.id}
                   className={cn(
-                    "flex items-start py-4 pl-3 rounded-lg transition-colors hover:bg-foreground/[0.02]",
+                    "flex items-start py-4 pl-3 transition-colors hover:bg-foreground/[0.02]",
                     item.borderClass,
                     i < ZONE1_ITEMS.length - 1 && "border-b border-foreground/[0.06]"
                   )}
@@ -230,7 +227,7 @@ export default function MyTeamPage() {
                       {item.context}
                     </p>
                     {item.severity && (
-                      <p className="mt-0.5 text-[13px] text-signal-amber/80">
+                      <p className="mt-0.5 text-[13px] text-signal-amber">
                         {item.severity}
                       </p>
                     )}
