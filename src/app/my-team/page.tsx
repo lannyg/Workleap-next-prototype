@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { Check, Sparkles, X } from "lucide-react";
+import { Check, Clock, MoreHorizontal, Sparkles, X } from "lucide-react";
 import { WeekTimeline } from "@/components/week-timeline";
 import { DashboardWidgets } from "@/components/dashboard-widgets";
 import { useUser } from "@/components/user-context";
@@ -75,6 +75,8 @@ const ZONE3_LS_KEY = "wl-zone3-open";
 const INTRO_COPY =
   "Jordan and Nina need your attention this week. I\u2019ve also flagged 3 signals worth a look, and handled 2 things while you were out.";
 
+const HEADER_BG = "#1c1f2e";
+
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function focusAIInputWithQuestion(question: string) {
@@ -113,9 +115,15 @@ function SenderRow({ timestamp = "Today, 7:02 AM" }: { timestamp?: string }) {
   );
 }
 
-// ─── Undo toast (same design as notification tray dismiss toast) ───────────────
+// ─── Brief toast (dismiss + snooze, same design as notification tray) ─────────
 
-function BriefUndoToast({ onUndo }: { onUndo: () => void }) {
+interface BriefToastProps {
+  message: string;
+  canUndo: boolean;
+  onUndo: () => void;
+}
+
+function BriefToast({ message, canUndo, onUndo }: BriefToastProps) {
   const [barActive, setBarActive] = useState(false);
   const [mounted, setMounted]     = useState(false);
 
@@ -139,13 +147,15 @@ function BriefUndoToast({ onUndo }: { onUndo: () => void }) {
       style={{ position: "fixed", bottom: 24, right: 24, zIndex: 70 }}
     >
       <div className="flex items-center justify-between px-3 py-2.5">
-        <span className="text-sm text-foreground/70">Item removed</span>
-        <button
-          onClick={onUndo}
-          className="ml-4 text-sm font-medium text-[var(--sidebar-primary)] hover:underline"
-        >
-          Undo
-        </button>
+        <span className="text-sm text-foreground/70">{message}</span>
+        {canUndo && (
+          <button
+            onClick={onUndo}
+            className="ml-4 text-sm font-medium text-[var(--sidebar-primary)] hover:underline"
+          >
+            Undo
+          </button>
+        )}
       </div>
       <div
         style={{
@@ -167,15 +177,22 @@ function BriefUndoToast({ onUndo }: { onUndo: () => void }) {
 export default function MyTeamPage() {
   const { activeUser } = useUser();
 
-  const [variant, setVariant]         = useState<Variant>("delivered");
-  const [zone3Open, setZone3Open]     = useState(true);
+  const [variant, setVariant]           = useState<Variant>("delivered");
+  const [zone3Open, setZone3Open]       = useState(true);
   const [zone3Mounted, setZone3Mounted] = useState(false);
 
-  // Dismiss state
+  // Dismiss / snooze state
   const [dismissedIds, setDismissedIds] = useState<Set<string>>(new Set());
-  const [lastDismissed, setLastDismissed] = useState<string | null>(null);
-  const [undoKey, setUndoKey]           = useState(0);
+  const [toastState, setToastState]     = useState<{
+    key: number;
+    message: string;
+    canUndo: boolean;
+    undoId: string | null;
+  } | null>(null);
   const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Zone 2 dropdown state
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
 
   useEffect(() => {
     const saved = localStorage.getItem(ZONE3_LS_KEY);
@@ -183,47 +200,58 @@ export default function MyTeamPage() {
     setZone3Mounted(true);
   }, []);
 
+  // Close Zone 2 dropdown on outside click
+  useEffect(() => {
+    if (!openMenuId) return;
+    const handler = () => setOpenMenuId(null);
+    document.addEventListener("click", handler);
+    return () => document.removeEventListener("click", handler);
+  }, [openMenuId]);
+
   const toggleZone3 = () => {
     const next = !zone3Open;
     setZone3Open(next);
     localStorage.setItem(ZONE3_LS_KEY, String(next));
   };
 
-  const handleDismissRow = (id: string) => {
+  const handleDismissRow = (id: string, type: "dismiss" | "snooze" = "dismiss") => {
     setDismissedIds((prev) => new Set([...prev, id]));
-    setLastDismissed(id);
-    setUndoKey((k) => k + 1);
     if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
-    undoTimerRef.current = setTimeout(() => setLastDismissed(null), 4000);
+    const canUndo = type === "dismiss";
+    setToastState({
+      key: (toastState?.key ?? 0) + 1,
+      message: type === "snooze" ? "Snoozed for 3 days" : "Item removed",
+      canUndo,
+      undoId: canUndo ? id : null,
+    });
+    undoTimerRef.current = setTimeout(() => setToastState(null), 4000);
   };
 
   const handleUndoDismiss = () => {
-    if (lastDismissed) {
+    if (toastState?.undoId) {
       setDismissedIds((prev) => {
         const next = new Set(prev);
-        next.delete(lastDismissed);
+        next.delete(toastState.undoId!);
         return next;
       });
-      setLastDismissed(null);
+      setToastState(null);
       if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
     }
   };
 
   // ── Shared row renderers ──────────────────────────────────────────────────
-  // Fix 4: Zone 2 + Zone 3 rows have no borderClass
-  // Fix 5: Zone 1 rows always show detail, no chevron
-  // Fix 6: every row has a dismiss X button (group-hover)
 
   const renderZone1 = () =>
-    ZONE1_ITEMS.filter((item) => !dismissedIds.has(item.id)).map((item, i, arr) => (
+    ZONE1_ITEMS.filter((item) => !dismissedIds.has(item.id)).map((item) => (
+      // Fix 2: left/right split. Fix 3: no border-b, only left accent border.
       <div
         key={item.id}
         className={cn(
-          "group flex items-start py-4 pl-3 transition-colors hover:bg-foreground/[0.02]",
-          item.borderClass,
-          i < arr.length - 1 && "border-b border-foreground/[0.06]"
+          "group flex items-start justify-between gap-3 py-3 pl-3",
+          item.borderClass
         )}
       >
+        {/* Left — text block */}
         <div className="min-w-0 flex-1">
           <p className="text-[15px] font-medium text-foreground leading-snug">
             {item.title}
@@ -235,16 +263,20 @@ export default function MyTeamPage() {
             {item.detail}
           </p>
         </div>
-        <button className="mx-3 shrink-0 self-start rounded-full border border-foreground/[0.12] bg-foreground/[0.06] px-4 py-2 text-[14px] font-medium text-foreground transition-colors hover:border-foreground/[0.25]">
-          {item.cta}
-        </button>
-        <button
-          onClick={() => handleDismissRow(item.id)}
-          className="shrink-0 self-center opacity-0 group-hover:opacity-100 transition-opacity duration-150 text-muted-foreground hover:text-foreground"
-          aria-label="Dismiss"
-        >
-          <X className="h-3.5 w-3.5" />
-        </button>
+
+        {/* Right — CTA + dismiss */}
+        <div className="flex flex-shrink-0 items-center gap-2">
+          <button className="shrink-0 rounded-full border border-foreground/[0.12] bg-foreground/[0.06] px-4 py-2 text-[14px] font-medium text-foreground transition-colors hover:border-foreground/[0.25]">
+            {item.cta}
+          </button>
+          <button
+            onClick={() => handleDismissRow(item.id)}
+            className="cursor-pointer p-1 opacity-0 transition-opacity duration-150 group-hover:opacity-100 text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+            aria-label="Dismiss"
+          >
+            <X size={14} />
+          </button>
+        </div>
       </div>
     ));
 
@@ -253,10 +285,11 @@ export default function MyTeamPage() {
       <div
         key={item.id}
         className={cn(
-          "group flex items-start py-4",
+          "group flex items-start justify-between gap-3 py-4",
           i < arr.length - 1 && "border-b border-foreground/[0.06]"
         )}
       >
+        {/* Left — text block */}
         <div className="min-w-0 flex-1">
           <p className="text-[15px] font-medium text-foreground/75 leading-snug">
             {item.title}
@@ -268,19 +301,52 @@ export default function MyTeamPage() {
             <p className="mt-0.5 text-[13px] text-signal-amber">{item.severity}</p>
           )}
         </div>
-        <button
-          onClick={() => focusAIInputWithQuestion(item.askQuestion)}
-          className="mx-3 shrink-0 self-start mt-0.5 cursor-pointer text-[13px] font-medium text-[var(--sidebar-primary)] hover:underline"
-        >
-          Ask Workleap →
-        </button>
-        <button
-          onClick={() => handleDismissRow(item.id)}
-          className="shrink-0 self-center opacity-0 group-hover:opacity-100 transition-opacity duration-150 text-muted-foreground hover:text-foreground"
-          aria-label="Dismiss"
-        >
-          <X className="h-3.5 w-3.5" />
-        </button>
+
+        {/* Right — Ask Workleap + snooze/dismiss dropdown */}
+        <div className="flex flex-shrink-0 items-center gap-2">
+          <button
+            onClick={() => focusAIInputWithQuestion(item.askQuestion)}
+            className="cursor-pointer text-[13px] font-medium text-[var(--sidebar-primary)] hover:underline"
+          >
+            Ask Workleap →
+          </button>
+
+          {/* Dropdown trigger */}
+          <div className="relative">
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                setOpenMenuId(openMenuId === item.id ? null : item.id);
+              }}
+              className="cursor-pointer p-1 opacity-0 transition-opacity duration-150 group-hover:opacity-100 text-[var(--muted-foreground)]"
+              aria-label="More options"
+            >
+              <MoreHorizontal size={14} />
+            </button>
+
+            {openMenuId === item.id && (
+              <div
+                className="absolute right-0 top-full z-50 mt-1 w-[160px] rounded-lg border border-border bg-card p-1 shadow-md"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <button
+                  onClick={() => { handleDismissRow(item.id, "dismiss"); setOpenMenuId(null); }}
+                  className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-[var(--foreground)] hover:bg-[var(--accent)] cursor-pointer"
+                >
+                  <X size={13} />
+                  Dismiss
+                </button>
+                <button
+                  onClick={() => { handleDismissRow(item.id, "snooze"); setOpenMenuId(null); }}
+                  className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-[var(--foreground)] hover:bg-[var(--accent)] cursor-pointer"
+                >
+                  <Clock size={13} />
+                  Snooze 3 days
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
     ));
 
@@ -304,17 +370,10 @@ export default function MyTeamPage() {
                   {item.context}
                 </p>
               </div>
-              <div className="mx-3 flex shrink-0 items-center gap-1 text-[12px] font-medium text-foreground/50 uppercase tracking-wide">
+              <div className="ml-3 flex shrink-0 items-center gap-1 text-[12px] font-medium text-foreground/50 uppercase tracking-wide">
                 <Check className="h-3 w-3" />
                 Done
               </div>
-              <button
-                onClick={() => handleDismissRow(item.id)}
-                className="shrink-0 opacity-0 group-hover:opacity-100 transition-opacity duration-150 text-muted-foreground hover:text-foreground"
-                aria-label="Dismiss"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
             </div>
           ))}
         </div>
@@ -324,35 +383,34 @@ export default function MyTeamPage() {
           onClick={toggleZone3}
           className="text-[12px] text-muted-foreground/35 transition-colors hover:text-muted-foreground"
         >
-          {zone3Open ? "↑ Hide" : `↓ Show more`}
+          {zone3Open ? "↑ Hide" : "↓ Show more"}
         </button>
       </div>
     </>
   );
 
   // ── Variation A — Delivered ───────────────────────────────────────────────
-  // Fix 1: explicit dark header bg + white text
-  // Fix 2: text-3xl greeting, mt-3
-  // Fix 3: speech bubble pointer, rounded-bl-none on card
 
   const VariationA = (
     <div className="rounded-t-2xl rounded-tr-2xl rounded-br-2xl rounded-bl-none border border-border bg-card">
-      {/* Card header — dark agent panel with speech bubble pointer */}
+      {/* Card header — Fix 1: hardcoded dark bg */}
       <div
         className="relative rounded-t-2xl px-6 py-5"
-        style={{ backgroundColor: "var(--sidebar-accent, #1e1f2e)" }}
+        style={{ backgroundColor: HEADER_BG }}
       >
         <div className="flex items-center gap-1.5">
-          <Sparkles className="h-4 w-4 text-white/50" />
-          <span className="text-xs text-white/50">Workleap</span>
-          <span className="ml-auto text-xs text-white/50">Today, 7:02 AM</span>
+          <Sparkles className="h-4 w-4" style={{ color: "rgba(255,255,255,0.5)" }} />
+          <span className="text-xs" style={{ color: "rgba(255,255,255,0.5)" }}>Workleap</span>
+          <span className="ml-auto text-xs" style={{ color: "rgba(255,255,255,0.5)" }}>Today, 7:02 AM</span>
         </div>
-        <p className="mt-3 text-3xl font-serif font-normal text-white leading-snug">
+        <p className="mt-3 text-3xl font-serif font-normal leading-snug" style={{ color: "#ffffff" }}>
           Good morning, {activeUser.manager.firstName}
         </p>
-        <p className="mt-1 text-sm text-white/75 leading-relaxed">{INTRO_COPY}</p>
+        <p className="mt-1 text-sm leading-relaxed" style={{ color: "rgba(255,255,255,0.75)" }}>
+          {INTRO_COPY}
+        </p>
 
-        {/* Speech bubble tail — points down-left */}
+        {/* Speech bubble tail — Fix 1: color matches header */}
         <div
           style={{
             position: "absolute",
@@ -362,7 +420,7 @@ export default function MyTeamPage() {
             height: 0,
             borderLeft: "10px solid transparent",
             borderRight: "0px solid transparent",
-            borderTop: "10px solid var(--sidebar-accent, #1e1f2e)",
+            borderTop: `10px solid ${HEADER_BG}`,
           }}
         />
       </div>
@@ -370,10 +428,10 @@ export default function MyTeamPage() {
       {/* Card body */}
       <div className="px-6 py-6">
         {renderZone1()}
-        <div className="border-t border-border my-4" />
+        <div className="my-4 border-t border-border" />
         <ZoneLabel>On your radar</ZoneLabel>
         {renderZone2()}
-        <div className="border-t border-border my-4" />
+        <div className="my-4 border-t border-border" />
         <ZoneLabel>Handled by Workleap</ZoneLabel>
         {renderZone3()}
       </div>
@@ -493,9 +551,14 @@ export default function MyTeamPage() {
         </div>
       </div>
 
-      {/* Undo toast */}
-      {lastDismissed && (
-        <BriefUndoToast key={undoKey} onUndo={handleUndoDismiss} />
+      {/* Brief toast */}
+      {toastState && (
+        <BriefToast
+          key={toastState.key}
+          message={toastState.message}
+          canUndo={toastState.canUndo}
+          onUndo={handleUndoDismiss}
+        />
       )}
     </div>
   );
