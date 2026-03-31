@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import { Sparkles, X, Leaf, Lightbulb } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Area, AreaChart } from "recharts";
@@ -720,7 +720,7 @@ export const OrgHealthHeader = ({ title, subtitle, onBack }: { title: string; su
   {/* Title row: H1 left, date right */}
   <div className="flex items-end justify-between">
    <h1 className="text-[42px] leading-none tracking-tight text-foreground" style={{ fontFamily: "var(--font-editorial-wide)" }}>{subtitle || title}</h1>
-   <span className="text-[12px] font-medium tracking-[0.2em] uppercase text-muted-foreground shrink-0 ml-6" style={{ fontFamily: mono }}>MAR 26, 2026</span>
+   <span className="text-[12px] font-medium tracking-[0.2em] uppercase text-muted-foreground shrink-0 ml-6" style={{ fontFamily: mono }}>MAR 30, 2026</span>
   </div>
  </div>
 );
@@ -732,7 +732,7 @@ const PageHeaderLocal = OrgHealthHeader;
 // Nadia home page content — tiles, charts, and interactive details
 // ═════════════════════════════════════════════════════════════════════════════
 
-const NadiaHomeContent = ({ onToggleActivity, onNavigate }: { onSelectDept?: (name: string) => void; onToggleActivity: () => void; onNavigate?: (target: string) => void; selectedDept?: string | null; drawerOpen?: boolean; }) => {
+const NadiaHomeContent = ({ onToggleActivity, onNavigate, openBriefing, onBriefingOpened }: { onSelectDept?: (name: string) => void; onToggleActivity: () => void; onNavigate?: (target: string) => void; selectedDept?: string | null; drawerOpen?: boolean; openBriefing?: boolean; onBriefingOpened?: () => void; }) => {
  const [expandedDept, setExpandedDept] = useState<string | null>("Engineering"); // Hero expanded by default
  const [expandVisible, setExpandVisible] = useState(true); // Start visible since hero is auto-expanded
  const [scheduleModal, setScheduleModal] = useState<{ deptName: string; action: NarrativeData["action"] } | null>(null);
@@ -742,6 +742,14 @@ const NadiaHomeContent = ({ onToggleActivity, onNavigate }: { onSelectDept?: (na
  const [shareModal, setShareModal] = useState<{ metric: string; deptName?: string } | null>(null);
  // Leadership briefing share modal — the generative output Nadia takes to her exec meeting
  const [briefingModal, setBriefingModal] = useState(false);
+ // Auto-open briefing modal when triggered from email modal "Download Briefing" CTA.
+ // Note: we intentionally do NOT call onBriefingOpened here — doing so would trigger an
+ // App re-render that causes Layout (defined inside App) to re-instantiate, which
+ // unmounts this component and resets briefingModal back to false before it renders.
+ // The flag is reset externally via handleNavigate when the user navigates away.
+ useEffect(() => {
+  if (openBriefing) setBriefingModal(true);
+ }, [openBriefing]);
  const [signalsOpen, setSignalsOpen] = useState(false); // Progressive disclosure for converging signals
  // Track dismissed/snoozed tiles — these collapse into a "completed" row
  const [dismissedTiles, setDismissedTiles] = useState<Record<string, "snoozed" | "dismissed">>({});
@@ -2449,13 +2457,17 @@ const NadiaHomeContent = ({ onToggleActivity, onNavigate }: { onSelectDept?: (na
 export default function OrgHealth({
  onNavigate: _externalNavigate,
  onToggleLog,
+ openBriefing,
+ onBriefingOpened,
 }: {
  onNavigate?: (target: string) => void;
  onToggleLog?: () => void;
+ openBriefing?: boolean;
+ onBriefingOpened?: () => void;
 } = {}) {
  // Activity Log drawer is now managed by WLNextLayout in App.tsx.
  // OrgHealth just renders the page content and calls onToggleLog when the Log button is clicked.
  return (
-  <NadiaHomeContent onToggleActivity={onToggleLog || (() => {})} onNavigate={_externalNavigate} />
+  <NadiaHomeContent onToggleActivity={onToggleLog || (() => {})} onNavigate={_externalNavigate} openBriefing={openBriefing} onBriefingOpened={onBriefingOpened} />
  );
 }
