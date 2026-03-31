@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { ChevronRight, Check } from "lucide-react";
+import { ChevronRight, Check, Sparkles } from "lucide-react";
 import { WeekTimeline } from "@/components/week-timeline";
 import { DashboardWidgets } from "@/components/dashboard-widgets";
 import { useUser } from "@/components/user-context";
@@ -131,27 +131,30 @@ export default function MyTeamPage() {
       <div className="w-full">
         <div className="mx-auto max-w-3xl px-8 pt-20 pb-32">
 
-          {/* Greeting */}
-          <header className="animate-entrance">
-            <div className="flex items-baseline justify-between gap-4">
-              <h1
-                className="text-[42px] leading-none tracking-tight text-foreground"
-                style={{ fontFamily: "var(--font-editorial-wide)" }}
+          {/* Agent message bubble */}
+          <div className="animate-entrance">
+            {/* Sender row */}
+            <div className="mb-2 flex items-center gap-1.5">
+              <Sparkles className="h-4 w-4 text-muted-foreground/60" />
+              <span className="text-xs text-muted-foreground">Workleap</span>
+              <span className="ml-auto text-xs text-muted-foreground">Today, 7:02 AM</span>
+            </div>
+
+            {/* Bubble */}
+            <div className="inline-block max-w-2xl rounded-tr-2xl rounded-br-2xl rounded-bl-2xl rounded-tl-sm bg-sidebar-accent px-5 py-4">
+              <p
+                className="text-xl font-serif leading-snug text-sidebar-accent-foreground"
               >
                 Good morning, {activeUser.manager.firstName}
-              </h1>
-              <span className="shrink-0 text-[13px] text-muted-foreground/50">
-                Monday, March 17
-              </span>
+              </p>
+              <p className="mt-2 text-sm font-normal text-sidebar-accent-foreground/80 leading-relaxed">
+                Jordan and Nina need your attention this week. I&apos;ve also flagged 3 signals worth a look, and handled 2 things while you were out.
+              </p>
             </div>
-            {/* Intro line */}
-            <p className="mt-3 mb-8 text-[17px] text-foreground/60 font-serif">
-              Here&apos;s what your team needs this week. And what Workleap has been watching.
-            </p>
-          </header>
+          </div>
 
           {/* ── Zone 1 — Act on these ───────────────────────────────────────── */}
-          <div>
+          <div className="mt-6">
             {ZONE1_ITEMS.map((item, i) => {
               const isExpanded = expandedRows.has(item.id);
               return (
