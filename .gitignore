@@ -29,3 +29,10 @@ SESSION-SUMMARY.docx
 apply-changes.py
 apply-changes.sh
 navigation-research.md
+
+# Kevin's prototype reference
+kevin-prototype.zip
+kevin-prototype/
+
+# Local Claude settings
+.claude/settings.local.json

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Leaf, Sparkles, Home, Users, ArrowUp, ChevronDown, ChevronRight, HeartPulse, Activity, TrendingUp, Settings } from "lucide-react";
+import { Leaf, Sparkles, Home, Users, ArrowUp, ChevronDown, ChevronRight, HeartPulse, Activity, TrendingUp, Settings, Sun, Monitor, Moon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ResponsiveContainer, AreaChart, Area, BarChart, Bar } from "recharts";
 import OrgHealth, { OrgHealthHeader } from "@/components/OrgHealth";
@@ -533,12 +533,24 @@ const MeetingSidebar = ({ persona, activeNav = "home", onNavigate, onPersonaChan
 
  const sidebarContent = (
   <>
-   {/* Logo */}
-   <div className="px-5 pt-7 pb-6">
-    <svg width="90" height="17" viewBox="0 0 1016 196" fill="none" xmlns="http://www.w3.org/2000/svg" className="text-sidebar-foreground">
-     <path d="M274.719 34.4487C237.552 34.4487 211.338 59.1129 211.338 97.2201C211.338 134.665 235.757 161.561 274.719 161.561C312.093 161.561 338.09 136.235 338.09 97.2201C338.09 60.9091 313.483 34.4487 274.719 34.4487ZM274.719 132.642C257.246 132.642 246.048 118.736 246.048 97.2201C246.048 76.6019 257.246 63.367 274.719 63.367C292.192 63.367 303.4 76.6019 303.4 97.2201C303.428 118.736 292.23 132.642 274.747 132.642H274.719ZM560.986 34.4487H518.631L472.733 83.0398V0H438.231V158.64H472.761V122.716L490.385 105.303L523.829 158.602H563.518L514.587 81.5272L560.986 34.4487ZM574.008 158.64H608.519V0H574.017L574.008 158.64ZM844.616 56.3147C837.415 43.1553 822.21 34.4487 803.887 34.4487C772.513 34.4487 750.098 60.2379 750.098 97.4564C750.098 135.337 772.513 161.561 804.34 161.561C820.245 161.561 833.465 155.066 841.082 144.299V158.64H875.593V37.3698H847.479L844.616 56.3147ZM813.063 133.087C796.478 133.087 785.053 118.283 785.015 97.0972C785.015 76.375 796.45 61.7883 813.053 61.7883C829.657 61.7883 841.082 76.1482 841.082 96.6434C841.082 118.046 829.628 133.077 813.063 133.087ZM962.22 34.477C943.888 34.477 928.692 43.1459 921.501 56.3241L918.666 37.4171H890.552V195.981H925.054V144.327C932.671 155.085 945.957 161.589 961.805 161.589C993.632 161.589 1016.03 135.356 1016.03 97.4753C1016 60.2662 993.604 34.477 962.22 34.477ZM953.007 133.096C936.413 133.096 924.978 118.292 924.978 97.1728C924.978 77.0084 936.403 62.8754 953.007 62.8754C969.61 62.8754 981.045 77.2259 981.045 97.6266C981.045 118.519 969.61 133.096 953.007 133.096ZM681.312 34.4487C645.26 34.4487 619.944 60.6727 619.944 98.5341C619.944 135.724 646.158 161.485 683.523 161.561C709.709 161.561 729.261 149.044 737.7 126.847L706.581 119.663C703.226 128.171 693.634 133.087 682.673 133.087C666.542 133.087 656.392 122.092 653.954 105.955H739.779L740.053 102.731C740.516 97.8424 740.516 92.9204 740.053 88.0312C736.651 54.405 712.723 34.4487 681.312 34.4487ZM655.277 85.3086C658.689 70.7786 669.14 61.7883 681.633 61.7883C694.806 61.7883 704.152 69.6441 705.957 85.3086H655.277ZM379.717 61.136L376.117 37.332H348.003V158.64H382.514V100.132C382.514 79.7216 396.859 67.6211 421.051 67.6211H426.211V34.4487H422.752C401.093 34.4487 387.939 43.0135 379.717 61.136ZM180.418 37.332L152.068 123.567L125.344 37.3698H91.6738L64.8643 144.043L36.2783 37.3698H0L43.6492 196.009H81.1371L108.542 88.8159L134.435 161.608H174.484L216.715 37.4171L180.418 37.332Z" fill="currentColor"/>
+   {/* Logo + org branding */}
+   <div className="flex items-center gap-2 px-5 pt-6 pb-2">
+    {/* Workleap logo mark — theme-aware (light bg on light, blue bg on dark) */}
+    <svg width="28" height="28" viewBox="0 0 316 316" fill="none" xmlns="http://www.w3.org/2000/svg" className="shrink-0 rounded-lg">
+     <rect width="316" height="316" rx="67.68" className="fill-[#F0E9E1] dark:fill-[#2545FF]" />
+     <path fillRule="evenodd" clipRule="evenodd" d="M154.658 170.601L134.237 239.846C134.052 240.472 133.662 241.005 133.149 241.395C132.626 241.785 132.001 241.99 131.354 242H90.6851C89.9158 242 89.1671 241.744 88.5619 241.282C87.9465 240.82 87.5054 240.164 87.3003 239.425L43 82H88.9004L112.656 168.836L137.601 84.554C137.827 83.8155 138.278 83.1693 138.893 82.7077C139.498 82.2564 140.247 82 141.017 82H179.44C180.086 82 180.722 82.2051 181.245 82.5847C181.768 82.9642 182.158 83.5078 182.342 84.1232L204.374 154.056L228.037 82H273.466L231.002 208.418C230.725 209.249 230.191 209.977 229.473 210.48C228.766 210.993 227.904 211.27 227.032 211.27H185.45C184.691 211.27 183.942 211.034 183.327 210.583C182.712 210.131 182.25 209.495 182.024 208.767L143.294 88.2055C143.212 87.9388 143.047 87.7132 142.822 87.5491C142.596 87.385 142.329 87.3029 142.053 87.3029C141.776 87.3029 141.509 87.3952 141.293 87.5593C141.078 87.7234 140.914 87.9594 140.832 88.226L110.163 192.725C126.216 189.012 141.15 181.935 154.658 170.601ZM187.307 206.47L202.836 156.784C198.672 144.394 191.184 143.553 180.691 149.245C176.434 151.943 174.485 153.194 169.613 156.856L184.804 206.48C184.886 206.746 185.06 206.982 185.286 207.146C185.512 207.311 185.789 207.403 186.066 207.403C186.343 207.403 186.619 207.311 186.845 207.146C187.071 206.982 187.235 206.746 187.327 206.48H187.307V206.47ZM105.65 193.638L92.9519 235.364C92.8801 235.62 92.716 235.846 92.5006 236C92.3365 236.123 92.1519 236.194 91.957 236.225C91.7621 236.256 91.557 236.225 91.3621 236.174C91.1672 236.123 91.0031 236 90.8595 235.856C90.7159 235.712 90.6236 235.528 90.562 235.343L80.069 195.074C88.4388 195.71 96.9727 195.146 105.64 193.638H105.65Z" className="fill-[#2545FF] dark:fill-[#F0E9E1]" />
     </svg>
-    <div className="text-[9px] font-semibold tracking-[0.2em] uppercase text-muted-foreground mt-1.5">NEXT</div>
+    {/* Org name button — navigates to the persona's home/landing page */}
+    <button
+     onClick={() => {
+      const home = persona === "nadia" ? "org-health" : persona === "connie" ? "team-health" : "home";
+      handleNav(home);
+     }}
+     className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 transition-colors hover:bg-sidebar-accent/50 cursor-pointer"
+    >
+     <Leaf className="h-4 w-4 text-foreground/70" />
+     <span className="text-[13px] font-semibold tracking-tight text-foreground">Urban Wonders</span>
+    </button>
    </div>
 
    {/* Nav items — supports expandable sub-navigation */}
@@ -607,33 +619,33 @@ const MeetingSidebar = ({ persona, activeNav = "home", onNavigate, onPersonaChan
 
    {/* Bottom: dark mode toggle + persona switcher */}
    <div className="mt-auto">
-    {/* Light / System / Dark theme toggle — 3-way pill switcher */}
+    {/* Light / System / Dark theme toggle — 3-way pill switcher with lucide icons */}
     <div className="mx-3 mb-3 flex items-center rounded-lg bg-secondary/50 p-1">
      {([
-      { value: "light" as const, label: "☀️" },
-      { value: "system" as const, label: "🖥" },
-      { value: "dark" as const, label: "🌙" },
+      { value: "light" as const, Icon: Sun },
+      { value: "system" as const, Icon: Monitor },
+      { value: "dark" as const, Icon: Moon },
      ]).map((opt) => (
       <button
        key={opt.value}
        onClick={() => setThemeMode(opt.value)}
-       className={`flex flex-1 items-center justify-center rounded-md py-1.5 text-xs transition-colors ${
+       className={`flex flex-1 items-center justify-center rounded-md py-1.5 transition-colors ${
         themeMode === opt.value
          ? "bg-background text-foreground shadow-sm"
          : "text-muted-foreground hover:text-foreground"
        }`}
       >
-       {opt.label}
+       <opt.Icon className="h-3.5 w-3.5" />
       </button>
      ))}
     </div>
-    {/* Activity log link — replaces the header Log button */}
+    {/* Activity log button */}
     <button
      onClick={() => drawerBus.toggle()}
-     className="mx-3 mb-3 flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-[12px] text-muted-foreground hover:text-foreground hover:bg-sidebar-accent/30 transition-colors w-[calc(100%-24px)]"
+     className="mx-3 mb-3 flex items-center gap-2.5 px-3 min-h-[44px] rounded-lg text-[13px] font-medium text-muted-foreground hover:text-foreground hover:bg-sidebar-accent/40 transition-colors w-[calc(100%-24px)]"
     >
-     <Sparkles className="w-3.5 h-3.5 text-[#6366F1]/70 shrink-0" />
-     <span className="leading-tight">See what Workleap has done for you</span>
+     <Activity className="h-4 w-4 shrink-0" />
+     <span>AI activity</span>
     </button>
 
     {/* Persona switcher */}
@@ -689,8 +701,8 @@ const MeetingSidebar = ({ persona, activeNav = "home", onNavigate, onPersonaChan
     <span className="text-[13px] font-medium">Menu</span>
    </button>
 
-   {/* Desktop sidebar - hidden below md */}
-   <div className="hidden md:flex w-[240px] bg-sidebar border-r border-sidebar-border flex-col shrink-0 h-screen overflow-y-auto">
+   {/* Desktop sidebar — floating card style */}
+   <div className="hidden md:flex w-[240px] bg-sidebar rounded-xl border border-border/50 shadow-sm flex-col shrink-0 h-full overflow-y-auto">
     {sidebarContent}
    </div>
 
@@ -1739,7 +1751,7 @@ const SlackToast = ({ onOpen, onDismiss, variant = "connie" }: { onOpen: () => v
   role="button"
   style={{
    position: "fixed",
-   top: 24,
+   top: 62, // offset below bell (bell sits at top: 16, height ~32px, gap ~14px)
    right: 24,
    zIndex: 500,
    width: 365,
@@ -1787,8 +1799,10 @@ const SlackToast = ({ onOpen, onDismiss, variant = "connie" }: { onOpen: () => v
    {/* Message body — plain text only, no unfurl card */}
    <div style={{ fontSize: 13, color: "#444", lineHeight: 1.5 }}>
     {isDougVariant
-     ? "You have a 1:1 with Connie tomorrow at 10 AM. Want to prep your talking points?"
-     : "Doug may be disengaging. Review 3 converging signals and schedule your 1:1."
+     /* Factual, no question mark — action implied by tap (Apple HIG) */
+     ? "1:1 with Connie · Tomorrow 10 AM · Talking points ready to add"
+     /* State the situation, not an instruction (Slack notification best practice) */
+     : "Doug may be disengaging — 3 signals converging this week"
     }
    </div>
   </div>
@@ -1888,6 +1902,214 @@ const SlackFeedbackToast = ({ onComplete }: { onComplete: () => void }) => {
  );
 };
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Notification system — bell affordance + persona-specific toasts + email modal
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Outlook-style macOS notification toast — agent-generated org risk finding (WP-9182) */
+const OutlookToast = ({ onClick, onDismiss }: { onClick: () => void; onDismiss: () => void }) => (
+ <div
+  onClick={onClick}
+  role="button"
+  style={{
+   width: 365, borderRadius: 14, overflow: "hidden", fontFamily: sans, cursor: "pointer",
+   background: "rgba(255,255,255,0.93)",
+   backdropFilter: "blur(20px)", WebkitBackdropFilter: "blur(20px)",
+   boxShadow: "0 4px 24px rgba(0,0,0,0.12), 0 1px 4px rgba(0,0,0,0.06)",
+   animation: "slideIn 0.35s ease-out",
+  }}
+ >
+  <div style={{ padding: "12px 14px" }}>
+   <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+    {/* Outlook app icon */}
+    <div style={{ width: 20, height: 20, borderRadius: 4, background: "#0078D4", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+     <svg width="12" height="10" viewBox="0 0 12 10" fill="none">
+      <rect x="0.5" y="0.5" width="11" height="9" rx="1" stroke="white" strokeWidth="1"/>
+      <path d="M0.5 3l5.5 3.5 5.5-3.5" stroke="white" strokeWidth="1" strokeLinecap="round"/>
+     </svg>
+    </div>
+    <span style={{ fontSize: 13, fontWeight: 600, color: "#1d1c1d", flex: 1 }}>Outlook</span>
+    <span style={{ fontSize: 12, color: "#999" }}>now</span>
+    <button
+     onClick={(e) => { e.stopPropagation(); onDismiss(); }}
+     style={{ all: "unset", cursor: "pointer", fontSize: 14, color: "#bbb", lineHeight: 1, width: 18, height: 18, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 4 }}
+    >✕</button>
+   </div>
+   {/* Sender: Workleap agent */}
+   <div style={{ fontSize: 13, fontWeight: 600, color: "#1d1c1d", marginBottom: 2 }}>Workleap</div>
+   {/* Subject preview — specific named finding, ≤75 chars, no imperative */}
+   <div style={{ fontSize: 13, color: "#444", lineHeight: 1.5 }}>Retention risk · Engineering · 2 reporting lines</div>
+  </div>
+ </div>
+);
+
+/** Workleap HRIS notification toast — new role added */
+const WorkleapHRISToast = ({ onClick, onDismiss }: { onClick: () => void; onDismiss: () => void }) => (
+ <div
+  onClick={onClick}
+  role="button"
+  style={{
+   width: 365, borderRadius: 14, overflow: "hidden", fontFamily: sans, cursor: "pointer",
+   background: "rgba(255,255,255,0.93)",
+   backdropFilter: "blur(20px)", WebkitBackdropFilter: "blur(20px)",
+   boxShadow: "0 4px 24px rgba(0,0,0,0.12), 0 1px 4px rgba(0,0,0,0.06)",
+   animation: "slideIn 0.48s ease-out", // staggered slightly after Outlook
+  }}
+ >
+  <div style={{ padding: "12px 14px" }}>
+   <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+    {/* Workleap "W" mark */}
+    <div style={{ width: 20, height: 20, borderRadius: 4, background: "#2545FF", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+     <span style={{ color: "#fff", fontSize: 10, fontWeight: 800, letterSpacing: "-0.5px" }}>W</span>
+    </div>
+    <span style={{ fontSize: 13, fontWeight: 600, color: "#1d1c1d", flex: 1 }}>Workleap</span>
+    <span style={{ fontSize: 12, color: "#999" }}>now</span>
+    <button
+     onClick={(e) => { e.stopPropagation(); onDismiss(); }}
+     style={{ all: "unset", cursor: "pointer", fontSize: 14, color: "#bbb", lineHeight: 1, width: 18, height: 18, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 4 }}
+    >✕</button>
+   </div>
+   <div style={{ fontSize: 13, fontWeight: 600, color: "#1d1c1d", marginBottom: 2 }}>New hire added via HRIS</div>
+   {/* State the fact + readiness — no imperative "Review" */}
+   <div style={{ fontSize: 13, color: "#444", lineHeight: 1.5 }}>
+    Jordan Martinez · Team Lead · Engineering
+    <span style={{ display: "block", color: "#2545FF", fontWeight: 500, marginTop: 1 }}>Onboarding plan ready</span>
+   </div>
+  </div>
+ </div>
+);
+
+/**
+ * OutlookEmailModal — full Outlook Web App-style email modal
+ * Opens when the Outlook toast is clicked.
+ * Content: Elena Park (VP Eng) asking Nadia to review Jordan's onboarding plan.
+ */
+const OutlookEmailModal = ({ onClose, onNavigate, onDownloadBriefing }: { onClose: () => void; onNavigate?: () => void; onDownloadBriefing?: () => void }) => (
+ <div
+  onClick={onClose}
+  style={{
+   position: "fixed", inset: 0, zIndex: 600,
+   background: "rgba(0,0,0,0.45)",
+   display: "flex", alignItems: "center", justifyContent: "center",
+   animation: "fadeIn 0.2s ease-out",
+  }}
+ >
+  <div
+   onClick={(e) => e.stopPropagation()}
+   style={{
+    width: 560, maxHeight: "82vh",
+    background: "#fff", borderRadius: 8,
+    overflow: "hidden",
+    boxShadow: "0 20px 60px rgba(0,0,0,0.3)",
+    display: "flex", flexDirection: "column",
+    animation: "modalUp 0.25s ease-out",
+   }}
+  >
+   {/* ── Outlook chrome: top nav bar ── */}
+   <div style={{ background: "#0078D4", height: 46, display: "flex", alignItems: "center", gap: 12, padding: "0 16px", flexShrink: 0 }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+     <svg width="18" height="14" viewBox="0 0 18 14" fill="none">
+      <rect x="0.5" y="0.5" width="17" height="13" rx="1.5" stroke="rgba(255,255,255,0.8)" strokeWidth="1"/>
+      <path d="M0.5 4.5l8.5 5 8.5-5" stroke="rgba(255,255,255,0.8)" strokeWidth="1.2" strokeLinecap="round"/>
+     </svg>
+     <span style={{ fontFamily: sans, fontSize: 14, fontWeight: 600, color: "#fff", letterSpacing: "-0.01em" }}>Outlook</span>
+    </div>
+    {/* Ghost search bar */}
+    <div style={{ flex: 1, margin: "0 16px", height: 28, background: "rgba(255,255,255,0.15)", borderRadius: 4, display: "flex", alignItems: "center", padding: "0 12px" }}>
+     <span style={{ fontFamily: sans, fontSize: 12, color: "rgba(255,255,255,0.55)" }}>Search mail and people</span>
+    </div>
+    <button
+     onClick={onClose}
+     style={{ all: "unset", cursor: "pointer", color: "rgba(255,255,255,0.75)", fontSize: 18, lineHeight: 1, padding: "4px 8px", borderRadius: 4, marginLeft: 4 }}
+    >✕</button>
+   </div>
+
+   {/* ── Email reading pane — no sidebar ── */}
+   <div style={{ flex: 1, overflow: "auto", background: "#fff" }}>
+
+    {/* Email header */}
+    <div style={{ padding: "20px 28px 16px", borderBottom: "1px solid #f0f0f0" }}>
+     {/* Subject — front-loaded, ≤40 chars */}
+     <h2 style={{ fontFamily: sans, fontSize: 17, fontWeight: 600, color: "#1d1c1d", margin: "0 0 16px", lineHeight: 1.35 }}>
+      Flight risk: 3 roles in Engineering
+     </h2>
+     {/* Sender row */}
+     <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
+      <div style={{ width: 38, height: 38, borderRadius: "50%", background: "#2545FF", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+       <span style={{ color: "#fff", fontSize: 16, fontWeight: 800, letterSpacing: "-0.5px" }}>W</span>
+      </div>
+      <div style={{ flex: 1 }}>
+       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <span style={{ fontFamily: sans, fontSize: 14, fontWeight: 600, color: "#1d1c1d" }}>Workleap</span>
+        <span style={{ fontFamily: mono, fontSize: 10, color: "#999", letterSpacing: "0.03em", background: "#f0f0f0", padding: "2px 6px", borderRadius: 3 }}>AGENT</span>
+       </div>
+       <div style={{ fontSize: 12, color: "#999", marginTop: 2 }}>
+        To: <span style={{ color: "#0078D4" }}>Nadia Rousseau</span> · Mon, Mar 30, 2026 · 9:47 AM
+       </div>
+      </div>
+      {/* Reply / Forward — decorative */}
+      <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+       {["Reply", "Forward"].map(label => (
+        <button key={label} style={{
+         all: "unset", cursor: "pointer",
+         padding: "5px 12px", borderRadius: 3,
+         border: "1px solid #d0d0d0",
+         fontFamily: sans, fontSize: 12, color: "#444",
+         background: "#fafafa",
+        }}>{label}</button>
+       ))}
+      </div>
+     </div>
+    </div>
+
+    {/* Email body — BLUF, ~60 words, no callout block or stat grid */}
+    <div style={{ padding: "22px 28px 32px", fontFamily: sans, fontSize: 14, color: "#333", lineHeight: 1.75 }}>
+     <p style={{ margin: "0 0 14px" }}>Hi Nadia,</p>
+     <p style={{ margin: "0 0 14px" }}>
+      Three people in critical Engineering roles are showing simultaneous flight risk signals across two reporting lines — Infra and Platform. Individually, each team looks stable. Together, the pattern is different.
+     </p>
+     <p style={{ margin: "0 0 28px" }}>
+      I've prepared the full finding and a shareable leadership briefing. It's ready to review now.
+     </p>
+     {/* CTA row — secondary "Download briefing" left, primary "Open in Workleap" right */}
+     <div style={{ display: "flex", gap: 10, justifyContent: "center" }}>
+      {onDownloadBriefing && (
+       <button
+        onClick={onDownloadBriefing}
+        style={{
+         all: "unset", cursor: "pointer",
+         display: "inline-block",
+         padding: "10px 20px", borderRadius: 4,
+         background: "transparent", color: "#444",
+         border: "1px solid #d0d0d0",
+         fontFamily: sans, fontSize: 13, fontWeight: 500,
+        }}
+       >
+        ↓ Download briefing
+       </button>
+      )}
+      {onNavigate && (
+       <button
+        onClick={onNavigate}
+        style={{
+         all: "unset", cursor: "pointer",
+         display: "inline-block",
+         padding: "10px 28px", borderRadius: 4,
+         background: "#2545FF", color: "#fff",
+         fontFamily: sans, fontSize: 13, fontWeight: 600,
+        }}
+       >
+        Open in Workleap →
+       </button>
+      )}
+     </div>
+    </div>
+
+   </div>
+  </div>
+ </div>
+);
+
 const FloatingCommandBar = () => {
  const [isOpen, setIsOpen] = useState(false);
  const [input, setInput] = useState("");
@@ -1979,8 +2201,8 @@ const FloatingCommandBar = () => {
       onSubmit={e => { e.preventDefault(); handleSubmit(input); }}
       onClick={() => { if (!isOpen) setIsOpen(true); }}
       style={{ borderRadius: isOpen ? "1rem" : "9999px", transition: `border-radius 300ms ${ease}, padding 300ms ${ease}, background-color 150ms ${ease}, border-color 150ms ${ease}, box-shadow 150ms ${ease}, transform 75ms ${ease}` }}
-      className={`relative flex items-center w-full h-14 border border-foreground/[0.15] bg-foreground/[0.06] dark:bg-black/[0.4] backdrop-blur-md shadow-xl shadow-black/[0.08] dark:shadow-black/30 gap-3 ${
-       isOpen ? "px-3" : "px-5 cursor-pointer hover:shadow-2xl hover:bg-foreground/[0.10] dark:hover:bg-black/[0.5] hover:border-[#4D6BFF]/30 hover:scale-[1.02]"
+      className={`relative flex items-center w-full h-14 border border-foreground/[0.12] bg-background/95 dark:bg-[#1a1f2e]/95 backdrop-blur-xl shadow-xl shadow-black/[0.08] dark:shadow-black/30 gap-3 ${
+       isOpen ? "px-3" : "px-5 cursor-pointer hover:shadow-2xl hover:bg-background dark:hover:bg-[#1a1f2e] hover:border-[#4D6BFF]/30 hover:scale-[1.02]"
       }`}
      >
       <div className="flex flex-1 items-center gap-3 min-w-0 px-1">
@@ -2007,12 +2229,106 @@ const FloatingCommandBar = () => {
  );
 };
 
-const WLNextLayout = ({ persona, activeNav = "home", children, onNavigate, onPersonaChange, expandedSections, setExpandedSections }: { persona: Persona; activeNav?: string; children: React.ReactNode; onNavigate?: (target: string) => void; onPersonaChange?: (p: Persona) => void; expandedSections: Record<string, boolean>; setExpandedSections: React.Dispatch<React.SetStateAction<Record<string, boolean>>> }) => (
- <div className="flex h-screen bg-background theme-transition">
-  <MeetingSidebar persona={persona} activeNav={activeNav} onNavigate={onNavigate} onPersonaChange={onPersonaChange} expandedSections={expandedSections} setExpandedSections={setExpandedSections} />
-  <div className="relative flex-1 overflow-auto pt-16 md:pt-8 pb-28 pl-4 md:pl-8 pr-4 md:pr-8 bg-atmosphere">
+const WLNextLayout = ({
+ persona, activeNav = "home", children, onNavigate, onPersonaChange, expandedSections, setExpandedSections,
+ // Notification system props — passed from App so state resets on persona switch
+ notifOpen = false, onNotifToggle, onNotifAction,
+ nadiaEmailOpen = false, onNadiaEmailOpen, onNadiaEmailClose,
+ onNadiaDownloadBriefing,
+}: {
+ persona: Persona; activeNav?: string; children: React.ReactNode;
+ onNavigate?: (target: string) => void; onPersonaChange?: (p: Persona) => void;
+ expandedSections: Record<string, boolean>; setExpandedSections: React.Dispatch<React.SetStateAction<Record<string, boolean>>>;
+ notifOpen?: boolean; onNotifToggle?: () => void; onNotifAction?: (action: string) => void;
+ nadiaEmailOpen?: boolean; onNadiaEmailOpen?: () => void; onNadiaEmailClose?: () => void;
+ onNadiaDownloadBriefing?: () => void;
+}) => (
+ <div className="flex h-screen bg-atmosphere theme-transition">
+  {/* Floating sidebar — padded so it appears as a card on the atmosphere background */}
+  <div className="p-2 z-10 shrink-0">
+   <MeetingSidebar persona={persona} activeNav={activeNav} onNavigate={onNavigate} onPersonaChange={onPersonaChange} expandedSections={expandedSections} setExpandedSections={setExpandedSections} />
+  </div>
+  <div className="relative flex-1 overflow-auto pt-16 md:pt-8 pb-28 pl-4 md:pl-8 pr-4 md:pr-8">
    {children}
   </div>
+
+  {/* ── Notification bell — fixed upper-right, co-located with toasts ── */}
+  {/* Toasts appear directly below at top: 62, so bell and toasts read as one unit */}
+  <div style={{ position: "fixed", top: 16, right: 20, zIndex: 450 }}>
+   <button
+    onClick={onNotifToggle}
+    title="Notifications"
+    style={{
+     all: "unset", cursor: "pointer",
+     position: "relative",
+     width: 32, height: 32, borderRadius: 8,
+     background: notifOpen ? "rgba(255,255,255,0.95)" : "rgba(255,255,255,0.80)",
+     backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)",
+     border: "1px solid rgba(0,0,0,0.09)",
+     boxShadow: notifOpen
+      ? "0 2px 12px rgba(0,0,0,0.14), 0 0 0 2px rgba(37,69,255,0.15)"
+      : "0 1px 6px rgba(0,0,0,0.09)",
+     display: "flex", alignItems: "center", justifyContent: "center",
+     color: notifOpen ? "#2545FF" : "#555",
+     transition: "all 0.15s ease",
+    }}
+   >
+    {/* Bell SVG icon */}
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+     <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+     <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+    </svg>
+    {/* Red notification dot — always shown (unread state) */}
+    {!notifOpen && (
+     <div style={{
+      position: "absolute", top: -3, right: -3,
+      width: 9, height: 9, borderRadius: "50%",
+      background: "#ef4444",
+      border: "1.5px solid #fff",
+     }} />
+    )}
+   </button>
+  </div>
+
+  {/* ── Persona-specific notification toasts — upper-right column ── */}
+  {notifOpen && persona === "nadia" && (
+   <div style={{
+    position: "fixed", top: 62, right: 24, zIndex: 500,
+    display: "flex", flexDirection: "column", gap: 10,
+   }}>
+    <OutlookToast
+     onClick={() => { onNadiaEmailOpen?.(); }}
+     onDismiss={() => onNotifToggle?.()}
+    />
+    <WorkleapHRISToast
+     onClick={() => { onNotifAction?.("nadia-directory"); onNotifToggle?.(); }}
+     onDismiss={() => onNotifToggle?.()}
+    />
+   </div>
+  )}
+  {notifOpen && persona === "connie" && (
+   <SlackToast
+    onOpen={() => { onNotifAction?.("connie-slack"); onNotifToggle?.(); }}
+    onDismiss={() => onNotifToggle?.()}
+    variant="connie"
+   />
+  )}
+  {notifOpen && persona === "doug" && (
+   <SlackToast
+    onOpen={() => { onNotifAction?.("doug-slack"); onNotifToggle?.(); }}
+    onDismiss={() => onNotifToggle?.()}
+    variant="doug"
+   />
+  )}
+
+  {/* ── Nadia's Outlook email modal ── */}
+  {nadiaEmailOpen && (
+   <OutlookEmailModal
+    onClose={() => onNadiaEmailClose?.()}
+    onNavigate={() => { onNadiaEmailClose?.(); onNotifAction?.("nadia-directory"); }}
+    onDownloadBriefing={onNadiaDownloadBriefing}
+   />
+  )}
  </div>
 );
 
@@ -2491,10 +2807,10 @@ const profileDirectory: Record<string, ProfileData> = {
    "His anniversary is coming up in September — 3 years"
   ],
   aiSignals: [
-   "Career conversation from Dec 12 has no documented follow-up",
-   "Recognition received has dropped — none in 6 weeks",
-   "Slack activity declining for 3 consecutive weeks",
-   "Jira velocity down 15% from baseline"
+   "2 consecutive 1:1s missed — neither rebooked by either side",
+   "Slack DMs to Connie dropped significantly over the last 4 weeks",
+   "No recognition sent or received in 43 days",
+   "Dec 12 career conversation still open — senior role interest unaddressed"
   ],
   accolades: [
    { text: "Good Vibe: Stayed late to help QA with the release blocker", from: "Priya Patel", date: "Jan 2026" },
@@ -2584,23 +2900,29 @@ const SocialIcon = ({ type, url }: { type: "linkedin" | "github"; url: string })
  </a>
 );
 
-const PersonProfile = ({ personKey, viewer: _viewer, onBack, breadcrumbLabel, children }: {
+const PersonProfile = ({ personKey, viewer, onBack, breadcrumbLabel, sectionLabel, onSectionClick, children }: {
  personKey: string;
- viewer: "connie" | "doug"; // kept for potential "viewing as" feature
+ viewer: "connie" | "doug";
  onBack?: () => void;
- breadcrumbLabel?: string; // e.g. "Directory" — replaces generic "Back"
- children?: React.ReactNode; // The 1:1 agenda content passed here
+ breadcrumbLabel?: string;
+ sectionLabel?: string;
+ onSectionClick?: () => void;
+ children?: React.ReactNode;
 }) => {
  const person = profileDirectory[personKey];
- const [activeTab, setActiveTab] = useState<"details" | "about" | "one-on-ones" | "recognition">("one-on-ones");
+ // Self-view: the logged-in user is looking at their own profile
+ const isSelfView = personKey === viewer;
+ // Other-view defaults to 1:1s (the primary workflow). Self-view defaults to Overview.
+ const [activeTab, setActiveTab] = useState<"overview" | "one-on-ones" | "recognition">(
+  isSelfView ? "overview" : "one-on-ones"
+ );
 
  if (!person) return <div className="p-8 text-muted-foreground">Profile not found</div>;
 
- // Tab order follows user interaction flow: reach them → know them → work together → track record
+ // Three tabs: Overview (all profile info), 1:1s (agenda/self-list), Recognition
  const tabs = [
-  { key: "details" as const, label: "Details" },
-  { key: "about" as const, label: "About" },
-  { key: "one-on-ones" as const, label: "1:1s" },
+  { key: "overview" as const,    label: "Overview" },
+  { key: "one-on-ones" as const, label: isSelfView ? "My 1:1s" : "1:1s" },
   { key: "recognition" as const, label: "Recognition" },
  ];
 
@@ -2608,39 +2930,69 @@ const PersonProfile = ({ personKey, viewer: _viewer, onBack, breadcrumbLabel, ch
 
  return (
   <div className="max-w-full lg:max-w-[85%] xl:max-w-[70%] mx-auto pb-24">
-   {/* Back link / breadcrumb */}
-   {onBack && (
-    <button onClick={onBack} className="flex items-center gap-1.5 text-[13px] text-muted-foreground hover:text-foreground transition-colors mb-6 min-h-[36px]">
-     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
-     {breadcrumbLabel || "Back"}
-    </button>
-   )}
 
-   {/* ── Profile Header ── */}
-   <div className="flex items-start gap-6 mb-8">
-    <PhotoAvatar initials={person.initials} name={person.name} size="w-20 h-20" rounded="rounded-2xl" />
+   {/* ── Page header — matches OrgHealthHeader structure and spacing ── */}
+   <div className="mb-8 pt-4 md:pt-14">
 
-    <div className="flex-1 min-w-0">
-     {/* Name + pronouns */}
-     <div className="flex items-baseline gap-2">
-      <h1 className="text-[28px] font-semibold tracking-tight text-foreground leading-tight">{person.name}</h1>
-      <span className="text-[12px] text-muted-foreground">{person.pronouns}</span>
-     </div>
-     {/* Role · Department */}
-     <p className="text-[15px] text-muted-foreground mt-0.5">{person.role} · {person.department}</p>
-     {/* Reports to — own line */}
-     {person.reportsTo && (
-      <p className="text-[13px] text-muted-foreground mt-0.5">Reports to <span className="text-foreground font-medium">{person.reportsTo}</span></p>
+    {/* Breadcrumb row — "← people / directory" format */}
+    <div className="mb-4 min-h-[28px] flex items-center gap-1.5">
+     {/* Back chevron — always shown when there's somewhere to go back to */}
+     {onBack && (
+      <button
+       onClick={onBack}
+       className="flex items-center justify-center w-6 h-6 rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors"
+       aria-label={`Back to ${breadcrumbLabel || "previous page"}`}
+      >
+       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6" /></svg>
+      </button>
      )}
-     {/* Metadata row */}
-     <div className="flex items-center gap-4 mt-3 flex-wrap">
+     {/* Section label (e.g. "People") — clickable */}
+     {sectionLabel && (
+      <button
+       onClick={onSectionClick}
+       className="text-[13px] text-muted-foreground hover:text-foreground transition-colors"
+      >{sectionLabel}</button>
+     )}
+     {/* Separator — only shown when both section and page labels exist */}
+     {sectionLabel && breadcrumbLabel && (
+      <span className="text-[13px] text-muted-foreground/40 select-none">/</span>
+     )}
+     {/* Page label (e.g. "Directory") — clickable back target */}
+     {breadcrumbLabel && onBack && (
+      <button
+       onClick={onBack}
+       className="text-[13px] text-muted-foreground hover:text-foreground transition-colors"
+      >{breadcrumbLabel}</button>
+     )}
+    </div>
+
+    {/* Profile card — white, no border stroke */}
+    <div className="bg-card rounded-2xl p-6">
+     {/* Title row: avatar + name left — local time + kebab right */}
+     <div className="flex items-center justify-between gap-6">
+      <div className="flex items-center gap-5">
+       <PhotoAvatar initials={person.initials} name={person.name} size="w-20 h-20" rounded="rounded-2xl" />
+       <div>
+        <div className="flex items-baseline gap-2">
+         <h1 className="text-[32px] leading-none tracking-tight text-foreground" style={{ fontFamily: "var(--font-editorial-wide)" }}>{person.name}</h1>
+         <span className="text-[13px] text-muted-foreground">{person.pronouns}</span>
+        </div>
+        <p className="text-[14px] text-muted-foreground mt-1.5">{person.role} · {person.department}</p>
+       </div>
+      </div>
+      <div className="flex items-center gap-3 shrink-0">
+       <span className="text-[12px] font-medium tracking-[0.2em] uppercase text-muted-foreground" style={monoFont}>{person.localTime} local</span>
+       <KebabMenu personKey={personKey} />
+      </div>
+     </div>
+     {/* Metadata strip — reports to, location, start date — indented to align with name (avatar 80px + gap 20px) */}
+     <div className="flex items-center gap-4 mt-4 flex-wrap pl-[100px]">
+      {person.reportsTo && (
+       <span className="text-[12px] text-muted-foreground">Reports to <span className="text-foreground/80 font-medium">{person.reportsTo}</span></span>
+      )}
       <span className="text-[12px] text-muted-foreground flex items-center gap-1.5">
        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
        {person.location}
-      </span>
-      <span className="text-[12px] text-muted-foreground flex items-center gap-1.5">
-       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-       {person.localTime} local time ({person.timezone})
       </span>
       {person.startDate && (
        <span className="text-[12px] text-muted-foreground flex items-center gap-1.5">
@@ -2651,38 +3003,56 @@ const PersonProfile = ({ personKey, viewer: _viewer, onBack, breadcrumbLabel, ch
      </div>
     </div>
 
-    {/* Kebab menu */}
-    <KebabMenu personKey={personKey} />
    </div>
 
-   {/* ── Tabs ── */}
-   <div className="border-b border-border mb-6">
-    <div className="flex gap-0">
+   {/* ── Tabs — ShadCN pill style ── */}
+   <div className="mb-6">
+    <div className="inline-flex h-10 items-center justify-center rounded-lg bg-muted p-1 text-muted-foreground">
      {tabs.map(tab => (
       <button
        key={tab.key}
        onClick={() => setActiveTab(tab.key)}
-       className={`px-5 py-3 text-[13px] font-medium transition-colors relative min-h-[44px] ${
-        activeTab === tab.key ? "text-foreground" : "text-muted-foreground hover:text-foreground"
-       }`}
+       className={cn(
+        "inline-flex items-center justify-center whitespace-nowrap rounded-md px-4 py-1.5 text-[13px] font-medium transition-all min-h-[32px]",
+        activeTab === tab.key
+         ? "bg-background text-foreground shadow-sm"
+         : "hover:text-foreground"
+       )}
       >
        {tab.label}
-       {activeTab === tab.key && <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-primary rounded-full" />}
       </button>
      ))}
     </div>
    </div>
 
-   {/* ══ DETAILS TAB ══ */}
-   {activeTab === "details" && (
+   {/* ══ OVERVIEW TAB — merged Details + About ══ */}
+   {activeTab === "overview" && (
     <div className="space-y-6">
-     {/* Row 1: Contact & Availability + Work Style */}
+
+     {/* Row 1: Bio/About (left) + Contact (right) */}
      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+      {/* Bio + Interests + Socials */}
+      <div className="border border-border rounded-xl bg-card p-6">
+       <h3 className="text-[14px] font-semibold text-foreground mb-3">About</h3>
+       <p className="text-[13px] leading-relaxed text-muted-foreground">{person.bio}</p>
+       <div className="mt-4">
+        <p className="text-[12px] font-medium text-muted-foreground uppercase tracking-wider mb-2" style={monoFont}>Interests</p>
+        <div className="flex flex-wrap gap-1.5">
+         {person.interests.map(int => <span key={int} className="text-[12px] font-medium text-foreground/80 bg-secondary px-2.5 py-1 rounded-full">{int}</span>)}
+        </div>
+       </div>
+       <div className="flex items-center gap-2 mt-4 pt-4 border-t border-border/50">
+        {person.linkedin && <SocialIcon type="linkedin" url={person.linkedin} />}
+        {person.github && <SocialIcon type="github" url={person.github} />}
+       </div>
+      </div>
+
       {/* Contact & Availability */}
       <div className="border border-border rounded-xl bg-card p-6">
        <div className="flex items-center justify-between mb-4">
-        <h3 className="text-[14px] font-semibold text-foreground">Contact & Availability</h3>
-        <span className="text-[10px] font-medium text-primary bg-primary/8 px-2 py-0.5 rounded-full">{person.preferredContact} preferred</span>
+        <h3 className="text-[14px] font-semibold text-foreground">Contact</h3>
+        <span className="text-[11px] font-medium text-primary bg-primary/8 px-2 py-0.5 rounded-full">{person.preferredContact} preferred</span>
        </div>
        <div className="space-y-3">
         <div className="flex items-center gap-3">
@@ -2709,44 +3079,34 @@ const PersonProfile = ({ personKey, viewer: _viewer, onBack, breadcrumbLabel, ch
         </div>
        </div>
       </div>
-
-      {/* Skills & Proficiencies */}
-      <div className="border border-border rounded-xl bg-card p-6">
-       <h3 className="text-[14px] font-semibold text-foreground mb-4">Skills & Proficiencies</h3>
-       <div className="flex flex-wrap gap-1.5 mb-4">
-        {person.skills.map(s => <span key={s} className="text-[11px] font-medium text-foreground/80 bg-secondary px-2.5 py-1 rounded-full">{s}</span>)}
-       </div>
-       {person.education && (
-        <div className="pt-3 border-t border-border/50">
-         <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider mb-1" style={monoFont}>Education</p>
-         <p className="text-[13px] text-foreground">{person.education}</p>
-        </div>
-       )}
-       {person.previousRole && (
-        <div className="pt-3 mt-3 border-t border-border/50">
-         <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider mb-1" style={monoFont}>Previous role here</p>
-         <p className="text-[13px] text-foreground">{person.previousRole.title}</p>
-         <p className="text-[11px] text-muted-foreground">{person.previousRole.period}</p>
-        </div>
-       )}
-      </div>
      </div>
 
-     {/* Row 2: Work History (LinkedIn-synced) + Team */}
+     {/* Row 2: Working with me (full width) */}
+     {person.workingWithMe && (
+      <div className="border border-border rounded-xl bg-card p-6">
+       <div className="flex items-center gap-2 mb-3">
+        <h3 className="text-[14px] font-semibold text-foreground">Working with me</h3>
+        <span className="text-[12px] text-muted-foreground">Written by {person.name.split(" ")[0]}</span>
+       </div>
+       <p className="text-[13px] leading-relaxed text-muted-foreground">{person.workingWithMe}</p>
+      </div>
+     )}
+
+     {/* Row 3: Work History (left) + Skills & Team (right) */}
      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-      {/* Work History — LinkedIn enrichment showcase */}
+
+      {/* Work History — LinkedIn-synced timeline */}
       <div className="border border-border rounded-xl bg-card p-6">
        <div className="flex items-center justify-between mb-4">
         <h3 className="text-[14px] font-semibold text-foreground">Work History</h3>
-        <span className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+        <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" className="text-[#0A66C2]"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
-         Synced from LinkedIn
+         LinkedIn
         </span>
        </div>
        <div className="space-y-0">
         {person.workHistory.map((w, i) => (
          <div key={i} className="flex gap-3 pb-4 last:pb-0">
-          {/* Timeline dot + line */}
           <div className="flex flex-col items-center pt-1.5">
            <div className={`w-2 h-2 rounded-full shrink-0 ${w.current ? "bg-primary" : "bg-border"}`} />
            {i < person.workHistory.length - 1 && <div className="w-px flex-1 bg-border mt-1" />}
@@ -2760,115 +3120,150 @@ const PersonProfile = ({ personKey, viewer: _viewer, onBack, breadcrumbLabel, ch
        </div>
       </div>
 
-      {/* Team card — direct reports for managers, teammates for ICs */}
-      <div className="border border-border rounded-xl bg-card p-6">
-       <h3 className="text-[14px] font-semibold text-foreground mb-4">
-        {person.directReports ? "Direct Reports" : "Team"}
-       </h3>
-       <div className="space-y-2.5">
-        {(person.directReports || person.teammates || []).map((t, i) => (
-         <div key={i} className="flex items-center gap-3">
-          <PhotoAvatar initials={t.initials} name={t.name} size="w-7 h-7" />
-          <div className="flex-1 min-w-0">
-           <p className="text-[13px] font-medium text-foreground leading-tight">{t.name}</p>
-           <p className="text-[11px] text-muted-foreground">{t.role}</p>
-          </div>
+      {/* Right column: Skills + Team stacked */}
+      <div className="space-y-6">
+       {/* Skills */}
+       <div className="border border-border rounded-xl bg-card p-6">
+        <h3 className="text-[14px] font-semibold text-foreground mb-3">Skills</h3>
+        <div className="flex flex-wrap gap-1.5 mb-4">
+         {person.skills.map(s => <span key={s} className="text-[12px] font-medium text-foreground/80 bg-secondary px-2.5 py-1 rounded-full">{s}</span>)}
+        </div>
+        {person.education && (
+         <div className="pt-3 border-t border-border/50">
+          <p className="text-[12px] font-medium text-muted-foreground uppercase tracking-wider mb-1" style={monoFont}>Education</p>
+          <p className="text-[13px] text-foreground">{person.education}</p>
          </div>
-        ))}
+        )}
+        {person.previousRole && (
+         <div className="pt-3 mt-3 border-t border-border/50">
+          <p className="text-[12px] font-medium text-muted-foreground uppercase tracking-wider mb-1" style={monoFont}>Previous role here</p>
+          <p className="text-[13px] text-foreground">{person.previousRole.title}</p>
+          <p className="text-[12px] text-muted-foreground">{person.previousRole.period}</p>
+         </div>
+        )}
+       </div>
+       {/* Team / Direct Reports */}
+       <div className="border border-border rounded-xl bg-card p-6">
+        <h3 className="text-[14px] font-semibold text-foreground mb-4">
+         {person.directReports ? "Direct Reports" : "Team"}
+        </h3>
+        <div className="space-y-2.5">
+         {(person.directReports || person.teammates || []).map((t, i) => (
+          <div key={i} className="flex items-center gap-3">
+           <PhotoAvatar initials={t.initials} name={t.name} size="w-7 h-7" />
+           <div className="flex-1 min-w-0">
+            <p className="text-[13px] font-medium text-foreground leading-tight">{t.name}</p>
+            <p className="text-[12px] text-muted-foreground">{t.role}</p>
+           </div>
+          </div>
+         ))}
+        </div>
        </div>
       </div>
      </div>
 
-     {/* Row 3: Working With Me — user-authored communication guide */}
-     {person.workingWithMe && (
+     {/* Row 4: What you have in common — only shown on other-view (not self) */}
+     {!isSelfView && person.connections.length > 0 && (
       <div className="border border-border rounded-xl bg-card p-6">
-       <div className="flex items-center gap-2 mb-3">
-        <h3 className="text-[14px] font-semibold text-foreground">Working with me</h3>
-        <span className="text-[10px] text-muted-foreground">Written by {person.name.split(" ")[0]}</span>
+       <h3 className="text-[14px] font-semibold text-foreground mb-3">What you have in common</h3>
+       <div className="flex flex-wrap gap-3">
+        {person.connections.map((c, i) => (
+         <div key={i} className="flex items-center gap-2 text-[13px] text-foreground bg-secondary/60 rounded-lg px-3 py-1.5">
+          <div className="w-1.5 h-1.5 rounded-full bg-primary/50 shrink-0" />
+          {c}
+         </div>
+        ))}
        </div>
-       <p className="text-[13px] leading-relaxed text-muted-foreground">{person.workingWithMe}</p>
       </div>
      )}
     </div>
    )}
 
-   {/* ══ ABOUT TAB ══ */}
-   {activeTab === "about" && (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-     {/* Bio + interests + socials */}
-     <div className="space-y-6">
-      <div className="border border-border rounded-xl bg-card p-6">
-       <h3 className="text-[14px] font-semibold text-foreground mb-3">Bio</h3>
-       <p className="text-[13px] leading-relaxed text-muted-foreground">{person.bio}</p>
-       <div className="mt-4">
-        <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider mb-2" style={monoFont}>Interests</p>
-        <div className="flex flex-wrap gap-1.5">
-         {person.interests.map(i => <span key={i} className="text-[11px] font-medium text-foreground/80 bg-secondary px-2.5 py-1 rounded-full">{i}</span>)}
-        </div>
-       </div>
-       {/* Social links — icon-only */}
-       <div className="flex items-center gap-2 mt-4 pt-4 border-t border-border/50">
-        {person.linkedin && <SocialIcon type="linkedin" url={person.linkedin} />}
-        {person.github && <SocialIcon type="github" url={person.github} />}
-       </div>
-      </div>
-     </div>
-     {/* Connections — things in common (Pingboard-style) */}
-     <div className="border border-border rounded-xl bg-card p-6">
-      <h3 className="text-[14px] font-semibold text-foreground mb-3">What you have in common</h3>
-      <div className="space-y-3">
-       {person.connections.map((c, i) => (
-        <div key={i} className="flex items-center gap-3 text-[13px] text-foreground">
-         <div className="w-1.5 h-1.5 rounded-full bg-primary/40 shrink-0" />
-         {c}
-        </div>
-       ))}
-      </div>
-     </div>
-    </div>
-   )}
-
-   {/* ══ 1:1s TAB — full-width with right sidebar ══ */}
+   {/* ══ 1:1s TAB ══ */}
    {activeTab === "one-on-ones" && (
-    <div className="flex gap-6 items-start">
-     {/* Main agenda area */}
-     <div className="flex-1 min-w-0">{children}</div>
-     {/* Right sidebar — private memos + AI signals */}
-     <div className="w-[280px] shrink-0 space-y-4 hidden lg:block">
-      {/* Private notes — industry-standard term (Fellow, Lattice, 15Five all use "Private notes") */}
-      <div className="border border-border rounded-xl bg-card p-5">
-       <div className="flex items-center justify-between mb-3">
-        <h3 className="text-[13px] font-semibold text-foreground">Private notes</h3>
-        <span className="flex items-center gap-1 text-[10px] font-medium text-muted-foreground bg-secondary px-2 py-0.5 rounded-full">
-         <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-         Only visible to you
-        </span>
+    <>
+     {isSelfView ? (
+      /* ─── SELF-VIEW: "My 1:1s" — index of all active cadences ─── */
+      <div className="max-w-2xl space-y-4">
+       <p className="text-[13px] text-muted-foreground">Your active 1:1 cadences. Tap any to open the agenda.</p>
+       {/* 1:1 cadence list — derived from direct reports (manager) or manager (IC) */}
+       <div className="border border-border rounded-xl bg-card overflow-hidden divide-y divide-border/60">
+        {viewer === "connie" ? (
+         /* Connie is a manager — list her direct reports */
+         <>
+          {[
+           { key: "doug", name: "Doug Lim", role: "Senior Software Engineer", cadence: "Every Tuesday · 10:00 AM", last: "Mar 24", next: "Mar 31" },
+           { key: "alex", name: "Alex Kim",  role: "Software Engineer",        cadence: "Every other Thursday · 2:00 PM", last: "Mar 20", next: "Apr 3" },
+           { key: "priya", name: "Priya Nair", role: "Software Engineer II",   cadence: "Every other Thursday · 11:00 AM", last: "Mar 13", next: "Mar 27" },
+          ].map(entry => (
+           <div key={entry.key} className="flex items-center gap-4 px-5 py-4 hover:bg-secondary/30 transition-colors cursor-pointer group">
+            <PhotoAvatar initials={entry.name.split(" ").map(n => n[0]).join("")} name={entry.name} size="w-10 h-10" />
+            <div className="flex-1 min-w-0">
+             <p className="text-[14px] font-medium text-foreground leading-tight">{entry.name}</p>
+             <p className="text-[12px] text-muted-foreground mt-0.5">{entry.role}</p>
+            </div>
+            <div className="text-right shrink-0">
+             <p className="text-[12px] font-medium text-foreground">{entry.cadence}</p>
+             <p className="text-[11px] text-muted-foreground mt-0.5">Next: {entry.next}</p>
+            </div>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground/40 group-hover:text-muted-foreground shrink-0 transition-colors"><polyline points="9 18 15 12 9 6"/></svg>
+           </div>
+          ))}
+         </>
+        ) : (
+         /* Doug is an IC — list his manager + any peer 1:1s */
+         <>
+          {[
+           { key: "connie", name: "Connie Torres", role: "Engineering Manager", cadence: "Every Tuesday · 10:00 AM", last: "Mar 24", next: "Mar 31", tag: "Manager" },
+           { key: "alex",   name: "Alex Kim",      role: "Software Engineer",   cadence: "Bi-weekly · Thursday 3:00 PM", last: "Mar 20", next: "Apr 3", tag: "Peer" },
+          ].map(entry => (
+           <div key={entry.key} className="flex items-center gap-4 px-5 py-4 hover:bg-secondary/30 transition-colors cursor-pointer group">
+            <PhotoAvatar initials={entry.name.split(" ").map(n => n[0]).join("")} name={entry.name} size="w-10 h-10" />
+            <div className="flex-1 min-w-0">
+             <div className="flex items-center gap-2">
+              <p className="text-[14px] font-medium text-foreground leading-tight">{entry.name}</p>
+              <span className="text-[11px] font-medium text-muted-foreground bg-secondary px-1.5 py-0.5 rounded-full">{entry.tag}</span>
+             </div>
+             <p className="text-[12px] text-muted-foreground mt-0.5">{entry.role}</p>
+            </div>
+            <div className="text-right shrink-0">
+             <p className="text-[12px] font-medium text-foreground">{entry.cadence}</p>
+             <p className="text-[11px] text-muted-foreground mt-0.5">Next: {entry.next}</p>
+            </div>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground/40 group-hover:text-muted-foreground shrink-0 transition-colors"><polyline points="9 18 15 12 9 6"/></svg>
+           </div>
+          ))}
+         </>
+        )}
        </div>
-       <div className="space-y-2.5">
-        {person.privateMemos.map((memo, i) => (
-         <div key={i} className="text-[12px] leading-relaxed text-muted-foreground pl-3 border-l-2 border-border">
-          {memo}
-         </div>
-        ))}
-       </div>
-       <button className="mt-3 text-[11px] font-medium text-primary hover:text-primary/80 transition-colors min-h-[36px]">+ Add note</button>
       </div>
-      {/* AI signals — visually distinct */}
-      <div className="rounded-xl bg-ai-tile p-5">
-       <div className="flex items-center gap-2 mb-3">
-        <Sparkles className="w-3.5 h-3.5 text-ai-tile-muted" />
-        <h3 className="text-[13px] font-semibold text-ai-tile-foreground">Signals</h3>
-       </div>
-       <div className="space-y-2.5">
-        {person.aiSignals.map((signal, i) => (
-         <div key={i} className="text-[12px] leading-relaxed text-ai-tile-foreground/80 pl-3 border-l-2 border-ai-tile-foreground/15">
-          {signal}
+     ) : (
+      /* ─── OTHER-VIEW: agenda prep + private notes sidebar ─── */
+      <div className="flex gap-6 items-start">
+       <div className="flex-1 min-w-0">{children}</div>
+       {/* Private notes sidebar — only meaningful when viewing someone else */}
+       <div className="w-[280px] shrink-0 space-y-4 hidden lg:block">
+        <div className="rounded-xl bg-card p-5">
+         <div className="flex items-center justify-between mb-3">
+          <h3 className="text-[13px] font-semibold text-foreground">Private notes</h3>
+          <span className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground bg-secondary px-2 py-0.5 rounded-full">
+           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+           Only visible to you
+          </span>
          </div>
-        ))}
+         <div className="space-y-2.5">
+          {person.privateMemos.map((memo, i) => (
+           <div key={i} className="text-[12px] leading-relaxed text-muted-foreground pl-3 border-l-2 border-border">
+            {memo}
+           </div>
+          ))}
+         </div>
+         <button className="mt-3 text-[12px] font-medium text-primary hover:text-primary/80 transition-colors min-h-[44px]">+ Add note</button>
+        </div>
        </div>
       </div>
-     </div>
-    </div>
+     )}
+    </>
    )}
 
    {/* ══ RECOGNITION TAB ══ */}
@@ -2911,43 +3306,37 @@ const PersonProfile = ({ personKey, viewer: _viewer, onBack, breadcrumbLabel, ch
 const SharedAgenda = ({ viewer, onWrapUp }: { viewer: "connie" | "doug"; onWrapUp: () => void }) => {
  const monoFont: React.CSSProperties = { fontFamily: "'SF Mono', 'Fira Code', Menlo, Consolas, monospace" };
  const [phase, setPhase] = useState<"prep" | "agenda">("prep");
+ const [showHistory, setShowHistory] = useState(false);
  const [noteText, setNoteText] = useState("");
  const [liveNotes, setLiveNotes] = useState<string[]>([]);
- const [showHistory, setShowHistory] = useState(false);
-
- // The other person's name (shown in header)
- const otherName = viewer === "connie" ? "Doug Lim" : "Connie Torres";
-
- const addNote = () => { if (noteText.trim()) { setLiveNotes(n => [...n, noteText.trim()]); setNoteText(""); } };
-
- // ── Prep phase: suggestions the user can add to their agenda ──
- const connieSuggestions = [
-  { text: "Check in — how have the last few weeks been?", context: "Participation dropped 40% over 3 weeks. Two 1:1s missed without rebooking. Lead with curiosity, not concern." },
-  { text: "Follow up on the December career conversation", context: "Doug raised interest in a senior role on Dec 12. No follow-up was documented." },
-  { text: "Give specific recognition for recent work", context: "No recognition sent in 6 weeks. A specific acknowledgment now carries more weight than a general compliment." },
-  { text: "Leave space for what he wants to raise", context: "Don't fill the full 30 minutes with your agenda. What's on his mind matters as much as what's on yours." },
- ];
-
- const dougSuggestions = [
-  { text: "Follow up on the career path conversation from December", context: "You raised your career path in your Dec 3 1:1. No follow-up was documented. This might still be unresolved for you." },
-  { text: "I've been feeling like my work hasn't been getting noticed", context: "No recognition sent or received in 6 weeks. Getting this on the table can help." },
-  { text: "I'd like some clarity on where I stand and what's next", context: "Your last career check-in was in December. Getting alignment now can help shape your next quarter." },
- ];
-
- const suggestions = viewer === "connie" ? connieSuggestions : dougSuggestions;
- const [added, setAdded] = useState<boolean[]>(suggestions.map(() => false));
- const [customTopics, setCustomTopics] = useState<string[]>([]);
  const [draftTopic, setDraftTopic] = useState("");
 
- const addSuggestion = (i: number) => setAdded(a => a.map((v, j) => j === i ? true : v));
- const addCustom = () => { if (draftTopic.trim()) { setCustomTopics(prev => [...prev, draftTopic.trim()]); setDraftTopic(""); } };
+ // Drag state for reordering
+ const [dragIndex, setDragIndex] = useState<number | null>(null);
+ // Inline editing state
+ const [editingIdx, setEditingIdx] = useState<number | null>(null);
+ const [editText, setEditText] = useState("");
 
- const hasItems = suggestions.some((_, i) => added[i]) || customTopics.length > 0;
+ const otherName = viewer === "connie" ? "Doug Lim" : "Connie Torres";
+ const addNote = () => { if (noteText.trim()) { setLiveNotes(n => [...n, noteText.trim()]); setNoteText(""); } };
 
- // ── Agenda phase: merged view with all contributors ──
- type AgendaEntry = { text: string; author: "connie" | "doug" | "ai"; authorLabel: string; tag?: string };
+ // ── Suggestions shown as ghost items in Phase 1 ──
+ const connieSuggestions = [
+  { text: "Check in — how have the last few weeks been?", context: "Participation dropped 40% over 3 weeks. Two 1:1s missed. Lead with curiosity, not concern." },
+  { text: "Follow up on the December career conversation", context: "Doug raised interest in a senior role on Dec 12. No follow-up was documented." },
+  { text: "Give specific recognition for recent work", context: "No recognition sent in 6 weeks. Specific acknowledgment carries more weight now." },
+  { text: "Leave space for what he wants to raise", context: "Don't fill the 30 minutes. What's on his mind matters as much as yours." },
+ ];
+ const dougSuggestions = [
+  { text: "Follow up on the career path conversation from December", context: "You raised your career path in your Dec 3 1:1. This might still be unresolved." },
+  { text: "My work hasn't been getting noticed lately", context: "No recognition sent or received in 6 weeks. Getting this on the table can help." },
+  { text: "Clarity on where I stand and what's next", context: "Your last career check-in was in December. Alignment now can shape your next quarter." },
+ ];
+ const suggestions = viewer === "connie" ? connieSuggestions : dougSuggestions;
 
- const agendaItems: AgendaEntry[] = [
+ // ── Phase 2 agenda items — dynamic, drag-reorderable, inline-editable ──
+ type AgendaItem = { text: string; author: "connie" | "doug" | "ai"; authorLabel: string; tag?: string };
+ const defaultItems: AgendaItem[] = [
   { text: "Check in — how have the last few weeks been?", author: "connie", authorLabel: "CT", tag: "edited" },
   { text: "Follow up on the December career conversation", author: "ai", authorLabel: "AI", tag: "suggested" },
   { text: "I've been feeling like my work hasn't been getting noticed", author: "doug", authorLabel: "DL" },
@@ -2955,6 +3344,7 @@ const SharedAgenda = ({ viewer, onWrapUp }: { viewer: "connie" | "doug"; onWrapU
   { text: "Where I stand and what's next", author: "doug", authorLabel: "DL" },
   { text: "Open floor — anything else on your mind?", author: "connie", authorLabel: "CT" },
  ];
+ const [agendaItems, setAgendaItems] = useState<AgendaItem[]>(defaultItems);
 
  const historyLog = [
   { time: "8:41 AM", person: "Workleap", action: "Generated suggested agenda based on recent signals" },
@@ -2970,243 +3360,291 @@ const SharedAgenda = ({ viewer, onWrapUp }: { viewer: "connie" | "doug"; onWrapU
  const authorBg = (a: "connie" | "doug" | "ai") =>
   a === "connie" ? "#6C5CE710" : a === "doug" ? "#e67e2210" : "hsl(var(--primary) / 0.08)";
 
+ // ── Drag handlers (Phase 2) ──
+ const handleDragStart = (i: number) => setDragIndex(i);
+ const handleDragOver = (e: React.DragEvent, i: number) => {
+  e.preventDefault();
+  if (dragIndex === null || dragIndex === i) return;
+  const next = [...agendaItems];
+  const [moved] = next.splice(dragIndex, 1);
+  next.splice(i, 0, moved);
+  setAgendaItems(next);
+  setDragIndex(i);
+ };
+ const handleDragEnd = () => setDragIndex(null);
+
+ // ── Inline edit handlers ──
+ const startEdit = (i: number, text: string) => { setEditingIdx(i); setEditText(text); };
+ const saveEdit = (i: number) => {
+  if (editText.trim()) setAgendaItems(prev => prev.map((item, j) => j === i ? { ...item, text: editText.trim() } : item));
+  setEditingIdx(null); setEditText("");
+ };
+
+ // ── Add new item during meeting (Phase 2 bottom input) ──
+ const addAgendaItem = () => {
+  if (!draftTopic.trim()) return;
+  const label = viewer === "connie" ? "CT" : "DL";
+  const author = viewer === "connie" ? "connie" as const : "doug" as const;
+  setAgendaItems(prev => [...prev, { text: draftTopic.trim(), author, authorLabel: label }]);
+  setDraftTopic("");
+ };
+
+ // ── "Prepare agenda" — commits all suggestions, transitions to Phase 2 ──
+ const prepareAgenda = () => setPhase("agenda");
+
  return (
-  <div>
-   <div className="max-w-[680px] mx-auto">
-    {/* Meeting header — shared between both phases */}
-    <div className="flex items-center justify-between mb-6 pb-4 border-b border-border">
-     <div>
-      <h2 className="text-[18px] font-semibold tracking-tight text-foreground">1:1 with {otherName}</h2>
-      <p className="text-[13px] text-muted-foreground mt-0.5">Tomorrow · 10:00 AM · 30 min</p>
-     </div>
+  <div className="max-w-[680px] mx-auto">
+
+   {/* ── Cadence header row ── */}
+   <div className="flex items-center justify-between mb-5">
+    <div className="flex items-center gap-2">
+     <span className="text-[15px] font-semibold text-foreground">Every Tuesday at 10 AM</span>
+     <button className="text-[12px] text-muted-foreground hover:text-foreground transition-colors px-3 min-h-[44px] rounded-md hover:bg-secondary/50">Edit</button>
+    </div>
+    <div className="flex items-center gap-2">
+     <button
+      onClick={() => setShowHistory(!showHistory)}
+      className={cn(
+       "text-[13px] font-medium min-h-[44px] px-4 rounded-lg border border-border transition-all",
+       showHistory ? "bg-secondary text-foreground" : "bg-transparent text-muted-foreground hover:text-foreground hover:bg-secondary/50"
+      )}
+     >
+      History
+     </button>
      {phase === "prep" ? (
       <button
-       onClick={() => setPhase("agenda")}
-       disabled={!hasItems}
-       className={cn(
-        "text-[13px] font-medium min-h-[36px] px-4 py-2 rounded-lg transition-all",
-        hasItems
-         ? "bg-primary text-primary-foreground hover:opacity-90"
-         : "bg-muted text-muted-foreground cursor-not-allowed"
-       )}
+       onClick={prepareAgenda}
+       className="inline-flex items-center gap-1.5 text-[13px] font-medium min-h-[44px] px-4 rounded-lg bg-primary text-primary-foreground hover:opacity-90 transition-opacity"
       >
-       Save agenda
+       <Sparkles className="w-3.5 h-3.5" />
+       Prepare agenda
       </button>
      ) : (
       <button
        onClick={onWrapUp}
-       className="text-[13px] font-medium bg-primary text-primary-foreground hover:opacity-90 transition-opacity min-h-[36px] px-4 py-2 rounded-lg"
+       className="text-[13px] font-medium min-h-[44px] px-4 rounded-lg bg-primary text-primary-foreground hover:opacity-90 transition-opacity"
       >
        Mark this 1:1 done
       </button>
      )}
     </div>
+   </div>
 
-    {/* ════════════════════════════════════════════════════════════
-        PHASE 1: PREP — sparse suggestions to build your agenda
-        ════════════════════════════════════════════════════════════ */}
-    {phase === "prep" && (
-     <div style={{ animation: "fadeIn 0.25s ease-out" }}>
-      {/* Context strip — AI-detected signals */}
-      <div className="p-4 rounded-xl bg-[hsl(var(--primary)/0.06)] border-l-[3px] border-primary mb-8">
-       <div className="flex items-center gap-2 mb-1.5">
-        <Sparkles className="w-3.5 h-3.5 text-primary" />
-        <p className="text-[12px] font-semibold text-primary" style={monoFont}>Workleap sees something</p>
+   {/* History panel — shared */}
+   {showHistory && (
+    <div className="mb-5 rounded-xl bg-card p-5" style={{ animation: "fadeIn 0.2s ease-out" }}>
+     <p className="text-[12px] font-medium tracking-[0.12em] uppercase text-muted-foreground mb-3" style={monoFont}>History</p>
+     <div className="space-y-2.5">
+      {historyLog.map((h, i) => (
+       <div key={i} className="flex items-start gap-3">
+        <span className="text-[12px] text-muted-foreground shrink-0 w-14 pt-px" style={monoFont}>{h.time}</span>
+        <span className="text-[12px] text-muted-foreground"><span className="font-medium text-foreground">{h.person}</span> {h.action}</span>
        </div>
-       <p className="text-[13px] leading-relaxed text-foreground/80">
+      ))}
+     </div>
+    </div>
+   )}
+
+   {/* ════════════════════════════════════════════════════════════
+       PHASE 1: PREP — white card with signal, input, ghost suggestions
+       ════════════════════════════════════════════════════════════ */}
+   {phase === "prep" && (
+    <div style={{ animation: "fadeIn 0.25s ease-out" }}>
+     {/* Borderless white agenda card */}
+     <div className="bg-card rounded-2xl p-5">
+
+      {/* Meeting date */}
+      <p className="text-[14px] font-semibold text-foreground mb-4">Tuesday, Mar 31 · 10:00 AM</p>
+
+      {/* Unresolved discussion reminder — pale blue, italic, shown to both Connie and Doug */}
+      <div className="rounded-xl bg-[hsl(var(--primary)/0.06)] px-4 py-3 mb-5">
+       <p className="text-[13px] leading-relaxed text-foreground/80 italic">
         {viewer === "connie"
          ? "3 signals are converging for Doug — Slack activity down 40%, 2 missed 1:1s, and a career conversation still open from December."
-         : "You raised your career path in your Dec 3 1:1. No follow-up was documented. This might still be unresolved for you."
+         : "You raised your career path in your Dec 3 1:1. No follow-up was documented. This might still be unresolved."
         }
        </p>
       </div>
 
-      {/* Suggestions */}
-      <p className="text-[12px] font-medium tracking-[0.12em] uppercase text-muted-foreground mb-3" style={monoFont}>
-       {viewer === "connie" ? "Suggested talking points" : "Things that might be on your mind"}
-      </p>
-      <div className="space-y-3 mb-8">
-       {suggestions.map((s, i) => (
-        <div key={i} className="border border-border rounded-xl bg-card p-4">
-         <div className="flex items-start justify-between gap-3">
-          <div className="flex-1 min-w-0">
-           <p className="text-[14px] font-medium text-foreground mb-1">{s.text}</p>
-           <p className="text-[12px] text-muted-foreground leading-relaxed">{s.context}</p>
-          </div>
-          <button
-           onClick={() => addSuggestion(i)}
-           disabled={added[i]}
-           className={cn(
-            "text-[12px] font-semibold shrink-0 transition-colors mt-0.5",
-            added[i] ? "text-[#27ae60]" : "text-primary hover:text-primary/70"
-           )}
-          >
-           {added[i] ? "✓ Added" : "+ Add"}
-          </button>
-         </div>
-        </div>
-       ))}
+      {/* Topic input — normal style, not dashed */}
+      <div className="flex gap-3 items-center border border-border/60 rounded-xl px-4 py-2.5 mb-3 bg-background/40">
+       <input
+        value={draftTopic}
+        onChange={e => setDraftTopic(e.target.value)}
+        onKeyDown={e => e.key === "Enter" && (() => { if (draftTopic.trim()) { setAgendaItems(prev => [...prev, { text: draftTopic.trim(), author: viewer === "connie" ? "connie" as const : "doug" as const, authorLabel: viewer === "connie" ? "CT" : "DL" }]); setDraftTopic(""); } })()}
+        placeholder="Add a topic…"
+        className="flex-1 text-[13px] bg-transparent text-foreground placeholder:text-muted-foreground/60 outline-none"
+       />
+       {draftTopic.trim() && (
+        <button
+         onClick={() => { setAgendaItems(prev => [...prev, { text: draftTopic.trim(), author: viewer === "connie" ? "connie" as const : "doug" as const, authorLabel: viewer === "connie" ? "CT" : "DL" }]); setDraftTopic(""); }}
+         className="text-[13px] font-semibold text-primary shrink-0 min-h-[44px] min-w-[44px] flex items-center justify-end"
+        >+ Add</button>
+       )}
       </div>
 
-      {/* Custom topic input */}
-      <p className="text-[12px] font-medium tracking-[0.12em] uppercase text-muted-foreground mb-3" style={monoFont}>
-       Add your own
-      </p>
-      <div className="border border-dashed border-border rounded-xl bg-card/50 p-4 mb-3">
-       <div className="flex gap-3">
-        <input
-         value={draftTopic}
-         onChange={e => setDraftTopic(e.target.value)}
-         onKeyDown={e => e.key === "Enter" && addCustom()}
-         placeholder="Type a topic and press Enter…"
-         className="flex-1 text-[13px] bg-transparent text-card-foreground placeholder:text-muted-foreground/50 outline-none"
-        />
-        {draftTopic.trim() && (
-         <button onClick={addCustom} className="text-[12px] font-semibold text-primary shrink-0">+ Add</button>
-        )}
-       </div>
-      </div>
-      {customTopics.length > 0 && (
-       <div className="space-y-2 mb-6">
-        {customTopics.map((t, i) => (
-         <div key={i} className="flex items-center gap-3 px-4 py-3 border border-border rounded-xl bg-card">
-          <p className="text-[14px] text-foreground flex-1">{t}</p>
-          <button onClick={() => setCustomTopics(prev => prev.filter((_, j) => j !== i))} className="text-[12px] text-muted-foreground hover:text-destructive transition-colors shrink-0">Remove</button>
+      {/* Ghost suggested topics at bottom — dashed border, weak text */}
+      <div className="mt-5 pt-4 border-t border-border/30">
+       <p className="text-[12px] font-medium tracking-[0.12em] uppercase text-muted-foreground/60 mb-3" style={monoFont}>Suggested</p>
+       <div className="space-y-2">
+        {suggestions.map((s, i) => (
+         <div
+          key={i}
+          className="flex items-start justify-between gap-3 px-4 py-3 rounded-xl border border-dashed border-border"
+         >
+          <div className="flex-1 min-w-0">
+           <p className="text-[13px] text-muted-foreground leading-relaxed">{s.text}</p>
+          </div>
+          <button
+           onClick={() => { setAgendaItems(prev => [...prev, { text: s.text, author: viewer === "connie" ? "connie" as const : "doug" as const, authorLabel: viewer === "connie" ? "CT" : "DL" }]); }}
+           className="text-[12px] font-semibold shrink-0 text-primary/70 hover:text-primary transition-colors min-h-[44px] min-w-[44px] flex items-center justify-end"
+          >+ Add</button>
          </div>
         ))}
        </div>
-      )}
-
-      {/* Your agenda preview — items you've added so far */}
-      {hasItems && (
-       <div className="mt-8 pt-6 border-t border-border">
-        <p className="text-[12px] font-medium tracking-[0.12em] uppercase text-muted-foreground mb-3" style={monoFont}>
-         Your agenda so far
-        </p>
-        <div className="space-y-2">
-         {suggestions.filter((_, i) => added[i]).map((s, i) => (
-          <div key={`s-${i}`} className="flex items-center gap-3 px-4 py-3 rounded-xl bg-secondary/30">
-           <div className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
-           <p className="text-[13px] text-foreground">{s.text}</p>
-          </div>
-         ))}
-         {customTopics.map((t, i) => (
-          <div key={`c-${i}`} className="flex items-center gap-3 px-4 py-3 rounded-xl bg-secondary/30">
-           <div className="w-1.5 h-1.5 rounded-full bg-foreground/40 shrink-0" />
-           <p className="text-[13px] text-foreground">{t}</p>
-          </div>
-         ))}
-        </div>
-       </div>
-      )}
-     </div>
-    )}
-
-    {/* ════════════════════════════════════════════════════════════
-        PHASE 2: AGENDA — full shared view with all contributors
-        ════════════════════════════════════════════════════════════ */}
-    {phase === "agenda" && (
-     <div style={{ animation: "fadeIn 0.3s ease-out" }}>
-      {/* Presence + sync bar */}
-      <div className="flex items-center justify-between mb-8 mt-2">
-       <div className="flex items-center gap-2">
-        <PhotoAvatar initials="CT" name="Connie Torres" size="w-6 h-6" />
-        <PhotoAvatar initials="DL" name="Doug Lim" size="w-6 h-6" />
-        <div className="w-6 h-6 rounded-full flex items-center justify-center" style={{ background: "hsl(var(--primary) / 0.1)" }}>
-         <Sparkles className="w-3 h-3 text-primary" />
-        </div>
-        <span className="text-[12px] text-muted-foreground ml-1">3 contributors · Viewing as {viewer === "connie" ? "Connie" : "Doug"}</span>
-       </div>
-       <div className="flex items-center gap-3">
-        <button
-         onClick={() => setShowHistory(!showHistory)}
-         className={`text-[12px] font-medium transition-colors ${showHistory ? "text-foreground" : "text-muted-foreground/70 hover:text-muted-foreground"}`}
-         style={monoFont}
-        >
-         {showHistory ? "Hide history" : "View history"}
-        </button>
-        <div className="flex items-center gap-1.5 text-muted-foreground/65">
-         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
-         </svg>
-         <span className="text-[12px]" style={monoFont}>Notion</span>
-        </div>
-       </div>
       </div>
 
-      {/* History panel */}
-      {showHistory && (
-       <div className="mb-6 border border-border rounded-xl bg-card p-5" style={{ animation: "fadeIn 0.2s ease-out" }}>
-        <p className="text-[12px] font-medium tracking-[0.12em] uppercase text-muted-foreground/70 mb-3" style={monoFont}>History</p>
-        <div className="space-y-2.5">
-         {historyLog.map((h, i) => (
-          <div key={i} className="flex items-start gap-3">
-           <span className="text-[12px] text-muted-foreground/65 shrink-0 w-14 pt-px" style={monoFont}>{h.time}</span>
-           <span className="text-[12px] text-muted-foreground/70"><span className="font-medium text-card-foreground">{h.person}</span> {h.action}</span>
-          </div>
-         ))}
-        </div>
-       </div>
-      )}
+     </div>
+    </div>
+   )}
 
-      {/* Agenda items with attribution */}
-      <div className="space-y-2">
-       {agendaItems.map((item, i) => (
-        <div key={i} className="border border-border rounded-xl bg-card p-4 flex items-start gap-3 group">
-         {item.author === "ai" ? (
-          <div className="w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5" style={{ background: authorBg("ai"), color: authorColor("ai") }}>
-           <Sparkles className="w-3 h-3" />
-          </div>
+   {/* ════════════════════════════════════════════════════════════
+       PHASE 2: AGENDA — shared view, drag-reorder, inline edit
+       ════════════════════════════════════════════════════════════ */}
+   {phase === "agenda" && (
+    <div style={{ animation: "fadeIn 0.3s ease-out" }}>
+
+     {/* Presence bar */}
+     <div className="flex items-center justify-between mb-5">
+      <div className="flex items-center gap-2">
+       <PhotoAvatar initials="CT" name="Connie Torres" size="w-6 h-6" />
+       <PhotoAvatar initials="DL" name="Doug Lim" size="w-6 h-6" />
+       <div className="w-6 h-6 rounded-full flex items-center justify-center" style={{ background: "hsl(var(--primary) / 0.1)" }}>
+        <Sparkles className="w-3 h-3 text-primary" />
+       </div>
+       <span className="text-[12px] text-muted-foreground/80 ml-1">3 contributors · Viewing as {viewer === "connie" ? "Connie" : "Doug"}</span>
+      </div>
+      <div className="flex items-center gap-1.5 text-muted-foreground/70">
+       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
+       </svg>
+       <span className="text-[12px]" style={monoFont}>Notion</span>
+      </div>
+     </div>
+
+     {/* Agenda card — borderless white, meeting date + items */}
+     <div className="bg-card rounded-2xl overflow-hidden mb-6">
+
+      {/* Meeting date header inside card */}
+      <div className="px-5 pt-5 pb-4 border-b border-border/30">
+       <p className="text-[14px] font-semibold text-foreground">Tuesday, Mar 31 · 10:00 AM</p>
+       <p className="text-[12px] text-muted-foreground mt-0.5">30 min · with {otherName}</p>
+      </div>
+
+      {/* Drag-reorderable, inline-editable agenda items */}
+      {agendaItems.map((item, i) => (
+       <div
+        key={i}
+        draggable
+        onDragStart={() => handleDragStart(i)}
+        onDragOver={(e) => handleDragOver(e, i)}
+        onDragEnd={handleDragEnd}
+        className={cn(
+         "px-5 py-3.5 flex items-start gap-3 group transition-colors",
+         i > 0 ? "border-t border-border/40" : "",
+         dragIndex === i ? "opacity-50 bg-secondary/30" : "hover:bg-secondary/20 cursor-grab active:cursor-grabbing"
+        )}
+       >
+        {/* Drag handle */}
+        <div className="mt-1 opacity-0 group-hover:opacity-40 transition-opacity shrink-0 cursor-grab">
+         <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" className="text-muted-foreground">
+          <circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/>
+          <circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/>
+          <circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/>
+         </svg>
+        </div>
+        {/* Author avatar */}
+        {item.author === "ai" ? (
+         <div className="w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5" style={{ background: authorBg("ai"), color: authorColor("ai") }}>
+          <Sparkles className="w-3 h-3" />
+         </div>
+        ) : (
+         <PhotoAvatar initials={item.authorLabel} size="w-6 h-6" />
+        )}
+        {/* Text — click to edit */}
+        <div className="flex-1 min-w-0">
+         {editingIdx === i ? (
+          <input
+           autoFocus
+           value={editText}
+           onChange={e => setEditText(e.target.value)}
+           onBlur={() => saveEdit(i)}
+           onKeyDown={e => { if (e.key === "Enter") saveEdit(i); if (e.key === "Escape") { setEditingIdx(null); setEditText(""); } }}
+           className="w-full text-[14px] bg-transparent text-foreground outline-none border-b border-primary/50 pb-0.5"
+          />
          ) : (
-          <PhotoAvatar initials={item.authorLabel} size="w-6 h-6" />
-         )}
-         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
-           <p className="text-[14px] text-card-foreground">{item.text}</p>
+           <p
+            className="text-[14px] text-foreground cursor-text"
+            onClick={() => startEdit(i, item.text)}
+            title="Click to edit"
+           >{item.text}</p>
            {item.tag && (
-            <span className="text-[12px] font-medium tracking-wider uppercase px-1.5 py-0.5 rounded-full shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
+            <span className="text-[11px] font-medium tracking-wider uppercase px-1.5 py-0.5 rounded-full shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
              style={{ background: authorBg(item.author), color: authorColor(item.author), ...monoFont }}
             >{item.tag}</span>
            )}
           </div>
-         </div>
+         )}
+        </div>
+       </div>
+      ))}
+
+      {/* Bottom input — add more topics during meeting */}
+      <div className="px-5 py-3 border-t border-border/30">
+       <div className="flex gap-3 items-center">
+        <input
+         value={draftTopic}
+         onChange={e => setDraftTopic(e.target.value)}
+         onKeyDown={e => e.key === "Enter" && addAgendaItem()}
+         placeholder="Add a topic…"
+         className="flex-1 text-[13px] bg-transparent text-foreground placeholder:text-muted-foreground/60 outline-none"
+        />
+        {draftTopic.trim() && (
+         <button onClick={addAgendaItem} className="text-[13px] font-semibold text-primary shrink-0 min-h-[44px] min-w-[44px] flex items-center justify-end">+ Add</button>
+        )}
+       </div>
+      </div>
+     </div>
+
+     {/* Live notes */}
+     <div className="mb-6">
+      <p className="text-[12px] font-medium tracking-[0.12em] uppercase text-muted-foreground mb-3" style={monoFont}>Notes</p>
+      <div className="space-y-2 mb-2">
+       {liveNotes.map((n, i) => (
+        <div key={i} className="flex items-start gap-2 px-1">
+         <span className="text-[13px] text-muted-foreground mt-px">•</span>
+         <p className="text-[13px] text-foreground leading-relaxed">{n}</p>
         </div>
        ))}
       </div>
-
-      {/* Live notes section */}
-      <div className="mt-8">
-       <p className="text-[12px] font-medium tracking-[0.12em] uppercase text-muted-foreground/70 mb-3" style={monoFont}>
-        Notes
-       </p>
-       <div className="space-y-2 mb-3">
-        {liveNotes.map((n, i) => (
-         <div key={i} className="flex items-start gap-2 px-1">
-          <span className="text-[12px] text-muted-foreground/65 mt-px">•</span>
-          <p className="text-[13px] text-card-foreground leading-relaxed">{n}</p>
-         </div>
-        ))}
-       </div>
-       <div className="border border-dashed border-border rounded-xl bg-card/50 p-4">
-        <div className="flex gap-3">
-         <input
-          value={noteText}
-          onChange={e => setNoteText(e.target.value)}
-          onKeyDown={e => e.key === "Enter" && addNote()}
-          placeholder="Add a note during the meeting…"
-          className="flex-1 text-[13px] bg-transparent text-card-foreground placeholder:text-muted-foreground/50 outline-none"
-         />
-        </div>
-       </div>
-      </div>
-
-      {/* Footer note */}
-      <div className="mt-8 pt-4 border-t border-border">
-       <p className="text-[12px] text-muted-foreground">Both participants will be asked for a quick check-in after the meeting.</p>
+      <div className="rounded-xl bg-card px-4 py-3">
+       <input
+        value={noteText}
+        onChange={e => setNoteText(e.target.value)}
+        onKeyDown={e => e.key === "Enter" && addNote()}
+        placeholder="Add a note during the meeting…"
+        className="w-full text-[13px] bg-transparent text-foreground placeholder:text-muted-foreground/60 outline-none"
+       />
       </div>
      </div>
-    )}
-   </div>
+
+     <div className="pt-4 border-t border-border/40">
+      <p className="text-[12px] text-muted-foreground">Both participants will be asked for a quick check-in after the meeting.</p>
+     </div>
+    </div>
+   )}
+
   </div>
  );
 };
@@ -3378,19 +3816,19 @@ const activityLogsByPersona: Record<Persona, { action: string; dept: string; tim
  * rough time-saved estimate based on the manual equivalent.
  */
 const ACTION_TIME_SAVED: Record<string, number> = {
- "Sent": 4,          // drafting + sending a Slack message manually
- "Pulled": 8,        // navigating dashboards, exporting data
- "Generated": 12,    // writing an agenda from scratch
- "Dispatched": 6,    // configuring + sending a survey
- "Auto-archived": 3, // housekeeping completed items
- "Refreshed": 5,     // manually refreshing dashboards
- "Flagged": 7,       // reviewing data to spot issues
- "Prepared": 15,     // building a 1:1 agenda from signals
- "Detected": 10,     // reviewing activity logs manually
- "Updated": 5,       // manual data entry / profile updates
- "Reminded": 3,      // setting up and sending reminders
- "Noted": 2,         // checking calendars / dates
- "Added": 4,         // manually editing agendas
+ "Sent": 18,          // drafting + sending a Slack message manually
+ "Pulled": 40,        // navigating dashboards, exporting data
+ "Generated": 60,     // writing an agenda from scratch
+ "Dispatched": 30,    // configuring + sending a survey
+ "Auto-archived": 15, // housekeeping completed items
+ "Refreshed": 25,     // manually refreshing dashboards
+ "Flagged": 35,       // reviewing data to spot issues
+ "Prepared": 55,      // building a 1:1 agenda from signals
+ "Detected": 40,      // reviewing activity logs manually
+ "Updated": 25,       // manual data entry / profile updates
+ "Reminded": 15,      // setting up and sending reminders
+ "Noted": 10,         // checking calendars / dates
+ "Added": 18,         // manually editing agendas
 };
 
 /** Estimate total minutes saved from a list of actions */
@@ -3404,7 +3842,8 @@ function estimateTimeSaved(actions: { action: string }[]): number {
 const ActivityLogModal = ({ persona, onClose }: { persona: Persona; onClose: () => void }) => {
  const actions = activityLogsByPersona[persona] || [];
  const minutesSaved = estimateTimeSaved(actions);
- const hoursSaved = (minutesSaved / 60).toFixed(1);
+ // Project weekly savings → monthly (~4.3 weeks/month)
+ const hoursSaved = (minutesSaved * 4.3 / 60).toFixed(1);
 
  return (
   /* Backdrop */
@@ -3422,8 +3861,7 @@ const ActivityLogModal = ({ persona, onClose }: { persona: Persona; onClose: () 
     {/* Header */}
     <div className="flex items-center justify-between px-6 py-5 border-b border-border">
      <div className="flex items-center gap-2.5">
-      <Sparkles className="w-4 h-4 text-[#6366F1]" />
-      <h2 className="text-[17px] font-semibold tracking-tight text-card-foreground">What Workleap has done for you</h2>
+      <h2 className="text-[17px] font-semibold tracking-tight text-card-foreground">See what Workleap has done for you</h2>
      </div>
      <button onClick={onClose} aria-label="Close activity log" className="p-2.5 rounded-xl hover:bg-secondary transition-colors min-h-[36px] min-w-[36px]">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -3432,22 +3870,22 @@ const ActivityLogModal = ({ persona, onClose }: { persona: Persona; onClose: () 
 
     {/* ROI banner */}
     <div className="px-6 py-4 bg-[#6366F1]/[0.04] border-b border-border/40">
-     <div className="flex items-center gap-3">
-      <div className="flex flex-col">
+     <div className="flex items-center justify-center gap-6">
+      <div className="flex flex-col items-center text-center">
        <span className="text-[24px] font-semibold tracking-tight text-foreground" style={{ fontFamily: "Lora, Georgia, serif" }}>
         ~{minutesSaved} min
        </span>
        <span className="text-[12px] text-muted-foreground">saved this week</span>
       </div>
-      <span className="text-muted-foreground/30 text-[20px] font-light mx-2 select-none">|</span>
-      <div className="flex flex-col">
+      <span className="text-muted-foreground/30 text-[20px] font-light select-none">|</span>
+      <div className="flex flex-col items-center text-center">
        <span className="text-[24px] font-semibold tracking-tight text-foreground" style={{ fontFamily: "Lora, Georgia, serif" }}>
         {actions.length}
        </span>
        <span className="text-[12px] text-muted-foreground">actions taken</span>
       </div>
-      <span className="text-muted-foreground/30 text-[20px] font-light mx-2 select-none">|</span>
-      <div className="flex flex-col">
+      <span className="text-muted-foreground/30 text-[20px] font-light select-none">|</span>
+      <div className="flex flex-col items-center text-center">
        <span className="text-[24px] font-semibold tracking-tight text-foreground" style={{ fontFamily: "Lora, Georgia, serif" }}>
         ~{hoursSaved} hrs
        </span>
@@ -3809,7 +4247,7 @@ const DougHome = ({ onStartFlow }: { onStartFlow: () => void }) => {
        </div>
        <div className="flex-1 min-w-0">
         <div className="text-[13px] font-medium text-foreground">Complete self-review</div>
-        <div className="text-[12px] text-muted-foreground">Q1 review cycle · due Mar 28</div>
+        <div className="text-[12px] text-muted-foreground">Q1 review cycle · due Apr 3</div>
        </div>
        <span className="text-[12px] font-semibold shrink-0" style={{ color: "#F59E0B" }}>Open →</span>
       </div>
@@ -3900,7 +4338,7 @@ const DougHome = ({ onStartFlow }: { onStartFlow: () => void }) => {
       <div className="w-2 h-2 rounded-full mt-1.5 shrink-0" style={{ background: "#10B981" }} />
       <div className="flex-1 min-w-0">
        <div className="text-[13px] font-medium text-foreground">Share testing patterns doc with team</div>
-       <div className="text-[12px] text-muted-foreground">Promised in last retro · due before next retro Mar 27</div>
+       <div className="text-[12px] text-muted-foreground">Promised in last retro · due before next retro Apr 10</div>
       </div>
       <span className="text-[12px] font-medium px-2.5 py-1 rounded-full shrink-0 bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200">You owe</span>
      </div>
@@ -3984,9 +4422,34 @@ function App() {
   setToastDismissed(false);
   setAutoExpandDoug(false);
   setFeedbackPhase("none");
+  // Reset notification state so each persona starts fresh
+  setNotifOpen(false);
+  setNadiaEmailOpen(false);
+  setNadiaOpenBriefing(false);
   drawerBus.setPersona(p); // close drawer and update persona
  };
 
+
+ // ── Notification bell state (bell affordance + per-persona toasts + email modal) ──
+ const [notifOpen, setNotifOpen] = useState(false);
+ const [nadiaEmailOpen, setNadiaEmailOpen] = useState(false);
+ // Triggers the leadership briefing modal in OrgHealth when "Download briefing" is clicked from email
+ const [nadiaOpenBriefing, setNadiaOpenBriefing] = useState(false);
+
+ const handleNotifAction = (action: string) => {
+  if (action === "connie-slack") {
+   // Same as clicking the Slack toast: go to Doug's profile / 1:1 prep
+   setToastDismissed(true);
+   setStep(2);
+  } else if (action === "doug-slack") {
+   // Go to Connie's profile 1:1 prep flow
+   setStep(2);
+  } else if (action === "nadia-directory") {
+   // Navigate to people directory (placeholder for onboarding plan)
+   handleNavigate("people/directory");
+  }
+  setNotifOpen(false);
+ };
 
  // Connie flow state
  const [toastDismissed, setToastDismissed] = useState(false);
@@ -4001,6 +4464,9 @@ function App() {
  const handleNavigate = (target: string, profileKey?: string) => {
   if (profileKey) setProfileTarget(profileKey);
   setActiveNav(target);
+  // Reset the briefing trigger when navigating away from org-health so it
+  // doesn't auto-open the briefing modal if Nadia returns to org-health later.
+  if (target !== "org-health") setNadiaOpenBriefing(false);
   // For Connie, clicking "Team Health" resets to step 1 of her flow
   if (persona === "connie" && (target === "team-health" || target.startsWith("team-health/"))) {
    setStep(1);
@@ -4013,9 +4479,28 @@ function App() {
  // Keep bus persona in sync with App's persona
  drawerBus.persona = persona;
 
- // Helper: wraps children in WLNextLayout
+ // Helper: wraps children in WLNextLayout — passes notification system state
  const Layout = ({ nav, children }: { nav?: string; children: React.ReactNode }) => (
-  <WLNextLayout persona={persona} activeNav={nav || activeNav} onNavigate={handleNavigate} onPersonaChange={switchPersona} expandedSections={expandedSections} setExpandedSections={setExpandedSections}>
+  <WLNextLayout
+   persona={persona}
+   activeNav={nav || activeNav}
+   onNavigate={handleNavigate}
+   onPersonaChange={switchPersona}
+   expandedSections={expandedSections}
+   setExpandedSections={setExpandedSections}
+   notifOpen={notifOpen}
+   onNotifToggle={() => setNotifOpen(o => !o)}
+   onNotifAction={handleNotifAction}
+   nadiaEmailOpen={nadiaEmailOpen}
+   onNadiaEmailOpen={() => setNadiaEmailOpen(true)}
+   onNadiaEmailClose={() => setNadiaEmailOpen(false)}
+   onNadiaDownloadBriefing={() => {
+    setNadiaEmailOpen(false);
+    setNotifOpen(false);
+    handleNavigate("org-health");
+    setNadiaOpenBriefing(true);
+   }}
+  >
    {children}
   </WLNextLayout>
  );
@@ -4072,7 +4557,7 @@ function App() {
   if (activeNav === "org-health") {
    return (
     <Layout nav="org-health">
-     <OrgHealth onNavigate={(target: string) => setActiveNav(target)} onToggleLog={() => drawerBus.toggle()} />
+     <OrgHealth onNavigate={(target: string) => setActiveNav(target)} onToggleLog={() => drawerBus.toggle()} openBriefing={nadiaOpenBriefing} />
     </Layout>
    );
   }
@@ -4223,12 +4708,12 @@ function App() {
    );
   }
 
-  // Profile page navigated from directory
+  // Profile page navigated from directory (Nadia persona — HR view, no direct 1:1s so 1:1 tab is intentionally empty)
   if (activeNav === "people/profile") {
    return (
     <div style={{ fontFamily: sans }}>
      <Layout nav="people">
-      <PersonProfile personKey={profileTarget} viewer="connie" onBack={() => handleNavigate("people/directory")} breadcrumbLabel="Directory" />
+      <PersonProfile personKey={profileTarget} viewer="connie" onBack={() => handleNavigate("people/directory")} breadcrumbLabel="Directory" sectionLabel="People" onSectionClick={() => handleNavigate("people")} />
      </Layout>
     </div>
    );
@@ -4288,15 +4773,7 @@ function App() {
        />
       </Layout>
 
-      {!toastDismissed && (
-       <SlackToast
-        onOpen={() => {
-         setToastDismissed(true);
-         setStep(2); // Go straight to Doug's profile with 1:1 prep
-        }}
-        onDismiss={() => setToastDismissed(true)}
-       />
-      )}
+      {/* Toast removed from auto-render — now summoned via bell affordance (upper right) */}
      </div>
     );
    }
@@ -4306,7 +4783,7 @@ function App() {
     return (
      <div style={{ fontFamily: sans }}>
       <Layout nav="people">
-       <PersonProfile personKey="doug" viewer="connie" onBack={() => setStep(1)} breadcrumbLabel="Team Health">
+       <PersonProfile personKey="doug" viewer="connie" onBack={() => handleNavigate("people/directory")} breadcrumbLabel="Directory" sectionLabel="People" onSectionClick={() => handleNavigate("people")}>
         <SharedAgenda viewer="connie" onWrapUp={() => setStep(3)} />
        </PersonProfile>
       </Layout>
@@ -4365,7 +4842,7 @@ function App() {
    return (
     <div style={{ fontFamily: sans }}>
      <Layout nav="people">
-      <PersonProfile personKey={profileTarget} viewer="connie" onBack={() => handleNavigate("people/directory")} breadcrumbLabel="Directory">
+      <PersonProfile personKey={profileTarget} viewer="connie" onBack={() => handleNavigate("people/directory")} breadcrumbLabel="Directory" sectionLabel="People" onSectionClick={() => handleNavigate("people")}>
        {profileTarget === "doug" && <SharedAgenda viewer="connie" onWrapUp={() => {}} />}
       </PersonProfile>
      </Layout>
@@ -4426,7 +4903,7 @@ function App() {
    return (
     <div style={{ fontFamily: sans }}>
      <Layout nav="people">
-      <PersonProfile personKey={profileTarget} viewer="doug" onBack={() => handleNavigate("people/directory")} breadcrumbLabel="Directory">
+      <PersonProfile personKey={profileTarget} viewer="doug" onBack={() => handleNavigate("people/directory")} breadcrumbLabel="Directory" sectionLabel="People" onSectionClick={() => handleNavigate("people")}>
        {profileTarget === "connie" && <SharedAgenda viewer="doug" onWrapUp={() => {}} />}
       </PersonProfile>
      </Layout>
@@ -4486,7 +4963,7 @@ function App() {
    return (
     <div style={{ fontFamily: sans }}>
      <Layout nav="people">
-      <PersonProfile personKey="connie" viewer="doug" onBack={() => setStep(1)} breadcrumbLabel="Home">
+      <PersonProfile personKey="connie" viewer="doug" onBack={() => handleNavigate("people/directory")} breadcrumbLabel="Directory" sectionLabel="People" onSectionClick={() => handleNavigate("people")}>
        <SharedAgenda viewer="doug" onWrapUp={() => setStep(3)} />
       </PersonProfile>
      </Layout>
