@@ -25,7 +25,9 @@ import {
   X,
   Settings,
   LogOut,
+  Sparkles,
 } from "lucide-react";
+import { HandledForYouModal } from "@/components/handled-for-you-modal";
 import { useUser } from "@/components/user-context";
 import { cn } from "@/lib/utils";
 
@@ -100,6 +102,7 @@ export function Sidebar() {
   const [openPanel, setOpenPanel] = useState<"people" | "need-to-know" | null>(null);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [integrationsOpen, setIntegrationsOpen] = useState(false);
+  const [handledModalOpen, setHandledModalOpen] = useState(false);
   const [peopleSearch, setPeopleSearch] = useState("");
   const [accentColor, setAccentColor] = useState("indigo");
 
@@ -369,6 +372,32 @@ export function Sidebar() {
           </div>
         </div>
 
+        {/* Handled for you trigger */}
+        <div className="px-2 pb-1">
+          <button
+            onClick={() => {
+              setHandledModalOpen(true);
+              setUserMenuOpen(false);
+              setIntegrationsOpen(false);
+            }}
+            className={cn(
+              "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
+              "text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground",
+              collapsed && "justify-center"
+            )}
+          >
+            <Sparkles className="h-4 w-4 shrink-0" />
+            <span
+              className={cn(
+                "overflow-hidden transition-all duration-[220ms] whitespace-nowrap",
+                collapsed ? "w-0 opacity-0" : "w-auto opacity-100"
+              )}
+            >
+              Handled for you
+            </span>
+          </button>
+        </div>
+
         {/* User row */}
         <div className="relative border-t border-border/50 px-2 py-3" ref={userMenuRef}>
           <button
@@ -609,6 +638,11 @@ export function Sidebar() {
             )}
           </div>
         </div>
+      )}
+
+      {/* Handled for you modal */}
+      {handledModalOpen && (
+        <HandledForYouModal onClose={() => setHandledModalOpen(false)} />
       )}
     </>
   );
