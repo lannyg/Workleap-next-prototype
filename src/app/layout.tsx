@@ -4,6 +4,7 @@ import { ThemeProvider } from "next-themes";
 import { Sidebar } from "@/components/sidebar";
 import { CommandBarProvider } from "@/components/command-bar-context";
 import { CommandBar } from "@/components/command-bar";
+import { NotificationTray } from "@/components/notification-tray";
 import { UserProvider } from "@/components/user-context";
 import { DynamicFavicon } from "@/components/dynamic-favicon";
 import "./globals.css";
@@ -38,13 +39,14 @@ export default function RootLayout({
             <DynamicFavicon />
             <CommandBarProvider>
               <div className="flex h-screen overflow-hidden bg-atmosphere">
-                <div className="p-2 z-10 shrink-0">
+                <div className="flex items-stretch gap-0 p-2 z-10 shrink-0">
                   <Sidebar />
                 </div>
                 <main className="relative flex-1 overflow-hidden">
                   <div className="h-full">
                     {children}
                   </div>
+                  <NotificationTray />
                   <CommandBar />
                 </main>
               </div>

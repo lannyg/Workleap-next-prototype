@@ -1,112 +1,309 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
-import { TeamTriageList } from "@/components/team-triage-list";
+import { useState, useEffect } from "react";
+import { ChevronRight, Check } from "lucide-react";
 import { WeekTimeline } from "@/components/week-timeline";
 import { DashboardWidgets } from "@/components/dashboard-widgets";
-import { CardStateProvider, useCardState } from "@/components/card-state-context";
 import { useUser } from "@/components/user-context";
-import type { Signal } from "@/data/signals";
+import { cn } from "@/lib/utils";
 
-function MyTeamPageInner() {
-  const { activeUser } = useUser();
-  const { getCardState } = useCardState();
+// ─── Mock data ────────────────────────────────────────────────────────────────
 
-  const [selectedSignal, setSelectedSignal] = useState<Signal | null>(null);
+const ZONE1_ITEMS = [
+  {
+    id: "1",
+    borderClass: "border-l-2 border-signal-amber",
+    title: "Jordan may be stretched too thin",
+    context: "Meetings doubled, one goal at risk",
+    detail: "Sprint velocity dropped 30% this week and he flagged burnout risk in his last check-in.",
+    cta: "View Jordan",
+  },
+  {
+    id: "2",
+    borderClass: "border-l-2 border-[var(--sidebar-primary)]",
+    title: "Review the recognition draft for Nina",
+    context: "Ready to personalize and send",
+    detail: "The draft references her test automation framework shipping on Thursday — one personalization step before sending.",
+    cta: "Review & send →",
+  },
+];
 
-  const handleSelect = useCallback((signal: Signal) => {
-    setSelectedSignal((prev) => (prev?.id === signal.id ? null : signal));
-  }, []);
+const ZONE2_ITEMS = [
+  {
+    id: "1",
+    title: "Marcus and Priya may have a communication gap forming",
+    context: "Different expectations surfaced in recent surveys",
+    severity: "Above average for teams your size",
+    borderClass: "border-l-2 border-signal-amber",
+    askQuestion: "Tell me more about the communication gap between Marcus and Priya",
+  },
+  {
+    id: "2",
+    title: "Alex is getting pulled into work outside his core role",
+    context: "3 tasks flagged outside core responsibilities this week",
+    severity: "3 of 5 tracked tasks outside core role this week",
+    borderClass: "border-l-2 border-signal-amber",
+    askQuestion: "What's pulling Alex outside his core role and what should I do about it?",
+  },
+  {
+    id: "3",
+    title: "Clarity of expectations declining across your team",
+    context: "eNPS question scores dropped 8 points vs last month",
+    severity: null,
+    borderClass: "border-l-2 border-foreground/20",
+    askQuestion: "Why is clarity of expectations declining and what can I do this week?",
+  },
+];
 
-  // Build display-ordered signal list (todo then radar, matching TeamTriageList)
-  const displayOrderedSignals = useCallback(() => {
-    const todo: Signal[] = [];
-    const radar: Signal[] = [];
-    for (const s of activeUser.signals) {
-      const state = getCardState(s.id);
-      if (state === "done_by_ai") continue;
-      if (s.severity === "act" || state === "needs_review") todo.push(s);
-      else radar.push(s);
-    }
-    todo.sort((a, b) => (a.severity === "act" ? 0 : 1) - (b.severity === "act" ? 0 : 1));
-    return [...todo, ...radar];
-  }, [activeUser.signals, getCardState]);
+const ZONE3_ITEMS = [
+  {
+    id: "1",
+    title: "Added talking points to your 1:1 with Marcus",
+    context: "Release timeline + Priya communication gap",
+  },
+  {
+    id: "2",
+    title: "Org Health brief ready for this week",
+    context: "3 signals worth your attention",
+  },
+];
 
-  const handleClose = useCallback(() => {
-    // Advance to next unresolved signal in display order
-    setSelectedSignal((prev) => {
-      if (!prev) return null;
-      const ordered = displayOrderedSignals();
-      const currentIndex = ordered.findIndex((s) => s.id === prev.id);
-      // Find next signal that isn't the one we just acted on
-      for (let i = currentIndex + 1; i < ordered.length; i++) {
-        const next = ordered[i];
-        const state = getCardState(next.id);
-        if (state !== "dismissed" && state !== "done_by_ai") {
-          return next;
-        }
-      }
-      return null;
-    });
-  }, [displayOrderedSignals, getCardState]);
+const ZONE3_LS_KEY = "wl-zone3-open";
 
-  const handleDeselect = useCallback(() => {
-    setSelectedSignal(null);
-  }, []);
+// ─── Helpers ──────────────────────────────────────────────────────────────────
 
-  // Reset selection on user switch
-  useEffect(() => {
-    setSelectedSignal(null);
-  }, [activeUser.id]);
+function focusAIInputWithQuestion(question: string) {
+  const input = document.querySelector<HTMLInputElement>(
+    'input[placeholder="Talk to Workleap..."]'
+  );
+  if (!input) return;
+  const nativeSetter = Object.getOwnPropertyDescriptor(
+    window.HTMLInputElement.prototype,
+    "value"
+  )?.set;
+  nativeSetter?.call(input, question);
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  input.focus();
+}
 
+// ─── Zone section label ───────────────────────────────────────────────────────
+
+function ZoneLabel({ children }: { children: React.ReactNode }) {
   return (
-    <div className="relative flex h-full overflow-hidden">
-      <div className="flex-1 min-w-0 overflow-y-auto">
-        <div>
-          <div className="mx-auto max-w-3xl px-8 pt-20 pb-32">
-            {/* Page header */}
-            <header className="mb-14 animate-entrance">
-              <div className="flex items-baseline justify-between gap-4">
-                <h1
-                  className="text-[42px] leading-none tracking-tight text-foreground"
-                  style={{ fontFamily: "var(--font-editorial-wide)" }}
-                >
-                  Good morning, {activeUser.manager.firstName}
-                </h1>
-                <span className="shrink-0 text-[13px] text-muted-foreground/50">
-                  Monday, March 17
-                </span>
-              </div>
-            </header>
-
-            {/* The brief */}
-            <TeamTriageList
-              selectedSignalId={selectedSignal?.id ?? null}
-              onSelectSignal={handleSelect}
-              onCloseSignal={handleClose}
-              onDeselectSignal={handleDeselect}
-            />
-          </div>
-
-          {/* Week timeline */}
-          <div className="mx-auto max-w-4xl mt-8">
-            <WeekTimeline />
-          </div>
-
-          {/* Dashboard widgets */}
-          <div className="mx-auto max-w-4xl pb-40">
-            <DashboardWidgets />
-          </div>
-        </div>
-      </div>
-    </div>
+    <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.10em] text-foreground/40">
+      {children}
+    </p>
   );
 }
 
+// ─── Page ─────────────────────────────────────────────────────────────────────
+
 export default function MyTeamPage() {
+  const { activeUser } = useUser();
+
+  const [expandedRows, setExpandedRows]   = useState<Set<string>>(new Set());
+  const [zone3Open, setZone3Open]         = useState(true);
+  const [zone3Mounted, setZone3Mounted]   = useState(false);
+
+  useEffect(() => {
+    const saved = localStorage.getItem(ZONE3_LS_KEY);
+    if (saved === "false") setZone3Open(false);
+    setZone3Mounted(true);
+  }, []);
+
+  const toggleRow = (id: string) => {
+    setExpandedRows((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleZone3 = () => {
+    const next = !zone3Open;
+    setZone3Open(next);
+    localStorage.setItem(ZONE3_LS_KEY, String(next));
+  };
+
   return (
-    <CardStateProvider>
-      <MyTeamPageInner />
-    </CardStateProvider>
+    <div className="flex h-full overflow-y-auto">
+      <div className="w-full">
+        <div className="mx-auto max-w-3xl px-8 pt-20 pb-32">
+
+          {/* Greeting */}
+          <header className="animate-entrance">
+            <div className="flex items-baseline justify-between gap-4">
+              <h1
+                className="text-[42px] leading-none tracking-tight text-foreground"
+                style={{ fontFamily: "var(--font-editorial-wide)" }}
+              >
+                Good morning, {activeUser.manager.firstName}
+              </h1>
+              <span className="shrink-0 text-[13px] text-muted-foreground/50">
+                Monday, March 17
+              </span>
+            </div>
+            {/* Intro line */}
+            <p
+              className="mt-2 mb-10 text-2xl text-foreground/65 font-normal"
+              style={{ fontFamily: "var(--font-editorial-wide)" }}
+            >
+              Here&apos;s what your team needs this week. And what Workleap has been watching.
+            </p>
+          </header>
+
+          {/* ── Zone 1 — Act on these ───────────────────────────────────────── */}
+          <div>
+            {ZONE1_ITEMS.map((item, i) => {
+              const isExpanded = expandedRows.has(item.id);
+              return (
+                <div
+                  key={item.id}
+                  className={cn(
+                    "flex items-start py-4 pl-3 rounded-lg transition-colors hover:bg-foreground/[0.02]",
+                    item.borderClass,
+                    i < ZONE1_ITEMS.length - 1 && "border-b border-foreground/[0.06]"
+                  )}
+                >
+                  {/* Chevron */}
+                  <button
+                    onClick={() => toggleRow(item.id)}
+                    className="mr-2 mt-[3px] shrink-0 text-muted-foreground/50 transition-colors hover:text-muted-foreground/70"
+                    aria-label={isExpanded ? "Collapse" : "Expand"}
+                  >
+                    <ChevronRight
+                      className="h-3.5 w-3.5 transition-transform duration-[180ms] ease-out"
+                      style={{ transform: isExpanded ? "rotate(90deg)" : "rotate(0deg)" }}
+                    />
+                  </button>
+
+                  {/* Title + context + detail */}
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[15px] font-medium text-foreground leading-snug">
+                      {item.title}
+                    </p>
+                    <p className="truncate text-[13px] font-normal text-foreground/60 leading-snug mt-0.5">
+                      {item.context}
+                    </p>
+                    <div
+                      style={{
+                        maxHeight: isExpanded ? "60px" : "0px",
+                        overflow: "hidden",
+                        transition: "max-height 180ms ease-out",
+                      }}
+                    >
+                      <p className="text-[13px] font-normal text-foreground/60 leading-relaxed pt-1">
+                        {item.detail}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* CTA */}
+                  <button className="ml-auto shrink-0 self-start rounded-full border border-foreground/[0.12] bg-foreground/[0.06] px-4 py-2 text-[14px] font-medium text-foreground transition-colors hover:border-foreground/[0.25]">
+                    {item.cta}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* ── Zone 2 — On your radar ──────────────────────────────────────── */}
+          <div className="mt-8 border-t border-foreground/[0.06] pt-6">
+            <ZoneLabel>On your radar</ZoneLabel>
+            <div>
+              {ZONE2_ITEMS.map((item, i) => (
+                <div
+                  key={item.id}
+                  className={cn(
+                    "flex items-start py-4 pl-3",
+                    item.borderClass,
+                    i < ZONE2_ITEMS.length - 1 && "border-b border-foreground/[0.06]"
+                  )}
+                >
+                  {/* Title + context + severity */}
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[15px] font-medium text-foreground/75 leading-snug">
+                      {item.title}
+                    </p>
+                    <p className="text-[13px] font-normal text-foreground/60 leading-snug mt-0.5">
+                      {item.context}
+                    </p>
+                    {item.severity && (
+                      <p className="mt-0.5 text-[13px] text-signal-amber/80">
+                        {item.severity}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Ask Workleap → right-aligned */}
+                  <button
+                    onClick={() => focusAIInputWithQuestion(item.askQuestion)}
+                    className="ml-auto shrink-0 self-start mt-0.5 cursor-pointer text-[13px] font-medium text-[var(--sidebar-primary)] hover:underline"
+                  >
+                    Ask Workleap →
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* ── Zone 3 — Handled by Workleap ────────────────────────────────── */}
+          <div className="mt-8 border-t border-foreground/[0.06] pt-6">
+            <ZoneLabel>Handled by Workleap</ZoneLabel>
+
+            {(!zone3Mounted || zone3Open) && (
+              <div>
+                {ZONE3_ITEMS.map((item, i) => (
+                  <div
+                    key={item.id}
+                    className={cn(
+                      "flex items-start border-l-2 border-foreground/20 py-4 pl-3",
+                      i < ZONE3_ITEMS.length - 1 && "border-b border-foreground/[0.06]"
+                    )}
+                  >
+                    {/* Title + context */}
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[15px] font-medium text-foreground/55 leading-snug">
+                        {item.title}
+                      </p>
+                      <p className="truncate text-[13px] font-normal text-foreground/60 leading-snug mt-0.5">
+                        {item.context}
+                      </p>
+                    </div>
+
+                    {/* Done badge */}
+                    <div className="ml-auto flex shrink-0 items-center gap-1 text-[12px] font-medium text-foreground/50 uppercase tracking-wide">
+                      <Check className="h-3 w-3" />
+                      Done
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="mt-2">
+              <button
+                onClick={toggleZone3}
+                className="text-[12px] text-muted-foreground/35 transition-colors hover:text-muted-foreground"
+              >
+                {zone3Open ? "↑ Hide" : `↓ Show ${ZONE3_ITEMS.length} more`}
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+        {/* Week timeline */}
+        <div className="mx-auto max-w-4xl mt-8">
+          <WeekTimeline />
+        </div>
+
+        {/* Dashboard widgets */}
+        <div className="mx-auto max-w-4xl pb-40">
+          <DashboardWidgets />
+        </div>
+      </div>
+    </div>
   );
 }

@@ -1,357 +1,451 @@
 "use client";
 
-import { useRef, useEffect, useCallback } from "react";
-import { ArrowUp, Sparkles, X, Paperclip } from "lucide-react";
+import { useState, useRef, useEffect, useCallback } from "react";
+import { usePathname } from "next/navigation";
+import {
+  Sparkles,
+  ArrowUp,
+  Square,
+  Paperclip,
+  Mic,
+  Clock,
+  MoreHorizontal,
+  X,
+  Check,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCommandBar } from "@/components/command-bar-context";
-import { useUser } from "@/components/user-context";
-import { useState } from "react";
 
-/**
- * Custom spring animation hook. Runs a real spring physics simulation
- * via requestAnimationFrame — no libraries, no weird curves.
- */
-function useSpringEntrance(
-  count: number,
-  opts: {
-    stiffness?: number;
-    damping?: number;
-    mass?: number;
-    staggerMs?: number;
-  } = {}
-) {
-  const {
-    stiffness = 220,
-    damping = 18,
-    mass = 0.6,
-    staggerMs = 25,
-  } = opts;
+// ─── Page context ──────────────────────────────────────────────────────────────
 
-  const refs = useRef<(HTMLElement | null)[]>([]);
-  const setRef = useCallback(
-    (index: number) => (el: HTMLElement | null) => {
-      refs.current[index] = el;
-    },
-    []
-  );
+const PAGE_CONTEXT: Record<string, string> = {
+  "/my-team":                  "Team Health",
+  "/org-health":               "Org Health",
+  "/engagement":               "Engagement",
+  "/performance":              "Performance Reviews",
+  "/performance/compensation": "Compensation Review",
+  "/people":                   "People",
+};
 
-  const animate = useCallback(() => {
-    const elements = refs.current.filter(Boolean) as HTMLElement[];
-    if (elements.length === 0) return;
+const PAGE_CHIPS: Record<string, string[]> = {
+  "/my-team":                  ["Who needs attention?", "Prep for next 1:1", "Summarize this week"],
+  "/engagement":               ["What's driving the score?", "Compare to last quarter", "Who's at risk?"],
+  "/people":                   ["Who's overloaded?", "Flag disengagement risks", "Recognition opportunities"],
+  "/org-health":               ["What should I focus on?", "What changed this month?", "Brief me on this page"],
+  "/performance":              ["What needs my attention?", "Who's behind on reviews?", "Brief me on this page"],
+  "/performance/compensation": ["What's pending approval?", "Who hasn't submitted?", "Brief me on this page"],
+};
 
-    const reversed = [...elements].reverse();
+const FALLBACK_CHIPS = ["Prioritize today", "Who needs attention?", "Prep my week"];
 
-    reversed.forEach((el, staggerIndex) => {
-      el.style.opacity = "0.01";
-      el.style.transform = "translateY(40px) scale(0.98)";
-
-      const delay = staggerIndex * staggerMs;
-
-      setTimeout(() => {
-        let position = 0;
-        let velocity = 0;
-        let lastTime = performance.now();
-
-        const tick = (now: number) => {
-          const dt = Math.min((now - lastTime) / 1000, 0.032);
-          lastTime = now;
-
-          const displacement = position - 1;
-          const springForce = -stiffness * displacement;
-          const dampingForce = -damping * velocity;
-          const acceleration = (springForce + dampingForce) / mass;
-
-          velocity += acceleration * dt;
-          position += velocity * dt;
-
-          const y = (1 - position) * 40;
-          const scale = 0.98 + position * 0.02;
-          el.style.opacity = String(Math.min(Math.max(position, 0), 1));
-          el.style.transform = `translateY(${y}px) scale(${scale})`;
-
-          if (Math.abs(velocity) < 0.01 && Math.abs(displacement) < 0.001) {
-            el.style.opacity = "1";
-            el.style.transform = "translateY(0px) scale(1)";
-            return;
-          }
-
-          requestAnimationFrame(tick);
-        };
-
-        requestAnimationFrame(tick);
-      }, delay);
-    });
-  }, [stiffness, damping, mass, staggerMs]);
-
-  return { setRef, animate };
+function usePageContext() {
+  const pathname = usePathname();
+  return {
+    label: PAGE_CONTEXT[pathname] ?? null,
+    chips: PAGE_CHIPS[pathname] ?? FALLBACK_CHIPS,
+  };
 }
 
-export function CommandBar() {
-  const {
-    isOpen,
-    activeSignal,
-    messages,
-    isTyping,
-    open,
-    close,
-    clearContext,
-    sendMessage,
-  } = useCommandBar();
+// ─── Easing constants ──────────────────────────────────────────────────────────
 
-  const { getSuggestedQuestions } = useUser();
-  const [input, setInput] = useState("");
-  const inputRef = useRef<HTMLInputElement>(null);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-  const barRef = useRef<HTMLDivElement>(null);
+const EASE_OUT_QUART = "cubic-bezier(0.25, 1, 0.5, 1)";
+const EASE_IN_QUART  = "cubic-bezier(0.5, 0, 0.75, 0)";
 
-  const suggestedQuestions = activeSignal
-    ? getSuggestedQuestions(activeSignal.id)
-    : [];
+// ─── Chip button ──────────────────────────────────────────────────────────────
 
-  const animatedItemCount = activeSignal
-    ? suggestedQuestions.length + 1
-    : 0;
+function ChipButton({
+  label,
+  index,
+  onClick,
+}: {
+  label: string;
+  index: number;
+  onClick: () => void;
+}) {
+  const [visible, setVisible] = useState(false);
 
-  const { setRef: setPromptRef, animate: animatePrompts } = useSpringEntrance(
-    animatedItemCount,
-    { stiffness: 220, damping: 18, mass: 0.6, staggerMs: 25 }
-  );
-
-  // Trigger entrance animation when command bar opens with a signal
   useEffect(() => {
-    if (isOpen && activeSignal && messages.length === 0) {
-      requestAnimationFrame(() => animatePrompts());
-    }
-  }, [isOpen, activeSignal, messages.length, animatePrompts]);
+    const t = setTimeout(() => setVisible(true), index * 40);
+    return () => clearTimeout(t);
+  }, [index]);
 
-  // Focus input when opened
+  return (
+    <button
+      onClick={onClick}
+      style={{
+        opacity: visible ? 1 : 0,
+        transform: visible ? "translateY(0px)" : "translateY(-4px)",
+        transition: visible
+          ? "opacity 160ms ease-out, transform 160ms ease-out, border-color 120ms, color 120ms"
+          : "none",
+      }}
+      className="shrink-0 whitespace-nowrap rounded-full border border-foreground/[0.15] bg-foreground/[0.04] px-3 py-1.5 text-sm text-foreground/70 backdrop-blur-sm hover:border-[var(--sidebar-primary)]/40 hover:text-[var(--sidebar-primary)]"
+    >
+      {label}
+    </button>
+  );
+}
+
+// ─── Toolbar helpers ───────────────────────────────────────────────────────────
+
+function ToolbarBtn({
+  icon: Icon,
+  label,
+  onClick,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  onClick?: () => void;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      title={label}
+      className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground/60 transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
+    >
+      <Icon className="h-[18px] w-[18px]" />
+    </button>
+  );
+}
+
+// ─── Thinking indicator ────────────────────────────────────────────────────────
+
+function ThinkingIndicator() {
+  return (
+    <div className="flex items-center gap-2">
+      <span
+        className="h-1.5 w-1.5 rounded-full bg-[var(--sidebar-primary)] animate-pulse [animation-duration:1.2s]"
+      />
+      <span className="text-sm text-muted-foreground/60">Thinking...</span>
+    </div>
+  );
+}
+
+// ─── CommandBar ────────────────────────────────────────────────────────────────
+
+export function CommandBar() {
+  const { isOpen, messages, isTyping, open, close, sendMessage } = useCommandBar();
+
+  const [input, setInput]             = useState("");
+  const [isFocused, setIsFocused]     = useState(false);
+  const [collapsing, setCollapsing]   = useState(false);
+  const [sourcesOn, setSourcesOn]     = useState(false);
+  const [overflowOpen, setOverflowOpen] = useState(false);
+
+  const inputRef    = useRef<HTMLInputElement>(null);
+  const scrollRef   = useRef<HTMLDivElement>(null);
+  const cardRef     = useRef<HTMLDivElement>(null);
+  const overflowRef = useRef<HTMLDivElement>(null);
+
+  const { label: pageLabel, chips: pageChips } = usePageContext();
+
+  const isExpanded = isOpen && messages.length > 0;
+  const showChips  = isFocused && input.length === 0 && messages.length === 0;
+
+  const expandDur  = collapsing ? "160ms" : "220ms";
+  const expandEase = collapsing ? EASE_IN_QUART : EASE_OUT_QUART;
+
+  // Scroll conversation to bottom on new messages
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [messages, isTyping]);
+
+  // Focus input when bar opens
   useEffect(() => {
     if (isOpen) {
-      const timer = setTimeout(() => inputRef.current?.focus(), 350);
-      return () => clearTimeout(timer);
+      const t = setTimeout(() => inputRef.current?.focus(), 60);
+      return () => clearTimeout(t);
     }
   }, [isOpen]);
 
-  // Scroll to bottom on new messages
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, isTyping]);
-
-  // Escape to close
+  // Escape to close (overflow menu first, then bar)
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && isOpen) {
-        e.preventDefault();
-        close();
+      if (e.key === "Escape") {
+        if (overflowOpen) { e.preventDefault(); setOverflowOpen(false); }
+        else if (isOpen)  { e.preventDefault(); handleClose(); }
       }
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [isOpen, close]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, overflowOpen]);
+
+  // Click outside overflow menu
+  useEffect(() => {
+    if (!overflowOpen) return;
+    const handler = (e: MouseEvent) => {
+      if (overflowRef.current && !overflowRef.current.contains(e.target as Node)) {
+        setOverflowOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [overflowOpen]);
 
   // Click outside to close
   useEffect(() => {
     if (!isOpen) return;
     const handler = (e: MouseEvent) => {
-      if (barRef.current && !barRef.current.contains(e.target as Node)) {
-        close();
+      if (cardRef.current && !cardRef.current.contains(e.target as Node)) {
+        handleClose();
       }
     };
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
-  }, [isOpen, close]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
 
-  const handleSubmit = (text: string) => {
-    if (!text.trim() || isTyping) return;
-    sendMessage(text.trim());
+  const handleClose = useCallback(() => {
+    setCollapsing(true);
+    setTimeout(() => {
+      close();
+      setCollapsing(false);
+      setIsFocused(false);
+      setInput("");
+    }, 160);
+  }, [close]);
+
+  const handleSubmit = useCallback(() => {
+    if (!input.trim() || isTyping) return;
+    if (!isOpen) open();
+    sendMessage(input.trim());
     setInput("");
-  };
+  }, [input, isTyping, isOpen, open, sendMessage]);
 
-  // The easing curve used throughout
-  const ease = "cubic-bezier(0.16, 1, 0.3, 1)";
+  const handleChipClick = useCallback(
+    (chip: string) => {
+      if (!isOpen) open();
+      sendMessage(chip);
+      setIsFocused(false);
+    },
+    [isOpen, open, sendMessage]
+  );
+
+  const handlePillClick = useCallback(() => {
+    open();
+    setTimeout(() => inputRef.current?.focus(), 60);
+  }, [open]);
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-6 z-[60] flex justify-center px-8">
-      <div
-        ref={barRef}
-        className={cn(
-          "pointer-events-auto flex flex-col items-stretch w-full max-w-3xl",
-          isOpen && "gap-2"
-        )}
-      >
-        {/* Context chip + suggested questions — only when open with signal */}
-        {isOpen && activeSignal && messages.length === 0 && (
-          <div className="flex flex-col gap-1.5 pl-1">
-            <div ref={setPromptRef(0)} className="self-start inline-flex items-center gap-2 rounded-lg border border-dashed border-foreground/[0.08] bg-black/[0.15] dark:bg-black/[0.35] backdrop-blur-xl px-3 py-2 text-sm opacity-[0.01]">
-              <Paperclip className="h-3 w-3 shrink-0 text-foreground/30" />
-              <span className="max-w-[400px] truncate text-foreground/45 font-medium">
-                {activeSignal.title}
-              </span>
-              <button
-                onClick={clearContext}
-                className="shrink-0 rounded-full p-0.5 text-foreground/25 transition-colors hover:bg-foreground/10 hover:text-foreground/50"
-              >
-                <X className="h-3 w-3" />
-              </button>
-            </div>
+    <div className="pointer-events-none absolute inset-x-0 bottom-6 z-[60] flex justify-center px-6">
+      <div ref={cardRef} className="pointer-events-auto flex w-full max-w-2xl flex-col">
 
-            {suggestedQuestions.map((q, i) => (
-              <button
-                key={q}
-                ref={setPromptRef(i + 1)}
-                onClick={() => handleSubmit(q)}
-                className="cursor-pointer self-start rounded-xl border border-foreground/[0.15] bg-foreground/[0.06] dark:bg-black/[0.4] backdrop-blur-md px-4 py-3 text-base text-foreground/75 dark:text-foreground/80 shadow-xl shadow-black/[0.08] dark:shadow-black/30 opacity-0 transition-[background-color,color,border-color,box-shadow] hover:bg-foreground/[0.10] dark:hover:bg-black/[0.5] hover:text-foreground/90 hover:shadow-2xl"
-              >
-                {q}
-              </button>
+        {/* ── Chips — above pill, staggered entry ── */}
+        {showChips && (
+          <div
+            className="mb-2 flex items-center gap-2 overflow-x-auto pb-1"
+            style={{ scrollbarWidth: "none" }}
+          >
+            {pageChips.map((chip, i) => (
+              <ChipButton
+                key={chip}
+                label={chip}
+                index={i}
+                onClick={() => handleChipClick(chip)}
+              />
             ))}
           </div>
         )}
 
-        {/* Context chip only (when messages exist) */}
-        {isOpen && activeSignal && messages.length > 0 && (
-          <div className="flex justify-start pl-1">
-            <div className="inline-flex items-center gap-2 rounded-lg border border-dashed border-foreground/[0.08] bg-black/[0.15] dark:bg-black/[0.35] backdrop-blur-xl px-3 py-2 text-sm">
-              <Paperclip className="h-3 w-3 shrink-0 text-foreground/30" />
-              <span className="max-w-[400px] truncate text-foreground/45 font-medium">
-                {activeSignal.title}
-              </span>
-              <button
-                onClick={clearContext}
-                className="shrink-0 rounded-full p-0.5 text-foreground/25 transition-colors hover:bg-foreground/10 hover:text-foreground/50"
-              >
-                <X className="h-3 w-3" />
-              </button>
-            </div>
-          </div>
-        )}
+        {/* ── Card ── */}
+        <div
+          style={{
+            borderRadius: isOpen ? "1rem" : "9999px",
+            maxWidth: isOpen ? "100%" : "384px",
+            marginInline: "auto",
+            transition: [
+              `border-color ${expandDur} ${expandEase}`,
+              `border-radius ${expandDur} ${expandEase}`,
+              `box-shadow ${expandDur} ${expandEase}`,
+              `max-width ${expandDur} ${expandEase}`,
+            ].join(", "),
+          }}
+          className={cn(
+            "w-full border bg-foreground/[0.06] backdrop-blur-xl",
+            isExpanded
+              ? "border-foreground/[0.12] shadow-2xl"
+              : isOpen
+              ? "border-foreground/[0.25] shadow-lg"
+              : "border-foreground/[0.12] shadow-md"
+          )}
+        >
+          {/* ── Conversation — expands upward when messages exist ── */}
+          <div
+            style={{
+              maxHeight: isExpanded ? "55vh" : "0px",
+              transition: `max-height ${expandDur} ${expandEase}`,
+            }}
+            className="overflow-hidden"
+          >
+            <div className="flex flex-col" style={{ height: "55vh" }}>
 
-        {/* Messages panel */}
-        {isOpen && messages.length > 0 && (
-          <div className="overflow-hidden rounded-2xl border border-foreground/[0.06] bg-card/80 dark:bg-black/60 dark:border-white/[0.06] backdrop-blur-2xl shadow-2xl dark:shadow-black/50">
-            <div className="max-h-[420px] overflow-y-auto px-5 py-5">
-              <div className="space-y-5">
-                {messages.map((msg) => (
-                  <div
-                    key={msg.id}
-                    className={cn(
-                      "flex gap-3",
-                      msg.role === "user" && "justify-end"
-                    )}
-                  >
+              {/* Close button row — no label, just × top-right */}
+              <div className="flex shrink-0 justify-end px-3 pt-2.5 pb-1">
+                <button
+                  onClick={handleClose}
+                  className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground/50 transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+
+              {/* Message list — top edge fades out via mask */}
+              <div
+                ref={scrollRef}
+                className="flex-1 overflow-y-auto px-4 pb-3"
+                style={{
+                  maskImage: "linear-gradient(to bottom, transparent 0px, black 40px)",
+                  WebkitMaskImage: "linear-gradient(to bottom, transparent 0px, black 40px)",
+                }}
+              >
+                <div className="space-y-4 pt-2">
+                  {messages.map((msg) => (
                     <div
-                      className={cn(
-                        "max-w-[80%] text-[16px] leading-[1.65]",
-                        msg.role === "assistant"
-                          ? "pl-4 text-foreground/85 dark:text-foreground/90"
-                          : "rounded-2xl rounded-tr-md bg-secondary/70 dark:bg-white/[0.06] px-4 py-3 text-foreground/85 dark:text-foreground/90"
-                      )}
+                      key={msg.id}
+                      className={cn("flex gap-3", msg.role === "user" && "justify-end")}
                     >
-                      {msg.content}
+                      {msg.role === "assistant" && (
+                        <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-[var(--sidebar-primary)]" />
+                      )}
+                      <div
+                        className={cn(
+                          "text-[15px] leading-relaxed",
+                          msg.role === "user"
+                            ? "max-w-[78%] rounded-2xl bg-foreground/[0.06] px-4 py-2.5 text-foreground/85"
+                            : "flex-1 text-foreground/80"
+                        )}
+                      >
+                        {msg.content}
+                      </div>
                     </div>
-                  </div>
-                ))}
-                {isTyping && (
-                  <div className="flex items-center gap-1.5 py-1">
-                    <span className="h-2 w-2 animate-bounce rounded-full bg-foreground/25 [animation-delay:0ms]" />
-                    <span className="h-2 w-2 animate-bounce rounded-full bg-foreground/25 [animation-delay:150ms]" />
-                    <span className="h-2 w-2 animate-bounce rounded-full bg-foreground/25 [animation-delay:300ms]" />
-                  </div>
-                )}
-                <div ref={messagesEndRef} />
+                  ))}
+
+                  {isTyping && (
+                    <div className="flex items-center gap-2">
+                      <Sparkles className="h-5 w-5 shrink-0 text-[var(--sidebar-primary)] opacity-60" />
+                      <ThinkingIndicator />
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </div>
-        )}
 
-        {/*
-          Morphing bar — wrapper handles center-origin width transition,
-          form inside is always full-width within the wrapper.
-        */}
-        <div
-          style={{ transition: `max-width 300ms ${ease}` }}
-          className={cn(
-            "mx-auto w-full",
-            isOpen ? "max-w-full" : "max-w-[280px]"
-          )}
-        >
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleSubmit(input);
-            }}
-            onClick={() => { if (!isOpen) open(); }}
-            style={{ borderRadius: isOpen ? '1rem' : '9999px', transition: `border-radius 300ms ${ease}, padding 300ms ${ease}, background-color 150ms ${ease}, border-color 150ms ${ease}, box-shadow 150ms ${ease}, transform 75ms ${ease}` }}
+          {/* ── Row 1: spark + text input ── */}
+          <div
             className={cn(
-              "relative flex items-center w-full h-14 border border-foreground/[0.15] bg-foreground/[0.06] dark:bg-black/[0.4] backdrop-blur-md shadow-xl shadow-black/[0.08] dark:shadow-black/30 gap-3",
-              isOpen
-                ? "px-3"
-                : "px-5 cursor-pointer hover:shadow-2xl hover:bg-foreground/[0.10] dark:hover:bg-black/[0.5] hover:border-signal-purple/30 hover:scale-[1.02]"
+              "flex items-center gap-3 px-4",
+              isOpen ? "pt-3 pb-1" : "h-[52px]",
+              !isOpen && "cursor-pointer"
             )}
+            onClick={!isOpen ? handlePillClick : undefined}
           >
-            <div className="flex flex-1 items-center gap-3 min-w-0 px-1">
-              <Sparkles
-                style={{ transition: `color 300ms ${ease}` }}
-                className={cn(
-                  "h-5 w-5 shrink-0",
-                  isOpen ? "text-signal-purple/50" : "text-signal-purple"
-                )}
-              />
-              <input
-                ref={inputRef}
-                type="text"
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder={
-                  isOpen && activeSignal
-                    ? "Ask about this signal..."
-                    : "Talk to Workleap..."
-                }
-                disabled={isTyping || !isOpen}
-                style={{ transition: `color 300ms ${ease}` }}
-                className={cn(
-                  "flex-1 min-w-0 bg-transparent text-base focus:outline-none disabled:opacity-100",
-                  isOpen
-                    ? "text-foreground placeholder:text-foreground/30 cursor-text"
-                    : "text-foreground/70 placeholder:text-foreground/70 cursor-pointer pointer-events-none"
-                )}
-              />
-            </div>
-
-            {/* ⌘K badge — visible when closed, collapses when open */}
-            <div
-              style={{ transition: `max-width 250ms ${ease}, opacity 200ms ${ease}` }}
+            <Sparkles
               className={cn(
-                "flex items-center overflow-clip shrink-0",
-                isOpen
-                  ? "max-w-0 opacity-0"
-                  : "max-w-[60px] opacity-100"
+                "h-[18px] w-[18px] shrink-0 text-[var(--sidebar-primary)]",
+                !isOpen && "animate-pulse [animation-duration:2.4s]"
               )}
-            >
-              <kbd className="whitespace-nowrap rounded-md border border-foreground/[0.1] bg-foreground/[0.04] dark:bg-black/[0.2] px-2 py-1 text-[11px] font-medium text-muted-foreground">
+            />
+            <input
+              ref={inputRef}
+              type="text"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  handleSubmit();
+                }
+              }}
+              onFocus={() => {
+                setIsFocused(true);
+                if (!isOpen) open();
+              }}
+              onBlur={() => setTimeout(() => setIsFocused(false), 200)}
+              placeholder="Talk to Workleap..."
+              aria-label="Ask Workleap AI"
+              className={cn(
+                "min-w-0 flex-1 bg-transparent text-sm focus:outline-none",
+                isOpen
+                  ? "cursor-text text-foreground placeholder:text-foreground/35"
+                  : "pointer-events-none cursor-pointer text-foreground/60 placeholder:text-foreground/50"
+              )}
+            />
+            {/* ⌘K hint — resting state only */}
+            {!isOpen && (
+              <kbd className="pointer-events-none shrink-0 rounded border border-foreground/[0.10] bg-foreground/[0.04] px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground/40">
                 ⌘K
               </kbd>
-            </div>
+            )}
+          </div>
 
-            {/* Send button — visible when open, collapses when closed */}
-            <div
-              style={{ transition: `max-width 250ms ${ease}, opacity 200ms ${ease}` }}
-              className={cn(
-                "overflow-hidden shrink-0",
-                isOpen
-                  ? "max-w-[40px] opacity-100"
-                  : "max-w-0 opacity-0"
+          {/* ── Row 2: icons + send — appears on focus ── */}
+          {isOpen && (
+            <div className="flex items-center gap-2 px-4 pb-3">
+              <ToolbarBtn icon={Paperclip} label="Attach" />
+              <ToolbarBtn icon={Mic} label="Voice" />
+              <div className="flex-1" />
+              <ToolbarBtn icon={Clock} label="History" />
+              {/* ··· overflow menu */}
+              <div ref={overflowRef} className="relative">
+                <button
+                  onClick={() => setOverflowOpen((v) => !v)}
+                  title="More"
+                  className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground/60 transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
+                >
+                  <MoreHorizontal className="h-[18px] w-[18px]" />
+                </button>
+                {overflowOpen && (
+                  <div className="absolute bottom-full right-0 mb-2 min-w-[200px] rounded-xl border border-foreground/[0.12] bg-white py-1 shadow-lg dark:bg-[#1c1f35]">
+                    {["Smart Reports", "Knowledge Center"].map((item) => (
+                      <button
+                        key={item}
+                        onClick={() => setOverflowOpen(false)}
+                        className="flex w-full items-center px-3 py-2 text-sm text-foreground/80 transition-colors hover:bg-foreground/[0.06]"
+                      >
+                        {item}
+                      </button>
+                    ))}
+                    <div className="mx-3 my-1 border-t border-foreground/[0.08]" />
+                    <button
+                      onClick={() => setSourcesOn((v) => !v)}
+                      className="flex w-full items-center justify-between px-3 py-2 text-sm text-foreground/80 transition-colors hover:bg-foreground/[0.06]"
+                    >
+                      <span>Sources</span>
+                      {sourcesOn && <Check className="h-3.5 w-3.5 text-[var(--sidebar-primary)]" />}
+                    </button>
+                    <div className="mx-3 my-1 border-t border-foreground/[0.08]" />
+                    <button
+                      onClick={() => setOverflowOpen(false)}
+                      className="flex w-full items-center px-3 py-2 text-sm text-foreground/80 transition-colors hover:bg-foreground/[0.06]"
+                    >
+                      Preferences
+                    </button>
+                  </div>
+                )}
+              </div>
+              {/* Send / Stop */}
+              {isTyping ? (
+                <button
+                  onClick={(e) => e.stopPropagation()}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--sidebar-primary)] text-white transition-opacity hover:opacity-90"
+                >
+                  <Square className="h-3 w-3 fill-white" />
+                </button>
+              ) : (
+                <button
+                  onClick={handleSubmit}
+                  disabled={!input.trim()}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--sidebar-primary)] text-white transition-opacity hover:opacity-90 disabled:opacity-25"
+                >
+                  <ArrowUp className="h-4 w-4" strokeWidth={2.5} />
+                </button>
               )}
-            >
-              <button
-                type="submit"
-                disabled={!input.trim() || isTyping}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-signal-purple text-white transition-colors hover:bg-signal-purple/90 disabled:opacity-30 disabled:hover:bg-signal-purple"
-              >
-                <ArrowUp className="h-4.5 w-4.5" strokeWidth={2.5} />
-              </button>
             </div>
-          </form>
+          )}
         </div>
       </div>
     </div>

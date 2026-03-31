@@ -276,6 +276,68 @@
   --ai-tile-legend: 30 15% 75%;
 }
 
+/* ── Accent color overrides ──────────────────────────────────────────────────
+   Set data-accent="<id>" on <html> to switch the accent color system-wide.
+   "indigo" is the Workleap default and needs no override (matches :root/.dark).
+   Each accent defines light and dark variants via html[data-accent] and
+   html.dark[data-accent] for correct cascade over :root and .dark blocks.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+html[data-accent="blue"] {
+  --primary: #0055DD; --ring: #0055DD;
+  --sidebar-primary: #0055DD; --sidebar-ring: #0055DD;
+  --accent-foreground: #0055DD; --chart-1: #0055DD;
+}
+html.dark[data-accent="blue"] {
+  --primary: #3D8BFF; --ring: #3D8BFF;
+  --sidebar-primary: #3D8BFF; --sidebar-ring: #3D8BFF;
+  --accent-foreground: #E8E6E3; --chart-1: #3D8BFF;
+}
+
+html[data-accent="teal"] {
+  --primary: #0D9488; --ring: #0D9488;
+  --sidebar-primary: #0D9488; --sidebar-ring: #0D9488;
+  --accent-foreground: #0D9488; --chart-1: #0D9488;
+}
+html.dark[data-accent="teal"] {
+  --primary: #2DD4BF; --ring: #2DD4BF;
+  --sidebar-primary: #2DD4BF; --sidebar-ring: #2DD4BF;
+  --accent-foreground: #E8E6E3; --chart-1: #2DD4BF;
+}
+
+html[data-accent="emerald"] {
+  --primary: #059669; --ring: #059669;
+  --sidebar-primary: #059669; --sidebar-ring: #059669;
+  --accent-foreground: #059669; --chart-1: #059669;
+}
+html.dark[data-accent="emerald"] {
+  --primary: #34D399; --ring: #34D399;
+  --sidebar-primary: #34D399; --sidebar-ring: #34D399;
+  --accent-foreground: #E8E6E3; --chart-1: #34D399;
+}
+
+html[data-accent="orange"] {
+  --primary: #EA580C; --ring: #EA580C;
+  --sidebar-primary: #EA580C; --sidebar-ring: #EA580C;
+  --accent-foreground: #EA580C; --chart-1: #EA580C;
+}
+html.dark[data-accent="orange"] {
+  --primary: #FB923C; --ring: #FB923C;
+  --sidebar-primary: #FB923C; --sidebar-ring: #FB923C;
+  --accent-foreground: #E8E6E3; --chart-1: #FB923C;
+}
+
+html[data-accent="rose"] {
+  --primary: #E11D48; --ring: #E11D48;
+  --sidebar-primary: #E11D48; --sidebar-ring: #E11D48;
+  --accent-foreground: #E11D48; --chart-1: #E11D48;
+}
+html.dark[data-accent="rose"] {
+  --primary: #FB7185; --ring: #FB7185;
+  --sidebar-primary: #FB7185; --sidebar-ring: #FB7185;
+  --accent-foreground: #E8E6E3; --chart-1: #FB7185;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
