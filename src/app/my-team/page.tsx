@@ -145,7 +145,7 @@ export default function MyTeamPage() {
               </span>
             </div>
             {/* Intro line */}
-            <p className="mt-3 mb-8 text-[17px] text-foreground/60 font-normal">
+            <p className="mt-3 mb-8 text-[17px] text-foreground/60 font-serif">
               Here&apos;s what your team needs this week. And what Workleap has been watching.
             </p>
           </header>
