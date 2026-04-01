@@ -239,8 +239,8 @@ export function Sidebar({ onLogoClick }: { onLogoClick?: () => void } = {}) {
                   "flex items-center gap-3 rounded-lg transition-colors relative",
                   collapsed ? "px-3 py-2 justify-center" : "px-3 py-2",
                   pathname === "/my-team"
-                    ? "bg-[var(--sidebar-primary)]/10 text-[var(--sidebar-primary)] font-medium"
-                    : "text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground"
+                    ? "bg-[var(--sidebar-primary)]/10 text-[var(--foreground)] font-medium"
+                    : "text-muted-foreground hover:bg-[var(--sidebar-primary)]/6 hover:text-[var(--foreground)]"
                 )}
               >
                 <span className="relative shrink-0">
@@ -292,8 +292,8 @@ export function Sidebar({ onLogoClick }: { onLogoClick?: () => void } = {}) {
                         "flex items-center gap-3 rounded-lg transition-colors relative",
                         collapsed ? "px-3 py-2 justify-center" : "px-3 py-2",
                         isActive || isPanelOpen
-                          ? "bg-[var(--sidebar-primary)]/10 text-[var(--sidebar-primary)] font-medium"
-                          : "text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground"
+                          ? "bg-[var(--sidebar-primary)]/10 text-[var(--foreground)] font-medium"
+                          : "text-muted-foreground hover:bg-[var(--sidebar-primary)]/6 hover:text-[var(--foreground)]"
                       )}
                     >
                       <span className="relative shrink-0">
