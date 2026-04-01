@@ -430,8 +430,8 @@ export default function MyTeamPage() {
     <div className="rounded-2xl border border-border bg-card">
       {/* Card header — Fix 1: hardcoded dark bg */}
       <div
-        className="brief-header relative rounded-t-2xl px-6 py-5"
-        style={{ background: "var(--brief-header-bg)", position: "relative", overflow: "visible" }}
+        className="brief-header relative rounded-t-2xl px-6 py-5 bg-[var(--sidebar-primary)]/10"
+        style={{ position: "relative", overflow: "visible" }}
       >
         <div className="flex items-center gap-1.5">
           <Sparkles className="h-4 w-4 text-[#8a7e74] dark:text-[#8a7e74]" style={{ color: "currentColor" }} />
