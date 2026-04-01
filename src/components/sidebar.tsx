@@ -7,6 +7,7 @@ import Image from "next/image";
 import { useTheme } from "next-themes";
 import {
   Activity,
+  Home,
   HeartPulse,
   Users,
   TrendingUp,
@@ -54,7 +55,7 @@ const navSections: NavSection[] = [
     label: "Insights",
     items: [
       { href: "/org-health", label: "Org Health", icon: Activity },
-      { href: "/my-team", label: "Home", icon: HeartPulse },
+      { href: "/my-team", label: "Team Health", icon: HeartPulse },
       { label: "People", icon: Users, panel: "people" },
     ],
   },
@@ -230,6 +231,33 @@ export function Sidebar({ onLogoClick }: { onLogoClick?: () => void } = {}) {
 
         {/* Nav */}
         <nav className="mt-4 flex flex-1 flex-col px-2 overflow-hidden">
+          {/* Home — standalone item above sections */}
+          <div className="mb-2">
+            <Link href="/my-team" className="block text-sm">
+              <span
+                className={cn(
+                  "flex items-center gap-3 rounded-lg transition-colors relative",
+                  collapsed ? "px-3 py-2 justify-center" : "px-3 py-2",
+                  pathname === "/my-team"
+                    ? "bg-[var(--sidebar-primary)]/10 text-[var(--sidebar-primary)] font-medium"
+                    : "text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground"
+                )}
+              >
+                <span className="relative shrink-0">
+                  <Home className="h-4 w-4" />
+                </span>
+                <span
+                  className={cn(
+                    "flex flex-1 items-center gap-2 overflow-hidden transition-all duration-[220ms] whitespace-nowrap",
+                    collapsed ? "w-0 opacity-0" : "w-auto opacity-100"
+                  )}
+                >
+                  <span className="flex-1">Home</span>
+                </span>
+              </span>
+            </Link>
+          </div>
+
           {visibleSections.map((section, idx) => (
             <div key={section.label} className={idx > 0 ? "mt-4" : ""}>
               {/* Section label */}
