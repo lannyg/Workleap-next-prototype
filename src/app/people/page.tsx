@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import Link from "next/link";
 import { motion, AnimatePresence } from "motion/react";
 import { Users, ChevronDown, Clock } from "lucide-react";
 import { useUser } from "@/components/user-context";
@@ -49,47 +50,49 @@ function PersonCard({
       }}
       className="group relative"
     >
-      <div
-        className={cn(
-          "relative flex flex-col items-center rounded-2xl border bg-card p-6 pt-8 text-center shadow-sm transition-all duration-300",
-          "hover:shadow-lg hover:shadow-black/5 hover:-translate-y-0.5 hover:border-border/80",
-          "dark:hover:shadow-black/20",
-          "cursor-pointer"
-        )}
-      >
-        {/* Avatar */}
-        <div className="relative mb-4">
-          <Avatar className="!h-[72px] !w-[72px]" size="lg">
-            <AvatarImage src={member.avatarUrl} alt={member.name} />
-            <AvatarFallback className="text-xl">
-              {getInitials(member.name)}
-            </AvatarFallback>
-          </Avatar>
-        </div>
-
-        {/* Name & Role */}
-        <h3 className="text-base font-semibold text-foreground leading-tight">
-          {member.name}
-        </h3>
-        <p className="mt-0.5 text-sm text-muted-foreground">{member.role}</p>
-
-        {/* Tenure */}
-        <div className="mt-3 flex items-center justify-center text-xs text-muted-foreground/70">
-          <span className="flex items-center gap-1">
-            <Clock className="h-3 w-3" />
-            {member.tenure}
-          </span>
-        </div>
-
-        {/* Reports-to line for skip-level view */}
-        {isSubReport && managerName && (
-          <div className="mt-3 pt-3 border-t border-border/50 w-full">
-            <p className="text-[11px] text-muted-foreground/60">
-              Reports to <span className="font-medium text-muted-foreground/80">{managerName}</span>
-            </p>
+      <Link href={`/people/${member.id}`} className="block">
+        <div
+          className={cn(
+            "relative flex flex-col items-center rounded-2xl border bg-card p-6 pt-8 text-center shadow-sm transition-all duration-300",
+            "hover:shadow-lg hover:shadow-black/5 hover:-translate-y-0.5 hover:border-border/80",
+            "dark:hover:shadow-black/20",
+            "cursor-pointer"
+          )}
+        >
+          {/* Avatar */}
+          <div className="relative mb-4">
+            <Avatar className="!h-[72px] !w-[72px]" size="lg">
+              <AvatarImage src={member.avatarUrl} alt={member.name} />
+              <AvatarFallback className="text-xl">
+                {getInitials(member.name)}
+              </AvatarFallback>
+            </Avatar>
           </div>
-        )}
-      </div>
+
+          {/* Name & Role */}
+          <h3 className="text-base font-semibold text-foreground leading-tight">
+            {member.name}
+          </h3>
+          <p className="mt-0.5 text-sm text-muted-foreground">{member.role}</p>
+
+          {/* Tenure */}
+          <div className="mt-3 flex items-center justify-center text-xs text-muted-foreground/70">
+            <span className="flex items-center gap-1">
+              <Clock className="h-3 w-3" />
+              {member.tenure}
+            </span>
+          </div>
+
+          {/* Reports-to line for skip-level view */}
+          {isSubReport && managerName && (
+            <div className="mt-3 pt-3 border-t border-border/50 w-full">
+              <p className="text-[11px] text-muted-foreground/60">
+                Reports to <span className="font-medium text-muted-foreground/80">{managerName}</span>
+              </p>
+            </div>
+          )}
+        </div>
+      </Link>
     </motion.div>
   );
 }

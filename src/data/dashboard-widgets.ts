@@ -382,3 +382,41 @@ export const pulseParticipationData: PulseParticipationData = {
   pending: ["Alex Park"],
   streakWeeks: 0,
 };
+
+// ─── Retention ───────────────────────────────────────────────────────────────
+
+export interface RetentionData {
+  retentionRate: number;
+  previousRate: number;
+  stayed: number;
+  departed: number;
+  period: string;
+  highestDepartment: string;
+}
+
+export const retentionData: RetentionData = {
+  retentionRate: 91,
+  previousRate: 94,
+  stayed: 113,
+  departed: 11,
+  period: "This quarter",
+  highestDepartment: "Eng",
+};
+
+// ─── Feedback Sentiment ──────────────────────────────────────────────────────
+
+export interface FeedbackSentimentData {
+  positive: number;
+  neutral: number;
+  negative: number;
+  totalResponses: number;
+  changeLabel: string;
+}
+
+export const feedbackSentimentData: FeedbackSentimentData = {
+  positive: 78,
+  neutral: 14,
+  negative: 8,
+  totalResponses: 47,
+  changeLabel: "↑ 3% this month",
+};

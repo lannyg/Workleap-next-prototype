@@ -94,7 +94,7 @@ const pendingIntegrations = [
 
 // ─── Sidebar ──────────────────────────────────────────────────────────────────
 
-export function Sidebar() {
+export function Sidebar({ onLogoClick }: { onLogoClick?: () => void } = {}) {
   const pathname = usePathname();
   const { theme, resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
@@ -200,13 +200,19 @@ export function Sidebar() {
 
         {/* Logo + org branding */}
         <div className={cn("flex items-center gap-2 px-3 pt-6 pb-2", collapsed && "px-3 justify-center")}>
-          <Image
-            src={isDark ? "/workleap-dark.svg" : "/workleap-light.svg"}
-            alt="Workleap"
-            width={28}
-            height={28}
-            className="shrink-0 rounded-lg"
-          />
+          <button
+            onClick={onLogoClick}
+            className="shrink-0 cursor-pointer rounded-lg hover:opacity-80 transition-opacity"
+            aria-label="Open Workleap setup"
+          >
+            <Image
+              src={isDark ? "/workleap-dark.svg" : "/workleap-light.svg"}
+              alt="Workleap"
+              width={28}
+              height={28}
+              className="rounded-lg"
+            />
+          </button>
           <div
             className={cn(
               "flex items-center gap-2 overflow-hidden transition-all duration-[220ms]",
@@ -545,6 +551,48 @@ export function Sidebar() {
                     {label}
                   </button>
                 ))}
+
+                <div className="mx-3 my-1 border-t border-border/50" />
+
+                {/* Surfaces */}
+                <div className="px-3 py-1.5 text-[10px] font-semibold text-muted-foreground/50 uppercase tracking-widest">
+                  Surfaces
+                </div>
+                <Link
+                  href="/slack"
+                  onClick={() => setUserMenuOpen(false)}
+                  className="flex w-full items-center gap-3 px-3 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-colors"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 127 127" className="shrink-0 fill-muted-foreground/60">
+                    <path d="M27.2 80c0 7.3-5.9 13.2-13.2 13.2C6.7 93.2.8 87.3.8 80c0-7.3 5.9-13.2 13.2-13.2h13.2V80zm6.6 0c0-7.3 5.9-13.2 13.2-13.2 7.3 0 13.2 5.9 13.2 13.2v33c0 7.3-5.9 13.2-13.2 13.2-7.3 0-13.2-5.9-13.2-13.2V80z"/>
+                    <path d="M47 27c-7.3 0-13.2-5.9-13.2-13.2C33.8 6.5 39.7.6 47 .6c7.3 0 13.2 5.9 13.2 13.2V27H47zm0 6.7c7.3 0 13.2 5.9 13.2 13.2 0 7.3-5.9 13.2-13.2 13.2H13.9C6.6 60.1.7 54.2.7 46.9c0-7.3 5.9-13.2 13.2-13.2H47z"/>
+                    <path d="M99.9 46.9c0-7.3 5.9-13.2 13.2-13.2 7.3 0 13.2 5.9 13.2 13.2 0 7.3-5.9 13.2-13.2 13.2H99.9V46.9zm-6.6 0c0 7.3-5.9 13.2-13.2 13.2-7.3 0-13.2-5.9-13.2-13.2V13.8C66.9 6.5 72.8.6 80.1.6c7.3 0 13.2 5.9 13.2 13.2v33.1z"/>
+                    <path d="M80.1 99.8c7.3 0 13.2 5.9 13.2 13.2 0 7.3-5.9 13.2-13.2 13.2-7.3 0-13.2-5.9-13.2-13.2V99.8h13.2zm0-6.6c-7.3 0-13.2-5.9-13.2-13.2 0-7.3 5.9-13.2 13.2-13.2h33.1c7.3 0 13.2 5.9 13.2 13.2 0 7.3-5.9 13.2-13.2 13.2H80.1z"/>
+                  </svg>
+                  Slack
+                </Link>
+                <Link
+                  href="/claude"
+                  onClick={() => setUserMenuOpen(false)}
+                  className="flex w-full items-center gap-3 px-3 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-colors"
+                >
+                  <svg width="14" height="14" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" className="shrink-0">
+                    <path d="m19.6 66.5 19.7-11 .3-1-.3-.5h-1l-3.3-.2-11.2-.3L14 53l-9.5-.5-2.4-.5L0 49l.2-1.5 2-1.3 2.9.2 6.3.5 9.5.6 6.9.4L38 49.1h1.6l.2-.7-.5-.4-.4-.4L29 41l-10.6-7-5.6-4.1-3-2-1.5-2-.6-4.2 2.7-3 3.7.3.9.2 3.7 2.9 8 6.1L37 36l1.5 1.2.6-.4.1-.3-.7-1.1L33 25l-6-10.4-2.7-4.3-.7-2.6c-.3-1-.4-2-.4-3l3-4.2L28 0l4.2.6L33.8 2l2.6 6 4.1 9.3L47 29.9l2 3.8 1 3.4.3 1h.7v-.5l.5-7.2 1-8.7 1-11.2.3-3.2 1.6-3.8 3-2L61 2.6l2 2.9-.3 1.8-1.1 7.7L59 27.1l-1.5 8.2h.9l1-1.1 4.1-5.4 6.9-8.6 3-3.5L77 13l2.3-1.8h4.3l3.1 4.7-1.4 4.9-4.4 5.6-3.7 4.7-5.3 7.1-3.2 5.7.3.4h.7l12-2.6 6.4-1.1 7.6-1.3 3.5 1.6.4 1.6-1.4 3.4-8.2 2-9.6 2-14.3 3.3-.2.1.2.3 6.4.6 2.8.2h6.8l12.6 1 3.3 2 1.9 2.7-.3 2-5.1 2.6-6.8-1.6-16-3.8-5.4-1.3h-.8v.4l4.6 4.5 8.3 7.5L89 80.1l.5 2.4-1.3 2-1.4-.2-9.2-7-3.6-3-8-6.8h-.5v.7l1.8 2.7 9.8 14.7.5 4.5-.7 1.4-2.6 1-2.7-.6-5.8-8-6-9-4.7-8.2-.5.4-2.9 30.2-1.3 1.5-3 1.2-2.5-2-1.4-3 1.4-6.2 1.6-8 1.3-6.4 1.2-7.9.7-2.6v-.2H49L43 72l-9 12.3-7.2 7.6-1.7.7-3-1.5.3-2.8L24 86l10-12.8 6-7.9 4-4.6-.1-.5h-.3L17.2 77.4l-4.7.6-2-2 .2-3 1-1 8-5.5Z" className="fill-muted-foreground/60"/>
+                  </svg>
+                  Claude
+                </Link>
+                <Link
+                  href="/outlook"
+                  onClick={() => setUserMenuOpen(false)}
+                  className="flex w-full items-center gap-3 px-3 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-colors"
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="shrink-0">
+                    <path d="M22 8.608v8.142a2.4 2.4 0 0 1-2.4 2.4h-8.55v-13.2h8.55A2.4 2.4 0 0 1 22 8.358v.25Z" className="fill-muted-foreground/60"/>
+                    <path d="M11.05 5.95v13.2L2.4 17.6A1.2 1.2 0 0 1 1.5 16.45V6.7A1.2 1.2 0 0 1 2.4 5.55l8.65 .4Z" className="fill-muted-foreground/40"/>
+                    <ellipse cx="6.5" cy="11.5" rx="2.5" ry="3" className="fill-muted-foreground/60"/>
+                  </svg>
+                  Outlook
+                </Link>
 
                 <div className="mx-3 my-1 border-t border-border/50" />
 

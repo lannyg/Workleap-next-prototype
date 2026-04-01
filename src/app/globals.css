@@ -170,8 +170,8 @@
   --color-signal-coral: #FF7A4D;
   --color-signal-amber: #F5A623;
   --color-signal-green: #34C759;
-  --color-signal-purple: #4D6BFF;
-  --color-signal-blue: #4D6BFF;
+  --color-signal-purple: #3B5CFF;
+  --color-signal-blue: #3B5CFF;
 
   /* AI tile colors */
   --color-ai-tile: hsl(var(--ai-tile));
@@ -231,43 +231,43 @@
 }
 
 .dark {
-  --background: #131620;
+  --background: #0C0F1E;
   --foreground: #E8E6E3;
-  --card: #1A1D2A;
+  --card: #151A2E;
   --card-foreground: #E8E6E3;
-  --popover: #1A1D2A;
+  --popover: #151A2E;
   --popover-foreground: #E8E6E3;
-  --primary: #4D6BFF;
+  --primary: #3B5CFF;
   --primary-foreground: #ffffff;
-  --secondary: #1F2233;
+  --secondary: #1A1F38;
   --secondary-foreground: #E8E6E3;
-  --muted: #1F2233;
-  --muted-foreground: #8A8D9A;
-  --accent: #252940;
+  --muted: #1A1F38;
+  --muted-foreground: #8088A4;
+  --accent: #1F2645;
   --accent-foreground: #E8E6E3;
   --destructive: #FF5B22;
   --destructive-foreground: #ffffff;
   --border: rgba(255, 255, 255, 0.10);
-  --input: #252940;
-  --ring: #4D6BFF;
-  --chart-1: #4D6BFF;
+  --input: #1F2645;
+  --ring: #3B5CFF;
+  --chart-1: #3B5CFF;
   --chart-2: #FF7A4D;
   --chart-3: #B4ABFF;
   --chart-4: #D6FF6B;
   --chart-5: #99EDFF;
-  --sidebar: #0E1019;
+  --sidebar: #080B18;
   --sidebar-foreground: #E8E6E3;
-  --sidebar-primary: #4D6BFF;
+  --sidebar-primary: #3B5CFF;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #252940;
+  --sidebar-accent: #1F2645;
   --sidebar-accent-foreground: #E8E6E3;
   --sidebar-border: rgba(255, 255, 255, 0.08);
-  --sidebar-ring: #4D6BFF;
+  --sidebar-ring: #3B5CFF;
 
   /* AI tile — elevated dark surface (focal) */
-  --ai-tile: 228 22% 23%;
+  --ai-tile: 230 30% 20%;
   --ai-tile-foreground: 30 15% 90%;
-  --ai-tile-muted: 225 10% 50%;
+  --ai-tile-muted: 228 14% 48%;
   --ai-tile-risk: 17 90% 60%;
   --ai-tile-line-engage: 231 60% 65%;
   --ai-tile-line-turnover: 0 75% 60%;
@@ -391,12 +391,12 @@ html.dark[data-accent="rose"] {
 .dark .bg-atmosphere {
   background-color: var(--background);
   background-image:
-    radial-gradient(ellipse 90% 70% at 5% -10%, rgba(77, 107, 255, 0.25) 0%, transparent 65%),
-    radial-gradient(ellipse 70% 55% at 90% 5%, rgba(255, 122, 77, 0.14) 0%, transparent 55%),
-    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(180, 171, 255, 0.18) 0%, transparent 60%),
-    radial-gradient(ellipse 55% 45% at 95% 50%, rgba(77, 107, 255, 0.10) 0%, transparent 50%),
-    radial-gradient(ellipse 50% 40% at 0% 65%, rgba(214, 255, 107, 0.06) 0%, transparent 50%),
-    radial-gradient(ellipse 60% 50% at 40% 80%, rgba(255, 122, 77, 0.06) 0%, transparent 55%);
+    radial-gradient(ellipse 90% 70% at 5% -10%, rgba(37, 69, 255, 0.20) 0%, transparent 65%),
+    radial-gradient(ellipse 70% 55% at 90% 5%, rgba(180, 171, 255, 0.12) 0%, transparent 55%),
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(140, 130, 255, 0.10) 0%, transparent 60%),
+    radial-gradient(ellipse 55% 45% at 95% 50%, rgba(204, 255, 66, 0.05) 0%, transparent 50%),
+    radial-gradient(ellipse 50% 40% at 0% 65%, rgba(240, 233, 225, 0.05) 0%, transparent 50%),
+    radial-gradient(ellipse 60% 50% at 40% 80%, rgba(204, 255, 66, 0.04) 0%, transparent 55%);
 }
 
 .dark .bg-atmosphere::before {
