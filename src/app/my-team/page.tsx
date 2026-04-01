@@ -17,18 +17,14 @@ type Variant = "delivered" | "narrated" | "feed";
 const ZONE1_ITEMS = [
   {
     id: "z1-1",
-    borderClass: "border-l-2 border-signal-amber",
     title: "Jordan may be stretched too thin",
-    context: "Meetings doubled, one goal at risk",
-    detail: "Sprint velocity dropped 30% this week and he flagged burnout risk in his last check-in.",
+    evidence: "Meetings doubled, velocity down 30% — flagged burnout risk in his last check-in",
     cta: "View Jordan",
   },
   {
     id: "z1-2",
-    borderClass: "border-l-2 border-[var(--sidebar-primary)]",
     title: "Review the recognition draft for Nina",
-    context: "Ready to personalize and send",
-    detail: "The draft references her test automation framework shipping on Thursday — one personalization step before sending.",
+    evidence: "References her automation framework shipping Thursday — one step before sending",
     cta: "Review & send →",
   },
 ];
@@ -74,8 +70,6 @@ const ZONE3_LS_KEY = "wl-zone3-open";
 
 const INTRO_COPY =
   "Jordan and Nina need your attention this week. I\u2019ve also flagged 3 signals worth a look, and handled 2 things while you were out.";
-
-const HEADER_BG = "#1c1f2e";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -214,13 +208,18 @@ export default function MyTeamPage() {
     localStorage.setItem(ZONE3_LS_KEY, String(next));
   };
 
-  const handleDismissRow = (id: string, type: "dismiss" | "snooze" = "dismiss") => {
+  const handleDismissRow = (
+    id: string,
+    type: "dismiss" | "snooze" = "dismiss",
+    messageOverride?: string
+  ) => {
     setDismissedIds((prev) => new Set([...prev, id]));
     if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
-    const canUndo = type === "dismiss";
+    const canUndo = type !== "snooze";
+    const defaultMessage = type === "snooze" ? "Snoozed for 3 days" : "Item removed";
     setToastState({
       key: (toastState?.key ?? 0) + 1,
-      message: type === "snooze" ? "Snoozed for 3 days" : "Item removed",
+      message: messageOverride ?? defaultMessage,
       canUndo,
       undoId: canUndo ? id : null,
     });
@@ -241,44 +240,80 @@ export default function MyTeamPage() {
 
   // ── Shared row renderers ──────────────────────────────────────────────────
 
-  const renderZone1 = () =>
-    ZONE1_ITEMS.filter((item) => !dismissedIds.has(item.id)).map((item) => (
-      // Fix 2: left/right split. Fix 3: no border-b, only left accent border.
+  const renderZone1 = () => {
+    const visible = ZONE1_ITEMS.filter((item) => !dismissedIds.has(item.id));
+    if (visible.length === 0) {
+      return (
+        <div className="py-6 text-center" style={{ color: "var(--muted-foreground)" }}>
+          <p className="text-sm">Nothing needs your action right now.</p>
+        </div>
+      );
+    }
+    return visible.map((item) => (
       <div
         key={item.id}
-        className={cn(
-          "group flex items-start justify-between gap-3 py-3 pl-3",
-          item.borderClass
-        )}
+        className="group relative flex items-start justify-between gap-3 py-3"
       >
         {/* Left — text block */}
         <div className="min-w-0 flex-1">
           <p className="text-[15px] font-medium text-foreground leading-snug">
             {item.title}
           </p>
-          <p className="text-[13px] font-normal text-foreground/60 leading-snug mt-0.5">
-            {item.context}
-          </p>
-          <p className="text-[13px] font-normal text-foreground/60 leading-relaxed mt-0.5">
-            {item.detail}
+          <p className="text-[13px] font-normal leading-snug mt-0.5" style={{ color: "var(--muted-foreground)" }}>
+            {item.evidence}
           </p>
         </div>
 
-        {/* Right — CTA + dismiss */}
+        {/* Right — CTA + MoreHorizontal dropdown */}
         <div className="flex flex-shrink-0 items-center gap-2">
           <button className="shrink-0 rounded-full border border-foreground/[0.12] bg-foreground/[0.06] px-4 py-2 text-[14px] font-medium text-foreground transition-colors hover:border-foreground/[0.25]">
             {item.cta}
           </button>
-          <button
-            onClick={() => handleDismissRow(item.id)}
-            className="cursor-pointer p-1 opacity-0 transition-opacity duration-150 group-hover:opacity-100 text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
-            aria-label="Dismiss"
-          >
-            <X size={14} />
-          </button>
+          <div className="relative">
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                setOpenMenuId(openMenuId === item.id ? null : item.id);
+              }}
+              className="ml-1 flex-shrink-0 cursor-pointer p-1 opacity-0 transition-opacity duration-150 group-hover:opacity-100"
+              style={{ color: "var(--muted-foreground)" }}
+            >
+              <MoreHorizontal size={14} />
+            </button>
+            {openMenuId === item.id && (
+              <div
+                className="absolute right-0 top-full z-50 mt-1 min-w-[140px] rounded-lg border border-border bg-white py-1 shadow-md dark:bg-card"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <button
+                  onClick={() => {
+                    handleDismissRow(item.id, "dismiss", "Marked as done");
+                    setOpenMenuId(null);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm cursor-pointer hover:bg-[var(--accent)]"
+                  style={{ color: "var(--foreground)" }}
+                >
+                  <Check size={13} />
+                  Mark as done
+                </button>
+                <button
+                  onClick={() => {
+                    handleDismissRow(item.id, "dismiss", "Item dismissed");
+                    setOpenMenuId(null);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm cursor-pointer hover:bg-[var(--accent)]"
+                  style={{ color: "var(--foreground)" }}
+                >
+                  <X size={13} />
+                  Dismiss
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     ));
+  };
 
   const renderZone2 = () =>
     ZONE2_ITEMS.filter((item) => !dismissedIds.has(item.id)).map((item, i, arr) => (
@@ -392,37 +427,35 @@ export default function MyTeamPage() {
   // ── Variation A — Delivered ───────────────────────────────────────────────
 
   const VariationA = (
-    <div className="rounded-t-2xl rounded-tr-2xl rounded-br-2xl rounded-bl-none border border-border bg-card">
+    <div className="rounded-2xl border border-border bg-card">
       {/* Card header — Fix 1: hardcoded dark bg */}
       <div
-        className="relative rounded-t-2xl px-6 py-5"
-        style={{ backgroundColor: HEADER_BG }}
+        className="brief-header relative rounded-t-2xl px-6 py-5"
+        style={{ background: "var(--brief-header-bg)", position: "relative", overflow: "visible" }}
       >
         <div className="flex items-center gap-1.5">
-          <Sparkles className="h-4 w-4" style={{ color: "rgba(255,255,255,0.5)" }} />
-          <span className="text-xs" style={{ color: "rgba(255,255,255,0.5)" }}>Workleap</span>
-          <span className="ml-auto text-xs" style={{ color: "rgba(255,255,255,0.5)" }}>Today, 7:02 AM</span>
+          <Sparkles className="h-4 w-4 text-[#8a7e74] dark:text-[#8a7e74]" style={{ color: "currentColor" }} />
+          <span className="text-xs text-[#8a7e74] dark:text-[#8a7e74]">Workleap</span>
+          <span className="ml-auto text-xs text-[#8a7e74] dark:text-[#8a7e74]">Today, 7:02 AM</span>
         </div>
-        <p className="mt-3 text-3xl font-serif font-normal leading-snug" style={{ color: "#ffffff" }}>
+        <p className="mt-3 text-3xl font-serif font-normal leading-snug text-[#1c1f2e] dark:text-[#f0ebe2]">
           Good morning, {activeUser.manager.firstName}
         </p>
-        <p className="mt-1 text-sm leading-relaxed" style={{ color: "rgba(255,255,255,0.75)" }}>
+        <p className="mt-1 text-sm leading-relaxed text-[#4a4845] dark:text-[#c4b8ac]">
           {INTRO_COPY}
         </p>
 
-        {/* Speech bubble tail — Fix 1: color matches header */}
-        <div
-          style={{
-            position: "absolute",
-            bottom: "-10px",
-            left: "24px",
-            width: 0,
-            height: 0,
-            borderLeft: "10px solid transparent",
-            borderRight: "0px solid transparent",
-            borderTop: `10px solid ${HEADER_BG}`,
-          }}
-        />
+        {/* Speech bubble tail */}
+        <div style={{
+          position: "absolute",
+          bottom: "-16px",
+          left: "28px",
+          width: 0,
+          height: 0,
+          borderLeft: "16px solid transparent",
+          borderRight: "0px solid transparent",
+          borderTop: "16px solid var(--brief-header-bg)",
+        }} />
       </div>
 
       {/* Card body */}

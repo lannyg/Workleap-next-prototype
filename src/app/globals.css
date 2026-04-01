@@ -218,6 +218,9 @@
   --sidebar-border: rgba(31, 27, 27, 0.12);
   --sidebar-ring: #2545FF;
 
+  /* Brief header — warm accent-tinted surface */
+  --brief-header-bg: color-mix(in srgb, var(--sidebar-primary) 8%, #faf6f0);
+
   /* AI tile — soft warm surface */
   --ai-tile: 30 15% 96%;
   --ai-tile-foreground: 20 10% 15%;
@@ -263,6 +266,9 @@
   --sidebar-accent-foreground: #E8E6E3;
   --sidebar-border: rgba(255, 255, 255, 0.08);
   --sidebar-ring: #3B5CFF;
+
+  /* Brief header — warm accent-tinted surface (dark) */
+  --brief-header-bg: color-mix(in srgb, var(--sidebar-primary) 12%, #1c1814);
 
   /* AI tile — elevated dark surface (focal) */
   --ai-tile: 230 30% 20%;
