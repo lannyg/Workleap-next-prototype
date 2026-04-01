@@ -345,68 +345,6 @@ export function Sidebar({ onLogoClick }: { onLogoClick?: () => void } = {}) {
           <div className="mt-auto" />
         </nav>
 
-        {/* Integrations strip */}
-        <div className="px-2 pb-2" ref={integrationsRef}>
-          <div className="relative">
-            <button
-              onClick={() => {
-                setIntegrationsOpen(!integrationsOpen);
-                setUserMenuOpen(false);
-              }}
-              className={cn(
-                "flex w-full items-center gap-3 rounded-lg px-3 py-2 transition-colors",
-                "text-[var(--sidebar-primary)] hover:bg-[var(--sidebar-primary)]/10",
-                collapsed && "justify-center"
-              )}
-            >
-              <span className="relative shrink-0">
-                <Plug className="h-4 w-4" />
-                {collapsed && (
-                  <span className="absolute -top-1 -right-1 flex h-3 w-3 items-center justify-center rounded-full bg-[var(--sidebar-primary)] text-[8px] font-bold text-white leading-none">
-                    2
-                  </span>
-                )}
-              </span>
-              <span
-                className={cn(
-                  "flex flex-1 items-center gap-2 overflow-hidden transition-all duration-[220ms] whitespace-nowrap",
-                  collapsed ? "w-0 opacity-0" : "w-auto opacity-100"
-                )}
-              >
-                <span className="flex-1 text-sm font-medium">Connect your tools</span>
-                <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--sidebar-primary)] px-1 text-[10px] font-bold text-white leading-none">
-                  2
-                </span>
-              </span>
-            </button>
-
-            {/* Integrations popup */}
-            {integrationsOpen && (
-              <div className="absolute bottom-full left-0 right-0 mb-1 rounded-lg border border-border bg-card shadow-lg z-50 animate-in fade-in slide-in-from-bottom-2 duration-150">
-                <div className="p-3">
-                  <p className="text-[11px] font-semibold text-muted-foreground/60 uppercase tracking-wider mb-2">
-                    Pending connections
-                  </p>
-                  {pendingIntegrations.map((integration) => (
-                    <div
-                      key={integration.id}
-                      className="flex items-start gap-3 rounded-lg p-2 hover:bg-secondary/50 cursor-pointer transition-colors"
-                    >
-                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[var(--sidebar-primary)]/15 text-[var(--sidebar-primary)]">
-                        <Plug className="h-3.5 w-3.5" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-foreground">{integration.name}</p>
-                        <p className="text-[11px] text-muted-foreground leading-snug">{integration.description}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-
         {/* Handled for you trigger */}
         <div className="px-2 pb-1">
           <button
@@ -431,6 +369,75 @@ export function Sidebar({ onLogoClick }: { onLogoClick?: () => void } = {}) {
               Handled for you
             </span>
           </button>
+        </div>
+
+        {/* Connect your tools badge card */}
+        <div ref={integrationsRef} className="relative">
+          <div
+            onClick={() => {
+              setIntegrationsOpen(!integrationsOpen);
+              setUserMenuOpen(false);
+            }}
+            className={cn(
+              "mx-3 mb-2 rounded-xl border border-[var(--sidebar-primary)]/20 bg-[var(--sidebar-primary)]/8 px-3 py-3 cursor-pointer hover:bg-[var(--sidebar-primary)]/12 transition-colors duration-150",
+              collapsed && "px-2 py-2"
+            )}
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Plug size={14} className="text-[var(--sidebar-primary)] shrink-0" />
+                <span
+                  className={cn(
+                    "text-sm font-medium text-[var(--foreground)] overflow-hidden transition-all duration-[220ms] whitespace-nowrap",
+                    collapsed ? "w-0 opacity-0" : "w-auto opacity-100"
+                  )}
+                >
+                  Connect your tools
+                </span>
+              </div>
+              <span
+                className={cn(
+                  "rounded-full bg-[var(--sidebar-primary)] text-white text-xs px-1.5 py-0.5 font-medium",
+                  collapsed && "absolute -top-1 -right-1 text-[8px] px-1 py-0"
+                )}
+              >
+                2
+              </span>
+            </div>
+            <p
+              className={cn(
+                "mt-1 text-xs text-[var(--muted-foreground)] leading-snug overflow-hidden transition-all duration-[220ms]",
+                collapsed ? "h-0 opacity-0 mt-0" : "h-auto opacity-100"
+              )}
+            >
+              More tools, smarter insights
+            </p>
+          </div>
+
+          {/* Integrations popup */}
+          {integrationsOpen && (
+            <div className="absolute bottom-full left-0 right-0 mb-1 rounded-lg border border-border bg-card shadow-lg z-50 animate-in fade-in slide-in-from-bottom-2 duration-150 mx-2">
+              <div className="p-3">
+                <p className="text-[11px] font-semibold text-muted-foreground/60 uppercase tracking-wider mb-2">
+                  Pending connections
+                </p>
+                {pendingIntegrations.map((integration) => (
+                  <div
+                    key={integration.id}
+                    className="flex items-start gap-3 rounded-lg p-2 hover:bg-secondary/50 cursor-pointer transition-colors"
+                  >
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[var(--sidebar-primary)]/15 text-[var(--sidebar-primary)]">
+                      <Plug className="h-3.5 w-3.5" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-foreground">{integration.name}</p>
+                      <p className="text-[11px] text-muted-foreground leading-snug">{integration.description}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* User row */}
