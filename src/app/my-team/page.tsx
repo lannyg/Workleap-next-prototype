@@ -8,10 +8,6 @@ import { DashboardWidgets } from "@/components/dashboard-widgets";
 import { useUser } from "@/components/user-context";
 import { cn } from "@/lib/utils";
 
-// ─── Types ────────────────────────────────────────────────────────────────────
-
-type Variant = "delivered" | "narrated" | "feed";
-
 // ─── Mock data ────────────────────────────────────────────────────────────────
 
 const ZONE1_ITEMS = [
@@ -95,18 +91,6 @@ function ZoneLabel({ children }: { children: React.ReactNode }) {
   );
 }
 
-// ─── Sender row ───────────────────────────────────────────────────────────────
-
-function SenderRow({ timestamp = "Today, 7:02 AM" }: { timestamp?: string }) {
-  return (
-    <div className="mb-2 flex items-center gap-1.5">
-      <Sparkles className="h-4 w-4 text-muted-foreground/60" />
-      <span className="text-xs text-muted-foreground">Workleap</span>
-      <span className="ml-auto text-xs text-muted-foreground">{timestamp}</span>
-    </div>
-  );
-}
-
 // ─── Brief toast (dismiss + snooze, same design as notification tray) ─────────
 
 interface BriefToastProps {
@@ -169,7 +153,6 @@ function BriefToast({ message, canUndo, onUndo }: BriefToastProps) {
 export default function MyTeamPage() {
   const { activeUser } = useUser();
 
-  const [variant, setVariant]           = useState<Variant>("delivered");
   const [zone3Open, setZone3Open]       = useState(false);
 
   // Dismiss / snooze state
@@ -471,107 +454,13 @@ export default function MyTeamPage() {
     </div>
   );
 
-  // ── Variation B — Narrated ────────────────────────────────────────────────
-
-  const VariationB = (
-    <div>
-      <SenderRow />
-      <div className="w-full rounded-tr-2xl rounded-br-2xl rounded-bl-2xl rounded-tl-sm bg-sidebar-accent px-5 py-4">
-        <p className="text-xl font-serif leading-snug text-sidebar-accent-foreground">
-          Good morning, {activeUser.manager.firstName}
-        </p>
-        <p className="mt-2 text-sm font-normal text-sidebar-accent-foreground/80 leading-relaxed">
-          {INTRO_COPY}
-        </p>
-      </div>
-      <div
-        className="ml-[20px] w-[2px] bg-[var(--sidebar-primary)]/30"
-        style={{ height: "24px" }}
-      />
-      <div className="border-l-2 border-[var(--sidebar-primary)]/20 pl-4">
-        {renderZone1()}
-      </div>
-      <div className="mt-8 border-t border-foreground/[0.06] pt-6">
-        <ZoneLabel>On your radar</ZoneLabel>
-        {renderZone2()}
-      </div>
-      <div className="mt-8 pt-2">
-        {renderZone3()}
-      </div>
-    </div>
-  );
-
-  // ── Variation C — Feed ────────────────────────────────────────────────────
-
-  const VariationC = (
-    <div>
-      <p className="text-2xl font-serif text-foreground leading-snug">
-        Good morning, {activeUser.manager.firstName}
-      </p>
-      <p className="mt-2 text-sm text-muted-foreground leading-relaxed">{INTRO_COPY}</p>
-      <div className="mt-6">
-        <SenderRow timestamp="Today, 7:02 AM" />
-        <div className="rounded-2xl border border-border bg-card px-5 py-4">
-          <ZoneLabel>Act on these</ZoneLabel>
-          {renderZone1()}
-        </div>
-      </div>
-      <div className="mt-3">
-        <SenderRow timestamp="Today, 7:02 AM" />
-        <div className="rounded-2xl border border-border bg-card px-5 py-4">
-          <ZoneLabel>On your radar</ZoneLabel>
-          {renderZone2()}
-        </div>
-      </div>
-      <div className="mt-3">
-        <SenderRow timestamp="Today, 7:03 AM" />
-        <div className="rounded-2xl border border-border bg-card px-5 py-4">
-          {renderZone3()}
-        </div>
-      </div>
-    </div>
-  );
-
   // ── Render ────────────────────────────────────────────────────────────────
-
-  const VARIANTS: { id: Variant; label: string }[] = [
-    { id: "delivered", label: "Delivered" },
-    { id: "narrated",  label: "Narrated"  },
-    { id: "feed",      label: "Feed"      },
-  ];
 
   return (
     <div className="flex h-full overflow-y-auto">
       <div className="w-full">
         <div className="mx-auto max-w-4xl pt-20 pb-32">
-
-          {/* Variant toggle */}
-          <div className="mb-6 flex justify-end">
-            <div className="flex items-center gap-0.5 rounded-full border border-foreground/[0.10] bg-foreground/[0.03] p-0.5">
-              {VARIANTS.map(({ id, label }) => (
-                <button
-                  key={id}
-                  onClick={() => setVariant(id)}
-                  className={cn(
-                    "rounded-full px-3 py-1 text-xs font-medium transition-colors",
-                    variant === id
-                      ? "bg-[var(--sidebar-primary)]/10 text-foreground"
-                      : "text-muted-foreground hover:text-foreground"
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Brief */}
-          <div key={variant} className="animate-in fade-in duration-200">
-            {variant === "delivered" && VariationA}
-            {variant === "narrated"  && VariationB}
-            {variant === "feed"      && VariationC}
-          </div>
-
+          {VariationA}
         </div>
 
         <div className="mx-auto max-w-4xl mt-8">
