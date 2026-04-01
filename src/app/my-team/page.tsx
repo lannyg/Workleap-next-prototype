@@ -543,7 +543,7 @@ export default function MyTeamPage() {
   return (
     <div className="flex h-full overflow-y-auto">
       <div className="w-full">
-        <div className="mx-auto max-w-4xl px-8 pt-20 pb-32">
+        <div className="mx-auto max-w-4xl pt-20 pb-32">
 
           {/* Variant toggle */}
           <div className="mb-6 flex justify-end">
