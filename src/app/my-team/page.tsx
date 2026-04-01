@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { Check, Clock, MoreHorizontal, Sparkles, X } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, Clock, MoreHorizontal, Sparkles, X } from "lucide-react";
 import { WeekTimeline } from "@/components/week-timeline";
 import { DashboardWidgets } from "@/components/dashboard-widgets";
 import { useUser } from "@/components/user-context";
@@ -65,8 +65,6 @@ const ZONE3_ITEMS = [
     context: "3 signals worth your attention",
   },
 ];
-
-const ZONE3_LS_KEY = "wl-zone3-open";
 
 const INTRO_COPY =
   "Jordan and Nina need your attention this week. I\u2019ve also flagged 3 signals worth a look, and handled 2 things while you were out.";
@@ -172,8 +170,7 @@ export default function MyTeamPage() {
   const { activeUser } = useUser();
 
   const [variant, setVariant]           = useState<Variant>("delivered");
-  const [zone3Open, setZone3Open]       = useState(true);
-  const [zone3Mounted, setZone3Mounted] = useState(false);
+  const [zone3Open, setZone3Open]       = useState(false);
 
   // Dismiss / snooze state
   const [dismissedIds, setDismissedIds] = useState<Set<string>>(new Set());
@@ -188,11 +185,7 @@ export default function MyTeamPage() {
   // Zone 2 dropdown state
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
 
-  useEffect(() => {
-    const saved = localStorage.getItem(ZONE3_LS_KEY);
-    if (saved === "false") setZone3Open(false);
-    setZone3Mounted(true);
-  }, []);
+  // (zone3 localStorage removed — default collapsed)
 
   // Close Zone 2 dropdown on outside click
   useEffect(() => {
@@ -202,11 +195,7 @@ export default function MyTeamPage() {
     return () => document.removeEventListener("click", handler);
   }, [openMenuId]);
 
-  const toggleZone3 = () => {
-    const next = !zone3Open;
-    setZone3Open(next);
-    localStorage.setItem(ZONE3_LS_KEY, String(next));
-  };
+  const toggleZone3 = () => setZone3Open((prev) => !prev);
 
   const handleDismissRow = (
     id: string,
@@ -385,11 +374,31 @@ export default function MyTeamPage() {
       </div>
     ));
 
-  const renderZone3 = () => (
-    <>
-      {(!zone3Mounted || zone3Open) && (
-        <div>
-          {ZONE3_ITEMS.filter((item) => !dismissedIds.has(item.id)).map((item, i, arr) => (
+  const renderZone3 = () => {
+    const visible = ZONE3_ITEMS.filter((item) => !dismissedIds.has(item.id));
+    const count = visible.length;
+    return (
+      <div>
+        {/* Trigger line */}
+        <button
+          onClick={toggleZone3}
+          className="flex w-full cursor-pointer items-center border-t border-[var(--border)] py-2 transition-colors hover:text-[var(--foreground)]"
+        >
+          <Check size={13} style={{ color: "var(--sidebar-primary)" }} className="mr-1.5 shrink-0" />
+          <span className="text-sm" style={{ color: "var(--muted-foreground)" }}>
+            Workleap handled {count} {count === 1 ? "thing" : "things"}
+          </span>
+          <span className="ml-auto" style={{ color: "var(--muted-foreground)" }}>
+            {zone3Open ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+          </span>
+        </button>
+
+        {/* Expandable rows */}
+        <div
+          className="overflow-hidden transition-all duration-200"
+          style={{ maxHeight: zone3Open ? `${count * 80}px` : "0px" }}
+        >
+          {visible.map((item, i, arr) => (
             <div
               key={item.id}
               className={cn(
@@ -412,17 +421,9 @@ export default function MyTeamPage() {
             </div>
           ))}
         </div>
-      )}
-      <div className="mt-2">
-        <button
-          onClick={toggleZone3}
-          className="text-[12px] text-muted-foreground/35 transition-colors hover:text-muted-foreground"
-        >
-          {zone3Open ? "↑ Hide" : "↓ Show more"}
-        </button>
       </div>
-    </>
-  );
+    );
+  };
 
   // ── Variation A — Delivered ───────────────────────────────────────────────
 
@@ -464,8 +465,7 @@ export default function MyTeamPage() {
         <div className="my-4 border-t border-border" />
         <ZoneLabel>On your radar</ZoneLabel>
         {renderZone2()}
-        <div className="my-4 border-t border-border" />
-        <ZoneLabel>Handled by Workleap</ZoneLabel>
+        <div className="my-4" />
         {renderZone3()}
       </div>
     </div>
@@ -495,8 +495,7 @@ export default function MyTeamPage() {
         <ZoneLabel>On your radar</ZoneLabel>
         {renderZone2()}
       </div>
-      <div className="mt-8 border-t border-foreground/[0.06] pt-6">
-        <ZoneLabel>Handled by Workleap</ZoneLabel>
+      <div className="mt-8 pt-2">
         {renderZone3()}
       </div>
     </div>
@@ -527,7 +526,6 @@ export default function MyTeamPage() {
       <div className="mt-3">
         <SenderRow timestamp="Today, 7:03 AM" />
         <div className="rounded-2xl border border-border bg-card px-5 py-4">
-          <ZoneLabel>Handled by Workleap</ZoneLabel>
           {renderZone3()}
         </div>
       </div>
