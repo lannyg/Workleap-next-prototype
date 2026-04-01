@@ -459,14 +459,14 @@ export default function MyTeamPage() {
   return (
     <div className="flex h-full overflow-y-auto">
       <div className="w-full">
-        <div className="max-w-4xl w-full mx-auto px-8 pt-20 pb-32">
+        <div className="max-w-6xl w-full mx-auto px-8 pt-20 pb-32">
           {VariationA}
         </div>
 
-        <div className="max-w-4xl w-full mx-auto px-8 mt-8">
+        <div className="max-w-6xl w-full mx-auto px-8 mt-8">
           <WeekTimeline />
         </div>
-        <div className="max-w-4xl w-full mx-auto px-8 pb-40">
+        <div className="max-w-6xl w-full mx-auto px-8 pb-40">
           <DashboardWidgets />
         </div>
       </div>
