@@ -274,6 +274,7 @@ export function Sidebar({ onLogoClick }: { onLogoClick?: () => void } = {}) {
                 {section.items.map((item) => {
                   const isActive =
                     item.href &&
+                    item.href !== "/my-team" &&
                     (pathname === item.href ||
                       (pathname.startsWith(item.href + "/") &&
                         !section.items.some(
