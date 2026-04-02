@@ -53,7 +53,7 @@ type NavSection = {
 
 const navSections: NavSection[] = [
   {
-    label: "Insights",
+    label: "",
     items: [
       { href: "/insights", label: "Insights", icon: BarChart3 },
       { label: "People", icon: Users, panel: "people" },
@@ -261,14 +261,16 @@ export function Sidebar({ onLogoClick }: { onLogoClick?: () => void } = {}) {
           {visibleSections.map((section, idx) => (
             <div key={section.label} className={idx > 0 ? "mt-4" : ""}>
               {/* Section label */}
-              <div
-                className={cn(
-                  "px-3 pb-1 text-[10px] font-semibold text-muted-foreground/50 uppercase tracking-widest overflow-hidden transition-all duration-[220ms]",
-                  collapsed ? "h-0 opacity-0" : "h-5 opacity-100"
-                )}
-              >
-                {section.label}
-              </div>
+              {section.label && (
+                <div
+                  className={cn(
+                    "px-3 pb-1 text-[10px] font-semibold text-muted-foreground/50 uppercase tracking-widest overflow-hidden transition-all duration-[220ms]",
+                    collapsed ? "h-0 opacity-0" : "h-5 opacity-100"
+                  )}
+                >
+                  {section.label}
+                </div>
+              )}
 
               <div className="flex flex-col gap-0.5">
                 {section.items.map((item) => {
