@@ -88,7 +88,7 @@ function Widget({
 }) {
   return (
     <div
-      className={`rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 ${className}`}
+      className={`rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 ${className}`}
     >
       {children}
     </div>
@@ -98,14 +98,14 @@ function Widget({
 /** Editorial AI insight — spark icon + italic text, no container */
 function AiInsight({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mt-3 flex items-start gap-2">
+    <div className="mt-2 mb-4 flex items-start gap-2">
       <Sparkles
         className="mt-0.5 h-4 w-4 shrink-0"
-        style={{ color: "var(--muted-foreground)", opacity: 0.7 }}
+        style={{ color: "var(--foreground)", opacity: 0.5 }}
       />
       <p
         className="text-sm font-normal italic leading-snug"
-        style={{ color: "var(--muted-foreground)" }}
+        style={{ color: "var(--foreground)", opacity: 0.7 }}
       >
         {children}
       </p>
@@ -246,17 +246,21 @@ export default function InsightsPage() {
             <div className="flex gap-8">
               {/* Left column ~40% */}
               <div className="w-[38%] shrink-0">
-                <div className="flex items-start justify-between">
-                  <p className="text-sm font-medium text-[var(--foreground)]">
-                    Team engagement
-                  </p>
-                </div>
+                <h2 className="text-lg font-bold text-[var(--foreground)]">
+                  Team engagement
+                </h2>
+
+                {/* AI editorial insight — directly below title */}
+                <AiInsight>
+                  Peer relationships are your strongest signal — recognition
+                  needs your attention.
+                </AiInsight>
 
                 {/* Score with donut ring */}
-                <div className="mt-3 flex items-center gap-4">
+                <div className="flex items-center gap-4">
                   <ScoreRing score={7.4} />
                   <div>
-                    <span className="text-5xl font-bold text-[var(--foreground)]">
+                    <span className="text-4xl font-bold text-[var(--foreground)]">
                       7.4
                     </span>
                     <span
@@ -275,12 +279,6 @@ export default function InsightsPage() {
                     · Benchmark 7.2
                   </span>
                 </div>
-
-                {/* AI editorial insight */}
-                <AiInsight>
-                  Peer relationships are your strongest signal — recognition
-                  needs your attention.
-                </AiInsight>
               </div>
 
               {/* Right column ~60% */}
@@ -416,15 +414,15 @@ export default function InsightsPage() {
               </div>
             </div>
 
-            {/* Metric grid — 3 columns × 2 rows */}
-            <div className="mt-5 grid grid-cols-3 gap-px border-t border-[var(--border)] pt-4 rounded-lg overflow-hidden">
+            {/* Metric grid — 3 columns × 2 rows, tabular with subtle borders */}
+            <div className="mt-5 grid grid-cols-3 border-t border-[var(--border)] pt-4">
               {/* Overall cell */}
               <button
                 onClick={() => setSelectedMetric(null)}
-                className={`flex items-center justify-between px-3 py-2.5 text-sm cursor-pointer transition-colors rounded-md ${
+                className={`flex items-center justify-between px-3 py-2.5 text-sm cursor-pointer transition-colors border-b border-r border-[var(--border)] ${
                   selectedMetric === null
-                    ? "bg-[var(--sidebar-primary)]/8 border border-[var(--sidebar-primary)]/20"
-                    : "bg-[var(--muted)]/30 border border-transparent hover:bg-[var(--muted)]/50"
+                    ? "bg-[var(--sidebar-primary)]/8"
+                    : "hover:bg-[var(--muted)]/30"
                 }`}
               >
                 <span className="font-medium text-[var(--foreground)]">
@@ -441,10 +439,12 @@ export default function InsightsPage() {
                   onClick={() =>
                     setSelectedMetric(selectedMetric === m.id ? null : m.id)
                   }
-                  className={`flex items-center justify-between px-3 py-2.5 text-sm cursor-pointer transition-colors rounded-md ${
+                  className={`flex items-center justify-between px-3 py-2.5 text-sm cursor-pointer transition-colors border-b border-[var(--border)] ${
+                    (i + 1) % 3 !== 2 ? "border-r" : ""
+                  } ${
                     selectedMetric === m.id
-                      ? "bg-[var(--sidebar-primary)]/8 border border-[var(--sidebar-primary)]/20"
-                      : `${i % 2 === 0 ? "bg-[var(--muted)]/30" : "bg-transparent"} border border-transparent hover:bg-[var(--muted)]/50`
+                      ? "bg-[var(--sidebar-primary)]/8"
+                      : "hover:bg-[var(--muted)]/30"
                   }`}
                 >
                   <span className="font-medium text-[var(--foreground)]">
@@ -464,22 +464,19 @@ export default function InsightsPage() {
           {/* ── BENTO GRID — 3 cards ───────────────────────────────────────── */}
           <div className="grid grid-cols-12 gap-4 mb-4">
             {/* Card 1 — Needs Attention */}
-            <Widget className="col-span-4 border-t-4 border-t-[#f59e0b]">
-              <p
-                className="text-sm font-normal"
-                style={{ color: "var(--muted-foreground)", opacity: 0.5 }}
-              >
+            <Widget className="col-span-4 border-t-4 border-t-[#f59e0b] flex flex-col">
+              <h3 className="text-lg font-bold text-[var(--foreground)]">
                 Needs attention
-              </p>
-              <p className="mt-1 text-sm font-medium text-[var(--foreground)]">
-                Recognition
-              </p>
+              </h3>
 
               <AiInsight>
                 Feels routine — quality matters more than frequency.
               </AiInsight>
 
-              <div className="mt-3 flex items-baseline gap-2">
+              <p className="text-sm font-medium text-[var(--foreground)]">
+                Recognition
+              </p>
+              <div className="mt-1 flex items-baseline gap-2">
                 <span className="text-2xl font-semibold text-[var(--foreground)]">
                   7.0
                 </span>
@@ -489,7 +486,7 @@ export default function InsightsPage() {
               </div>
 
               {/* Interactive feedback chip */}
-              <div className="mt-3">
+              <div className="mt-4">
                 <button
                   onClick={() => setFeedbackExpanded(!feedbackExpanded)}
                   className="inline-flex items-center gap-1.5 rounded-full bg-[var(--muted)] px-2.5 py-0.5 text-sm font-normal cursor-pointer transition-colors hover:bg-[var(--muted)]/80"
@@ -519,10 +516,10 @@ export default function InsightsPage() {
                 )}
               </div>
 
-              <div className="mt-4">
+              <div className="mt-auto pt-4">
                 <button
                   onClick={() => setRecognitionExpanded(!recognitionExpanded)}
-                  className="rounded-full bg-[var(--sidebar-primary)]/10 text-[var(--sidebar-primary)] px-3 py-1 text-sm font-medium cursor-pointer"
+                  className="rounded-full bg-[var(--sidebar-primary)]/10 text-[var(--sidebar-primary)] px-3 py-1.5 text-sm font-medium cursor-pointer"
                 >
                   Send recognition →
                 </button>
@@ -554,23 +551,20 @@ export default function InsightsPage() {
               </div>
             </Widget>
 
-            {/* Card 2 — Strongest Signal */}
-            <Widget className="col-span-4 border-t-4 border-t-[#4a9e6b]">
-              <p
-                className="text-sm font-normal"
-                style={{ color: "var(--muted-foreground)", opacity: 0.5 }}
-              >
+            {/* Card 2 — Team strength */}
+            <Widget className="col-span-4 border-t-4 border-t-[#4a9e6b] flex flex-col">
+              <h3 className="text-lg font-bold text-[var(--foreground)]">
                 Team strength
-              </p>
-              <p className="mt-1 text-sm font-medium text-[var(--foreground)]">
-                Relationship with peers
-              </p>
+              </h3>
 
               <AiInsight>
                 Top 10% — strong peer bonds cut turnover 40%.
               </AiInsight>
 
-              <div className="mt-3 flex items-baseline gap-2">
+              <p className="text-sm font-medium text-[var(--foreground)]">
+                Relationship with peers
+              </p>
+              <div className="mt-1 flex items-baseline gap-2">
                 <span className="text-2xl font-semibold text-[var(--foreground)]">
                   8.5
                 </span>
@@ -579,62 +573,32 @@ export default function InsightsPage() {
                 </span>
               </div>
 
-              <div className="mt-4">
-                <button className="rounded-full bg-[var(--sidebar-primary)]/10 text-[var(--sidebar-primary)] px-3 py-1 text-sm font-medium cursor-pointer">
+              <div className="mt-auto pt-4">
+                <button className="rounded-full bg-[var(--sidebar-primary)]/10 text-[var(--sidebar-primary)] px-3 py-1.5 text-sm font-medium cursor-pointer">
                   Celebrate this →
                 </button>
               </div>
             </Widget>
 
-            {/* Card 3 — How you compare */}
-            <Widget className="col-span-4 border-t-4 border-t-[var(--border)]">
-              <p
-                className="text-sm font-normal"
-                style={{ color: "var(--muted-foreground)", opacity: 0.5 }}
-              >
-                How you compare
-              </p>
-              <p className="mt-1 text-sm font-medium text-[var(--foreground)]">
-                Top 25% of managers your size
-              </p>
+            {/* Card 3 — Your actions, measured */}
+            <Widget className="col-span-4 border-t-4 border-t-[var(--border)] flex flex-col">
+              <h3 className="text-lg font-bold text-[var(--foreground)]">
+                Your actions, measured
+              </h3>
 
               <AiInsight>
-                Your 1:1 consistency drives +0.8pt engagement.
+                Workleap tracks what you do and measures impact over time.
               </AiInsight>
 
-              <div className="mt-3">
-                {[
-                  { label: "1:1 consistency", value: "92%", green: true },
-                  {
-                    label: "Avg response to signals",
-                    value: "1.4 days",
-                    green: false,
-                  },
-                  {
-                    label: "Recognition sent (30d)",
-                    value: "6",
-                    green: false,
-                  },
-                ].map((row, i, arr) => (
-                  <div
-                    key={row.label}
-                    className={`flex items-center justify-between py-2 ${
-                      i < arr.length - 1
-                        ? "border-b border-[var(--border)]"
-                        : ""
-                    }`}
-                  >
-                    <span className="text-sm font-medium text-[var(--foreground)]">
-                      {row.label}
+              <div className="flex flex-col gap-3">
+                {INTERVENTIONS.map((item) => (
+                  <div key={item.action} className="flex items-center gap-3">
+                    <span className="h-2 w-2 shrink-0 rounded-full bg-green-500" />
+                    <span className="flex-1 text-sm font-normal text-[var(--foreground)]">
+                      {item.action}
                     </span>
-                    <span
-                      className={`text-sm font-medium ${
-                        row.green
-                          ? "text-green-600"
-                          : "text-[var(--foreground)]"
-                      }`}
-                    >
-                      {row.value}
+                    <span className="shrink-0 text-sm font-medium text-green-600">
+                      {item.outcome}
                     </span>
                   </div>
                 ))}
@@ -642,29 +606,62 @@ export default function InsightsPage() {
             </Widget>
           </div>
 
-          {/* ── YOUR ACTIONS, MEASURED ──────────────────────────────────────── */}
+          {/* ── HOW YOU COMPARE — wide bottom row ─────────────────────────── */}
           <Widget>
-            <p className="text-sm font-medium text-[var(--foreground)]">
-              Your actions, measured
-            </p>
+            <h3 className="text-lg font-bold text-[var(--foreground)]">
+              How you compare
+            </h3>
 
-            <div className="mt-4 flex flex-col gap-3">
-              {INTERVENTIONS.map((item) => (
-                <div key={item.action} className="flex items-center gap-3">
-                  <span className="h-2 w-2 shrink-0 rounded-full bg-green-500" />
-                  <span className="flex-1 text-sm font-normal text-[var(--foreground)]">
-                    {item.action}
-                  </span>
-                  <span className="shrink-0 rounded-full bg-green-100 dark:bg-green-900/30 px-2.5 py-0.5 text-sm font-medium text-green-700 dark:text-green-400">
-                    {item.outcome}
-                  </span>
+            <AiInsight>
+              Your 1:1 consistency drives +0.8pt engagement.
+            </AiInsight>
+
+            <div className="flex items-baseline gap-6">
+              {/* Headline stat */}
+              <div>
+                <span className="text-2xl font-semibold text-[var(--foreground)]">
+                  Top 25%
+                </span>
+                <span
+                  className="text-sm font-normal ml-2"
+                  style={{ color: "var(--muted-foreground)" }}
+                >
+                  of managers your size
+                </span>
+              </div>
+            </div>
+
+            {/* Supporting stats — horizontal row */}
+            <div className="mt-4 flex items-center gap-8">
+              {[
+                { label: "1:1 consistency", value: "92%", green: true },
+                { label: "Avg response to signals", value: "1.4 days", green: false },
+                { label: "Recognition sent (30d)", value: "6", green: false },
+              ].map((stat, i, arr) => (
+                <div key={stat.label} className="flex items-center gap-6">
+                  <div>
+                    <p className="text-sm font-medium text-[var(--foreground)]">
+                      {stat.label}
+                    </p>
+                    <p
+                      className={`text-sm font-medium ${
+                        stat.green
+                          ? "text-green-600"
+                          : "text-[var(--foreground)]"
+                      }`}
+                    >
+                      {stat.value}
+                    </p>
+                  </div>
+                  {i < arr.length - 1 && (
+                    <div
+                      className="h-8 w-px"
+                      style={{ backgroundColor: "var(--border)" }}
+                    />
+                  )}
                 </div>
               ))}
             </div>
-
-            <AiInsight>
-              Workleap tracks what you do and measures impact over time.
-            </AiInsight>
           </Widget>
         </div>
       </div>
