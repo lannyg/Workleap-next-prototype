@@ -78,6 +78,37 @@ const INTERVENTIONS = [
   { action: "Team retro reinstated", outcome: "peers up 0.2" },
 ];
 
+const NARRATIVE_INSIGHTS = [
+  {
+    id: "deep-work",
+    headline: "Deep work time dropped 30% this month",
+    narrative:
+      "Meeting load is up across your team, and three people haven\u2019t had a focus block longer than 2 hours in two weeks. Jira velocity is flat despite more hours logged \u2014 the extra time isn\u2019t producing more output.",
+    sources: ["Calendar", "Jira"],
+    action: "Review team calendar \u2192",
+    color: "#3b82f6", // blue
+  },
+  {
+    id: "recognition-gap",
+    headline:
+      "Public recognition is up, but meaningful recognition isn\u2019t",
+    narrative:
+      "Slack shoutouts in #team-wins are up 40% this quarter, but survey scores for recognition quality are declining. The gap suggests visible gestures are happening but personal, specific recognition isn\u2019t reaching the people who need it.",
+    sources: ["Pulse", "Slack"],
+    action: "Send personal recognition \u2192",
+    color: "#f59e0b", // amber
+  },
+  {
+    id: "quiet-disengage",
+    headline: "Two team members have gone noticeably quiet",
+    narrative:
+      "Slack activity is down significantly for two people, their calendars are increasingly blocked with external meetings, and neither has contributed to Confluence in three weeks. This pattern has preceded past departures on your team.",
+    sources: ["Slack", "Calendar", "Confluence"],
+    action: "Schedule a check-in \u2192",
+    color: "#e11d48", // rose
+  },
+];
+
 // ─── Reusable components ──────────────────────────────────────────────────────
 
 function Widget({
@@ -108,6 +139,17 @@ function AiInsight({ children, className = "" }: { children: React.ReactNode; cl
         {children}
       </p>
     </div>
+  );
+}
+
+function SourceBadge({ label }: { label: string }) {
+  return (
+    <span
+      className="inline-flex items-center gap-1 rounded-full bg-[var(--muted)]/40 px-2 py-0.5 text-xs"
+      style={{ color: "var(--muted-foreground)" }}
+    >
+      {label}
+    </span>
   );
 }
 
@@ -193,6 +235,7 @@ export default function InsightsPage() {
   const [recognitionExpanded, setRecognitionExpanded] = useState(false);
   const [feedbackExpanded, setFeedbackExpanded] = useState(false);
   const [selectedMetric, setSelectedMetric] = useState<string | null>(null);
+  const [narrativeVersion, setNarrativeVersion] = useState<"A" | "B" | "C">("A");
 
   const timeLabels: Record<string, string> = {
     "4w": "Last 4 weeks",
@@ -209,8 +252,35 @@ export default function InsightsPage() {
   });
 
   return (
-    <div className="flex h-full overflow-y-auto">
-      <div className="w-full">
+    <div className="flex h-full flex-col overflow-y-auto">
+      {/* Prototype picker — fixed strip above content */}
+      <div className="shrink-0 border-b border-[var(--border)] bg-[var(--muted)]/50 px-6 py-2 flex items-center gap-3">
+        <span
+          className="text-xs font-normal"
+          style={{ color: "var(--muted-foreground)" }}
+        >
+          Narrative:
+        </span>
+        {(["A", "B", "C"] as const).map((v) => (
+          <button
+            key={v}
+            onClick={() => setNarrativeVersion(v)}
+            className={`rounded-full px-3 py-1 text-xs font-medium cursor-pointer transition-colors ${
+              narrativeVersion === v
+                ? "bg-[var(--sidebar-primary)]/10 text-[var(--sidebar-primary)]"
+                : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+            }`}
+          >
+            {v === "A"
+              ? "A \u2014 Editorial stack"
+              : v === "B"
+                ? "B \u2014 Single narrative"
+                : "C \u2014 Signal cards"}
+          </button>
+        ))}
+      </div>
+
+      <div className="flex-1 overflow-y-auto">
         <div className="mx-auto max-w-6xl w-full px-8 pt-10 pb-32">
           {/* Page header */}
           <div className="flex items-start justify-between mb-8">
@@ -237,6 +307,153 @@ export default function InsightsPage() {
               </button>
             </div>
           </div>
+
+          {/* ── NARRATIVE INTELLIGENCE SECTION ──────────────────────────────── */}
+
+          {/* VERSION A — Editorial stack */}
+          {narrativeVersion === "A" && (
+            <div className="mb-8">
+              <p
+                className="text-xs uppercase tracking-wide mb-6"
+                style={{ color: "var(--muted-foreground)", opacity: 0.5 }}
+              >
+                Cross-signal insights
+              </p>
+              <div className="flex flex-col gap-6">
+                {NARRATIVE_INSIGHTS.map((insight) => (
+                  <div
+                    key={insight.id}
+                    className="border-l-3 pl-5"
+                    style={{
+                      borderLeftWidth: 3,
+                      borderLeftColor: `color-mix(in srgb, var(--sidebar-primary) 30%, transparent)`,
+                    }}
+                  >
+                    <p className="text-lg font-semibold text-[var(--foreground)]">
+                      {insight.headline}
+                    </p>
+                    <p
+                      className="mt-2 text-base font-normal leading-relaxed text-[var(--foreground)]"
+                      style={{ opacity: 0.8 }}
+                    >
+                      {insight.narrative}
+                    </p>
+                    <div className="mt-3 flex items-center gap-2 flex-wrap">
+                      {insight.sources.map((s) => (
+                        <SourceBadge key={s} label={s} />
+                      ))}
+                      <span className="ml-2 text-sm font-medium text-[var(--sidebar-primary)] cursor-pointer">
+                        {insight.action}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* VERSION B — Single narrative block */}
+          {narrativeVersion === "B" && (
+            <div className="mb-8">
+              <div className="rounded-xl bg-[var(--card)] p-8">
+                <div className="flex items-center gap-2 mb-4">
+                  <Sparkles
+                    className="shrink-0"
+                    style={{
+                      width: 20,
+                      height: 20,
+                      color: "var(--muted-foreground)",
+                    }}
+                  />
+                  <span
+                    className="text-xs uppercase tracking-wide"
+                    style={{ color: "var(--muted-foreground)" }}
+                  >
+                    Workleap Intelligence
+                  </span>
+                </div>
+                <p className="text-base font-normal leading-relaxed text-[var(--foreground)]">
+                  Your team&apos;s deep work time dropped 30% this month —
+                  meeting load is up, and Jira velocity is flat despite more
+                  hours. Meanwhile, recognition presents a paradox: Slack
+                  shoutouts in #team-wins are up 40%, but survey scores for
+                  recognition quality are declining, suggesting public gestures
+                  aren&apos;t landing as meaningful. More concerning, two team
+                  members have gone noticeably quiet across Slack, Calendar, and
+                  Confluence — a pattern that has preceded departures before. The
+                  highest-leverage move this week: protect focus time and have a
+                  genuine check-in with the two people going quiet.
+                </p>
+                <div className="mt-4 flex items-center gap-2 flex-wrap">
+                  {["Pulse", "Slack", "Calendar", "Jira", "Confluence"].map(
+                    (s) => (
+                      <SourceBadge key={s} label={s} />
+                    )
+                  )}
+                </div>
+                <div className="mt-4 flex items-center gap-3">
+                  {[
+                    "Review team calendar \u2192",
+                    "Send personal recognition \u2192",
+                    "Schedule check-ins \u2192",
+                  ].map((cta) => (
+                    <button
+                      key={cta}
+                      className="rounded-full bg-[var(--sidebar-primary)]/10 text-[var(--sidebar-primary)] px-3 py-1.5 text-sm font-medium cursor-pointer"
+                    >
+                      {cta}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* VERSION C — Signal cards */}
+          {narrativeVersion === "C" && (
+            <div className="mb-8">
+              <p
+                className="text-xs uppercase tracking-wide mb-6"
+                style={{ color: "var(--muted-foreground)", opacity: 0.5 }}
+              >
+                Cross-signal insights
+              </p>
+              <div className="grid grid-cols-3 gap-4">
+                {NARRATIVE_INSIGHTS.map((insight) => (
+                  <div
+                    key={insight.id}
+                    className="rounded-xl bg-[var(--card)] p-5 border border-[var(--border)]/50 flex flex-col"
+                    style={{ borderTopWidth: 3, borderTopColor: insight.color }}
+                  >
+                    <p className="text-sm font-bold text-[var(--foreground)]">
+                      {insight.headline}
+                    </p>
+                    <p
+                      className="mt-2 text-sm font-normal leading-relaxed text-[var(--foreground)]"
+                      style={{ opacity: 0.8 }}
+                    >
+                      {insight.narrative.split(". ").slice(0, 2).join(". ")}.
+                    </p>
+                    <div className="mt-3 flex items-center gap-1.5 flex-wrap">
+                      {insight.sources.map((s) => (
+                        <SourceBadge key={s} label={s} />
+                      ))}
+                    </div>
+                    <div className="mt-auto pt-4">
+                      <button className="rounded-full bg-[var(--sidebar-primary)]/10 text-[var(--sidebar-primary)] px-3 py-1.5 text-sm font-medium cursor-pointer">
+                        {insight.action}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              {/* Section divider */}
+              <div
+                className="mt-8 border-t"
+                style={{ borderColor: "color-mix(in srgb, var(--border) 30%, transparent)" }}
+              />
+            </div>
+          )}
 
           {/* ── HERO — Team Engagement ──────────────────────────────────────── */}
           <Widget className="mb-4">
