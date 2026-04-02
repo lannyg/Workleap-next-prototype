@@ -7,6 +7,7 @@ import {
   Line,
   ResponsiveContainer,
   XAxis,
+  YAxis,
 } from "recharts";
 import { useUser } from "@/components/user-context";
 
@@ -16,7 +17,7 @@ const WEEKS = ["W1", "W2", "W3", "W4", "W5", "W6", "W7", "W8"];
 
 const OVERALL_CHART_DATA = WEEKS.map((w, i) => ({
   week: w,
-  value: [7.1, 7.0, 7.2, 7.1, 7.3, 7.2, 7.4, 7.4][i],
+  value: [7.0, 6.8, 7.1, 6.9, 7.2, 7.0, 7.3, 7.4][i],
   benchmark: 7.2,
 }));
 
@@ -221,7 +222,7 @@ export default function InsightsPage() {
                 className="text-sm font-normal"
                 style={{ color: "var(--muted-foreground)" }}
               >
-                Product Team · Last updated today
+                Product Team · Based on this week&apos;s pulse · Updated 2h ago
               </p>
             </div>
             <div className="flex items-center gap-1">
@@ -288,23 +289,10 @@ export default function InsightsPage() {
             <div className="flex gap-8">
               {/* Left column ~40% */}
               <div className="w-[38%] shrink-0">
-                {/* Score with donut ring */}
-                <div className="flex items-center gap-4">
-                  <ScoreRing score={7.4} />
-                  <div>
-                    <span className="text-4xl font-bold text-[var(--foreground)]">
-                      7.4
-                    </span>
-                    <span
-                      className="text-sm font-normal ml-1"
-                      style={{ color: "var(--muted-foreground)" }}
-                    >
-                      /10
-                    </span>
-                  </div>
-                </div>
+                {/* Score donut only — no redundant large number */}
+                <ScoreRing score={7.4} size={64} />
 
-                {/* Delta + benchmark */}
+                {/* Delta + benchmark beneath donut */}
                 <div className="mt-2 flex items-center gap-2 text-sm font-normal">
                   <span className="text-green-600">↑ 0.3 pts</span>
                   <span style={{ color: "var(--muted-foreground)" }}>
@@ -327,6 +315,10 @@ export default function InsightsPage() {
                           fontSize: 11,
                           fill: "var(--muted-foreground)",
                         }}
+                      />
+                      <YAxis
+                        domain={[6.5, 8.5]}
+                        hide
                       />
                       <Line
                         type="monotone"
@@ -382,7 +374,7 @@ export default function InsightsPage() {
                 className="text-sm font-normal shrink-0"
                 style={{ color: "var(--muted-foreground)" }}
               >
-                Team range
+                Team range: 1.9 pts
               </span>
               <div className="relative flex-1 h-3 rounded-full bg-[var(--border)]">
                 <div
@@ -410,25 +402,8 @@ export default function InsightsPage() {
               </div>
             </div>
 
-            {/* Metric grid — 3 columns × 2 rows, tabular with subtle borders */}
-            <div className="mt-5 grid grid-cols-3 border-t border-[var(--border)] pt-4">
-              {/* Overall cell */}
-              <button
-                onClick={() => setSelectedMetric(null)}
-                className={`flex items-center justify-between px-3 py-2.5 text-sm cursor-pointer transition-colors border-b border-r border-[var(--border)] ${
-                  selectedMetric === null
-                    ? "bg-[var(--sidebar-primary)]/8"
-                    : "hover:bg-[var(--muted)]/30"
-                }`}
-              >
-                <span className="font-medium text-[var(--foreground)]">
-                  Overall
-                </span>
-                <span className="font-semibold text-[var(--foreground)]">
-                  7.4
-                </span>
-              </button>
-
+            {/* Metric grid — 2 columns × 3 rows */}
+            <div className="mt-5 grid grid-cols-2 border-t border-[var(--border)] pt-4">
               {DIMENSION_METRICS.map((m, i) => (
                 <button
                   key={m.id}
@@ -436,7 +411,7 @@ export default function InsightsPage() {
                     setSelectedMetric(selectedMetric === m.id ? null : m.id)
                   }
                   className={`flex items-center justify-between px-3 py-2.5 text-sm cursor-pointer transition-colors border-b border-[var(--border)] ${
-                    (i + 1) % 3 !== 2 ? "border-r" : ""
+                    i % 2 === 0 ? "border-r" : ""
                   } ${
                     selectedMetric === m.id
                       ? "bg-[var(--sidebar-primary)]/8"
@@ -469,10 +444,14 @@ export default function InsightsPage() {
                 Feels routine — quality matters more than frequency.
               </AiInsight>
 
-              <p className="text-sm font-medium text-[var(--foreground)]">
-                Recognition
-              </p>
-              <div className="mt-1 flex items-baseline gap-2">
+              {/* Combined metric lockup — single line */}
+              <div className="flex items-baseline gap-2">
+                <span
+                  className="text-sm font-normal"
+                  style={{ color: "var(--muted-foreground)" }}
+                >
+                  Recognition
+                </span>
                 <span className="text-2xl font-semibold text-[var(--foreground)]">
                   7.0
                 </span>
@@ -488,7 +467,7 @@ export default function InsightsPage() {
                   className="inline-flex items-center gap-1.5 rounded-full bg-[var(--muted)] px-2.5 py-0.5 text-sm font-normal cursor-pointer transition-colors hover:bg-[var(--muted)]/80"
                   style={{ color: "var(--muted-foreground)" }}
                 >
-                  <MessageCircle size={12} />
+                  <MessageCircle size={14} />
                   2 mentions in recent feedback
                 </button>
                 {feedbackExpanded && (
@@ -517,7 +496,7 @@ export default function InsightsPage() {
                   onClick={() => setRecognitionExpanded(!recognitionExpanded)}
                   className="rounded-full bg-[var(--sidebar-primary)]/10 text-[var(--sidebar-primary)] px-3 py-1.5 text-sm font-medium cursor-pointer"
                 >
-                  Send recognition →
+                  Send your team recognition →
                 </button>
                 {recognitionExpanded && (
                   <div className="mt-2 rounded-lg border border-[var(--border)] bg-[var(--card)] p-3">
@@ -569,9 +548,16 @@ export default function InsightsPage() {
                 </span>
               </div>
 
+              <p
+                className="mt-3 text-sm font-normal"
+                style={{ color: "var(--muted-foreground)" }}
+              >
+                Consistent for 8 weeks — your team rituals are driving this.
+              </p>
+
               <div className="mt-auto pt-4">
                 <button className="rounded-full bg-[var(--sidebar-primary)]/10 text-[var(--sidebar-primary)] px-3 py-1.5 text-sm font-medium cursor-pointer">
-                  Celebrate this →
+                  Send a Good Vibe →
                 </button>
               </div>
             </Widget>
@@ -593,43 +579,46 @@ export default function InsightsPage() {
                     <span className="flex-1 text-sm font-normal text-[var(--foreground)]">
                       {item.action}
                     </span>
-                    <span className="shrink-0 text-sm font-medium text-green-600">
+                    <span className="shrink-0 text-sm font-medium text-green-600 text-right">
                       {item.outcome}
                     </span>
                   </div>
                 ))}
               </div>
+
+              <div className="mt-auto pt-4">
+                <button className="text-sm font-medium text-[var(--sidebar-primary)] cursor-pointer">
+                  View all actions →
+                </button>
+              </div>
             </Widget>
           </div>
 
           {/* ── HOW YOU COMPARE — wide bottom row ─────────────────────────── */}
-          <Widget>
+          <Widget className="py-7">
             <div className="flex gap-8">
-              {/* Left anchor ~30%: title + insight */}
-              <div className="w-[30%] shrink-0">
+              {/* Left column ~50%: title + insight + headline stat */}
+              <div className="w-1/2 shrink-0">
                 <h3 className="text-lg font-bold text-[var(--foreground)]">
                   How you compare
                 </h3>
                 <AiInsight>
-                  Your 1:1 consistency drives +0.8pt engagement.
+                  Your 1:1 consistency drives{" "}
+                  <span className="text-green-600">+0.8pt</span> engagement.
                 </AiInsight>
-              </div>
-
-              {/* Center headline stat ~30% */}
-              <div className="w-[30%] shrink-0 flex flex-col justify-center">
                 <span className="text-3xl font-bold text-[var(--foreground)]">
                   Top 25%
                 </span>
-                <span
+                <p
                   className="text-sm font-normal mt-1"
                   style={{ color: "var(--muted-foreground)" }}
                 >
                   of managers your size
-                </span>
+                </p>
               </div>
 
-              {/* Right stats column ~40% */}
-              <div className="flex-1 flex flex-col justify-center">
+              {/* Right column ~50%: stats with left divider */}
+              <div className="flex-1 flex flex-col justify-center border-l border-[var(--border)] pl-8">
                 {[
                   { label: "1:1 consistency", value: "92%", green: true },
                   { label: "Avg response to signals", value: "1.4 days", green: false },
@@ -637,7 +626,7 @@ export default function InsightsPage() {
                 ].map((stat, i, arr) => (
                   <div
                     key={stat.label}
-                    className={`flex items-center justify-between py-2 ${
+                    className={`flex items-center justify-between py-2.5 ${
                       i < arr.length - 1
                         ? "border-b border-[var(--border)]"
                         : ""
