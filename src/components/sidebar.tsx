@@ -56,8 +56,6 @@ const navSections: NavSection[] = [
     label: "Insights",
     items: [
       { href: "/insights", label: "Insights", icon: BarChart3 },
-      { href: "/org-health", label: "Org Health", icon: Activity },
-      { href: "/my-team", label: "Team Health", icon: HeartPulse },
       { label: "People", icon: Users, panel: "people" },
     ],
   },

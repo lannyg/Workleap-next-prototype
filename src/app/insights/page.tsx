@@ -1,6 +1,7 @@
 "use client";
 
-import { Sparkles } from "lucide-react";
+import { useState } from "react";
+import { ChevronDown, Sparkles } from "lucide-react";
 import {
   LineChart,
   Line,
@@ -19,47 +20,13 @@ const HERO_CHART_DATA = WEEKS.map((w, i) => ({
   benchmark: 7.2,
 }));
 
-const TEAM_MEMBERS = [
-  { name: "Jordan", score: 6.2, color: "#ef4444" },
-  { name: "Marcus", score: 7.1, color: "#f59e0b" },
-  { name: "Nina", score: 7.8, color: "#4a9e6b" },
-  { name: "Alex", score: 7.6, color: "#4a9e6b" },
-  { name: "Priya", score: 8.1, color: "#4a9e6b" },
-  { name: "Sam", score: 7.4, color: "#4a9e6b" },
-];
-
-const RECOGNITION_SPARKLINE = [7.8, 7.7, 7.6, 7.5, 7.4, 7.2, 7.1, 7.0].map(
-  (v, i) => ({ i, v })
-);
-const PEERS_SPARKLINE = [7.8, 7.9, 8.0, 8.1, 8.2, 8.3, 8.4, 8.5].map(
-  (v, i) => ({ i, v })
-);
-
-const TREND_METRICS = [
-  {
-    name: "Alignment",
-    score: 7.3,
-    trend: "declining" as const,
-    data: [7.6, 7.5, 7.4, 7.4, 7.3, 7.3, 7.3, 7.3],
-  },
-  {
-    name: "Feedback",
-    score: 7.6,
-    trend: "stable" as const,
-    data: [7.5, 7.6, 7.5, 7.6, 7.7, 7.6, 7.6, 7.6],
-  },
-  {
-    name: "Personal growth",
-    score: 7.8,
-    trend: "improving" as const,
-    data: [7.3, 7.4, 7.5, 7.6, 7.6, 7.7, 7.8, 7.8],
-  },
-  {
-    name: "Wellness",
-    score: 7.2,
-    trend: "stable" as const,
-    data: [7.1, 7.2, 7.0, 7.2, 7.3, 7.2, 7.2, 7.2],
-  },
+const DIMENSION_METRICS = [
+  { name: "Recognition", score: 7.0, delta: -0.6, trend: "declining" as const },
+  { name: "Peer relationships", score: 8.5, delta: 0.3, trend: "improving" as const },
+  { name: "Alignment", score: 7.3, delta: -0.3, trend: "declining" as const },
+  { name: "Feedback", score: 7.6, delta: 0.0, trend: "stable" as const },
+  { name: "Personal growth", score: 7.8, delta: 0.5, trend: "improving" as const },
+  { name: "Wellness", score: 7.2, delta: 0.0, trend: "stable" as const },
 ];
 
 const INTERVENTIONS = [
@@ -68,36 +35,7 @@ const INTERVENTIONS = [
   { action: "Team retro reinstated", outcome: "peers up 0.2" },
 ];
 
-// ─── Sparkline component ──────────────────────────────────────────────────────
-
-function Sparkline({
-  data,
-  color,
-  width = 80,
-  height = 32,
-}: {
-  data: number[];
-  color: string;
-  width?: number;
-  height?: number;
-}) {
-  const points = data.map((v, i) => ({ i, v }));
-  return (
-    <ResponsiveContainer width={width} height={height}>
-      <LineChart data={points}>
-        <Line
-          type="monotone"
-          dataKey="v"
-          stroke={color}
-          strokeWidth={1.5}
-          dot={false}
-        />
-      </LineChart>
-    </ResponsiveContainer>
-  );
-}
-
-// ─── Widget card wrapper ──────────────────────────────────────────────────────
+// ─── Reusable components ──────────────────────────────────────────────────────
 
 function Widget({
   children,
@@ -115,19 +53,63 @@ function Widget({
   );
 }
 
-// ─── Trend badge ──────────────────────────────────────────────────────────────
+function AiCaption({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="relative mt-4">
+      <div className="rounded-xl bg-[var(--sidebar-primary)]/8 px-3 py-2.5">
+        <div className="flex items-start gap-2">
+          <Sparkles
+            className="mt-0.5 h-3.5 w-3.5 shrink-0"
+            style={{ color: "var(--sidebar-primary)" }}
+          />
+          <p className="text-sm text-[var(--foreground)] leading-snug">
+            {children}
+          </p>
+        </div>
+      </div>
+      {/* Tail */}
+      <div
+        style={{
+          position: "absolute",
+          top: "-6px",
+          left: "16px",
+          width: 0,
+          height: 0,
+          borderLeft: "6px solid transparent",
+          borderRight: "6px solid transparent",
+          borderBottom: "6px solid var(--sidebar-primary)",
+          opacity: 0.08,
+        }}
+      />
+    </div>
+  );
+}
 
-function TrendBadge({ trend }: { trend: "improving" | "declining" | "stable" }) {
+function TrendBadge({
+  trend,
+  delta,
+}: {
+  trend: "improving" | "declining" | "stable";
+  delta: number;
+}) {
+  const absDelta = Math.abs(delta).toFixed(1);
   if (trend === "improving")
     return (
-      <span className="text-xs font-medium text-green-600">↑ improving</span>
+      <span className="text-xs font-medium text-green-600">
+        ↑ {absDelta} improving
+      </span>
     );
   if (trend === "declining")
     return (
-      <span className="text-xs font-medium text-red-500">↓ declining</span>
+      <span className="text-xs font-medium text-red-500">
+        ↓ {absDelta} declining
+      </span>
     );
   return (
-    <span className="text-xs font-medium" style={{ color: "var(--muted-foreground)" }}>
+    <span
+      className="text-xs font-medium"
+      style={{ color: "var(--muted-foreground)" }}
+    >
       → stable
     </span>
   );
@@ -137,6 +119,15 @@ function TrendBadge({ trend }: { trend: "improving" | "declining" | "stable" }) 
 
 export default function InsightsPage() {
   const { activeUser } = useUser();
+  const [timeScale, setTimeScale] = useState("8w");
+  const [timeDropdownOpen, setTimeDropdownOpen] = useState(false);
+  const [recognitionExpanded, setRecognitionExpanded] = useState(false);
+
+  const timeLabels: Record<string, string> = {
+    "4w": "Last 4 weeks",
+    "8w": "Last 8 weeks",
+    "q": "Last quarter",
+  };
 
   return (
     <div className="flex h-full overflow-y-auto">
@@ -148,7 +139,10 @@ export default function InsightsPage() {
               <h1 className="text-2xl font-semibold text-[var(--foreground)]">
                 Your team insights
               </h1>
-              <p className="text-sm" style={{ color: "var(--muted-foreground)" }}>
+              <p
+                className="text-sm"
+                style={{ color: "var(--muted-foreground)" }}
+              >
                 Product Team · Last updated today
               </p>
             </div>
@@ -165,147 +159,188 @@ export default function InsightsPage() {
             </div>
           </div>
 
-          {/* Widget grid */}
-          <div className="grid grid-cols-12 gap-4">
-            {/* ── Widget 1: Hero — Team engagement overview ─────────────── */}
-            <Widget className="col-span-12">
-              <div className="flex gap-8">
-                {/* Left column */}
-                <div className="w-[40%] shrink-0">
-                  <p
-                    className="text-xs font-semibold uppercase tracking-wide"
+          {/* ────────────────────────────────────────────────────────────────── */}
+          {/* HERO — Team Engagement                                            */}
+          {/* ────────────────────────────────────────────────────────────────── */}
+          <Widget className="mb-4">
+            {/* Top row: score + time dropdown */}
+            <div className="flex items-start justify-between">
+              <div>
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-5xl font-light text-[var(--foreground)]">
+                    7.4
+                  </span>
+                  <span
+                    className="text-xl"
                     style={{ color: "var(--muted-foreground)" }}
                   >
-                    Team engagement
-                  </p>
-
-                  {/* Score */}
-                  <div className="mt-3 flex items-baseline gap-1">
-                    <span className="text-5xl font-light text-[var(--foreground)]">
-                      7.4
-                    </span>
-                    <span
-                      className="text-xl"
-                      style={{ color: "var(--muted-foreground)" }}
-                    >
-                      /10
-                    </span>
-                  </div>
-                  <div className="mt-1 flex items-center gap-2 text-sm">
-                    <span className="text-green-600">↑ 0.3 pts</span>
-                    <span style={{ color: "var(--muted-foreground)" }}>
-                      · Benchmark 7.2
-                    </span>
-                  </div>
-
-                  {/* AI insight */}
-                  <div className="mt-5">
-                    <div className="flex items-center gap-1.5">
-                      <Sparkles className="h-3.5 w-3.5" style={{ color: "var(--muted-foreground)" }} />
-                      <span className="text-xs" style={{ color: "var(--muted-foreground)" }}>
-                        Workleap
-                      </span>
-                    </div>
-                    <p
-                      className="mt-2 text-sm leading-relaxed"
-                      style={{ color: "var(--foreground)" }}
-                    >
-                      Your team is holding steady above the company benchmark —
-                      the strongest signal is peer relationships, which are at an
-                      all-time high. Recognition has been declining for 3 weeks
-                      and is the one metric pulling your score down. Two team
-                      members haven&apos;t received recognition in over 6 weeks.
-                    </p>
-                  </div>
-
-                  {/* CTA */}
-                  <button
-                    className="mt-3 text-sm cursor-pointer"
-                    style={{ color: "var(--sidebar-primary)" }}
-                  >
-                    Send recognition →
-                  </button>
+                    /10
+                  </span>
                 </div>
-
-                {/* Right column */}
-                <div className="flex-1 min-w-0">
-                  {/* Line chart */}
-                  <div className="h-[200px]">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <LineChart data={HERO_CHART_DATA}>
-                        <XAxis
-                          dataKey="week"
-                          axisLine={false}
-                          tickLine={false}
-                          tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
-                        />
-                        <Line
-                          type="monotone"
-                          dataKey="team"
-                          stroke="var(--sidebar-primary)"
-                          strokeWidth={2}
-                          dot={false}
-                          name="Your team"
-                        />
-                        <Line
-                          type="monotone"
-                          dataKey="benchmark"
-                          stroke="var(--muted-foreground)"
-                          strokeWidth={1.5}
-                          strokeDasharray="4 4"
-                          dot={false}
-                          name="Benchmark"
-                        />
-                      </LineChart>
-                    </ResponsiveContainer>
-                  </div>
-
-                  {/* Legend */}
-                  <div className="mt-1 flex items-center gap-4 text-xs" style={{ color: "var(--muted-foreground)" }}>
-                    <span className="flex items-center gap-1.5">
-                      <span className="inline-block h-0.5 w-4 rounded" style={{ backgroundColor: "var(--sidebar-primary)" }} />
-                      Your team
-                    </span>
-                    <span className="flex items-center gap-1.5">
-                      <span className="inline-block h-0.5 w-4 rounded border-t border-dashed" style={{ borderColor: "var(--muted-foreground)" }} />
-                      Benchmark
-                    </span>
-                  </div>
-
-                  {/* Department bar strip */}
-                  <div className="mt-5 flex items-end gap-3">
-                    {TEAM_MEMBERS.map((member) => (
-                      <div
-                        key={member.name}
-                        className="flex flex-col items-center gap-1 flex-1"
-                      >
-                        <div
-                          className="w-full rounded-sm"
-                          style={{
-                            height: `${(member.score / 10) * 60}px`,
-                            backgroundColor: member.color,
-                            opacity: 0.75,
-                          }}
-                        />
-                        <span className="text-xs" style={{ color: "var(--muted-foreground)" }}>
-                          {member.name}
-                        </span>
-                        <span className="text-xs font-medium text-[var(--foreground)]">
-                          {member.score}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
+                <div className="mt-1 flex items-center gap-2 text-sm">
+                  <span className="text-green-600">↑ 0.3 pts</span>
+                  <span style={{ color: "var(--muted-foreground)" }}>
+                    · Benchmark 7.2
+                  </span>
                 </div>
               </div>
-            </Widget>
 
-            {/* ── Widget 2: Top concern ──────────────────────────────────── */}
-            <Widget className="col-span-4 border-l-4 border-l-[#f59e0b]">
-              <p className="text-xs font-semibold uppercase tracking-wide text-amber-600">
-                Needs attention
-              </p>
-              <p className="mt-1 text-lg font-medium text-[var(--foreground)]">
+              {/* Time scale dropdown */}
+              <div className="relative">
+                <button
+                  onClick={() => setTimeDropdownOpen(!timeDropdownOpen)}
+                  className="flex items-center gap-1 rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm cursor-pointer"
+                  style={{ color: "var(--muted-foreground)" }}
+                >
+                  {timeLabels[timeScale]}
+                  <ChevronDown size={14} />
+                </button>
+                {timeDropdownOpen && (
+                  <div className="absolute right-0 top-full z-50 mt-1 rounded-lg border border-[var(--border)] bg-[var(--card)] py-1 shadow-md">
+                    {Object.entries(timeLabels).map(([key, label]) => (
+                      <button
+                        key={key}
+                        onClick={() => {
+                          setTimeScale(key);
+                          setTimeDropdownOpen(false);
+                        }}
+                        className="block w-full px-4 py-1.5 text-left text-sm cursor-pointer hover:bg-[var(--accent)]"
+                        style={{
+                          color:
+                            key === timeScale
+                              ? "var(--sidebar-primary)"
+                              : "var(--foreground)",
+                        }}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Trend chart */}
+            <div className="mt-4 h-[180px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={HERO_CHART_DATA}>
+                  <XAxis
+                    dataKey="week"
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{
+                      fontSize: 11,
+                      fill: "var(--muted-foreground)",
+                    }}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="team"
+                    stroke="var(--sidebar-primary)"
+                    strokeWidth={2}
+                    dot={false}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="benchmark"
+                    stroke="var(--muted-foreground)"
+                    strokeWidth={1.5}
+                    strokeDasharray="4 4"
+                    dot={false}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+
+            {/* Legend */}
+            <div
+              className="mt-1 flex items-center gap-4 text-xs"
+              style={{ color: "var(--muted-foreground)" }}
+            >
+              <span className="flex items-center gap-1.5">
+                <span
+                  className="inline-block h-0.5 w-4 rounded"
+                  style={{ backgroundColor: "var(--sidebar-primary)" }}
+                />
+                Your team
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span
+                  className="inline-block h-0.5 w-4 rounded border-t border-dashed"
+                  style={{ borderColor: "var(--muted-foreground)" }}
+                />
+                Benchmark
+              </span>
+            </div>
+
+            {/* Team distribution — anonymous range */}
+            <div className="mt-5 flex items-center gap-3">
+              <span
+                className="text-xs shrink-0"
+                style={{ color: "var(--muted-foreground)" }}
+              >
+                Team range
+              </span>
+              <div className="relative flex-1 h-3 rounded-full bg-[var(--border)]">
+                {/* Range bar from low to high */}
+                <div
+                  className="absolute top-0 h-full rounded-full"
+                  style={{
+                    left: `${((6.2 - 5) / 5) * 100}%`,
+                    right: `${100 - ((8.1 - 5) / 5) * 100}%`,
+                    background:
+                      "linear-gradient(90deg, #ef4444 0%, #f59e0b 25%, #4a9e6b 60%, #4a9e6b 100%)",
+                    opacity: 0.6,
+                  }}
+                />
+                {/* Median marker */}
+                <div
+                  className="absolute top-[-2px] h-[18px] w-0.5 rounded-full bg-[var(--foreground)]"
+                  style={{ left: `${((7.4 - 5) / 5) * 100}%` }}
+                />
+              </div>
+              <div
+                className="flex shrink-0 gap-3 text-xs"
+                style={{ color: "var(--muted-foreground)" }}
+              >
+                <span>Low 6.2</span>
+                <span>Med 7.4</span>
+                <span>High 8.1</span>
+              </div>
+            </div>
+
+            {/* Dimension metrics row */}
+            <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 border-t border-[var(--border)] pt-4">
+              {DIMENSION_METRICS.map((m) => (
+                <div key={m.name} className="flex items-center gap-2">
+                  <span
+                    className="text-sm"
+                    style={{ color: "var(--foreground)" }}
+                  >
+                    {m.name}
+                  </span>
+                  <span className="text-sm font-medium text-[var(--foreground)]">
+                    {m.score}
+                  </span>
+                  <TrendBadge trend={m.trend} delta={m.delta} />
+                </div>
+              ))}
+            </div>
+
+            {/* AI caption */}
+            <AiCaption>
+              Peer relationships are your strongest signal — recognition needs
+              your attention.
+            </AiCaption>
+          </Widget>
+
+          {/* ────────────────────────────────────────────────────────────────── */}
+          {/* BENTO GRID — 3 cards                                              */}
+          {/* ────────────────────────────────────────────────────────────────── */}
+          <div className="grid grid-cols-12 gap-4 mb-4">
+            {/* Card 1 — Needs Attention */}
+            <Widget className="col-span-4 border-t-4 border-t-[#f59e0b]">
+              <p className="text-lg font-medium text-[var(--foreground)]">
                 Recognition
               </p>
               <div className="mt-1 flex items-baseline gap-2">
@@ -314,42 +349,62 @@ export default function InsightsPage() {
                 </span>
                 <span className="text-sm text-red-500">↓ 0.6 pts</span>
               </div>
-              <p className="text-xs" style={{ color: "var(--muted-foreground)" }}>
-                3-week decline
-              </p>
 
-              <p
-                className="mt-3 text-sm leading-relaxed"
-                style={{ color: "var(--muted-foreground)" }}
-              >
-                Two team members haven&apos;t received recognition in 6+ weeks.
-                Recognition quality scores lower than frequency — suggesting it
-                feels routine rather than meaningful.
-              </p>
+              <AiCaption>
+                Quality scores lower than frequency — feels routine, not
+                meaningful.
+              </AiCaption>
 
+              {/* Cross-signal chip */}
               <div className="mt-3">
-                <Sparkline
-                  data={[7.8, 7.7, 7.6, 7.5, 7.4, 7.2, 7.1, 7.0]}
-                  color="#ef4444"
-                  width={120}
-                  height={48}
-                />
+                <span
+                  className="inline-flex items-center rounded-full border border-[var(--border)] px-2.5 py-0.5 text-xs"
+                  style={{ color: "var(--muted-foreground)" }}
+                >
+                  2 mentions in recent feedback
+                </span>
               </div>
 
-              <button
-                className="mt-3 text-sm cursor-pointer"
-                style={{ color: "var(--sidebar-primary)" }}
-              >
-                Send a Good Vibe →
-              </button>
+              {/* Agentic CTA */}
+              <div className="mt-4">
+                <button
+                  onClick={() => setRecognitionExpanded(!recognitionExpanded)}
+                  className="text-sm font-medium cursor-pointer"
+                  style={{ color: "var(--sidebar-primary)" }}
+                >
+                  Send recognition →
+                </button>
+                {recognitionExpanded && (
+                  <div className="mt-2 rounded-lg border border-[var(--border)] bg-[var(--card)] p-3">
+                    <p
+                      className="text-xs mb-2"
+                      style={{ color: "var(--muted-foreground)" }}
+                    >
+                      Draft prepared by Workleap
+                    </p>
+                    <p className="text-sm text-[var(--foreground)] leading-relaxed">
+                      &ldquo;Great work on the test automation framework — the
+                      team is shipping faster because of it.&rdquo;
+                    </p>
+                    <div className="mt-2 flex gap-2">
+                      <button className="rounded-lg bg-[var(--sidebar-primary)] px-3 py-1.5 text-xs text-white cursor-pointer">
+                        Send
+                      </button>
+                      <button
+                        className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs cursor-pointer"
+                        style={{ color: "var(--foreground)" }}
+                      >
+                        Edit
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
             </Widget>
 
-            {/* ── Widget 3: Biggest strength ─────────────────────────────── */}
-            <Widget className="col-span-4 border-l-4 border-l-[#4a9e6b]">
-              <p className="text-xs font-semibold uppercase tracking-wide text-green-600">
-                Strongest signal
-              </p>
-              <p className="mt-1 text-lg font-medium text-[var(--foreground)]">
+            {/* Card 2 — Strongest Signal */}
+            <Widget className="col-span-4 border-t-4 border-t-[#4a9e6b]">
+              <p className="text-lg font-medium text-[var(--foreground)]">
                 Relationship with peers
               </p>
               <div className="mt-1 flex items-baseline gap-2">
@@ -359,58 +414,57 @@ export default function InsightsPage() {
                 <span className="text-sm text-green-600">↑ all-time high</span>
               </div>
 
-              <p
-                className="mt-3 text-sm leading-relaxed"
-                style={{ color: "var(--muted-foreground)" }}
-              >
-                Your team&apos;s peer relationships are in the top 10% of teams
-                your size. This is rare and durable — teams with strong peer
-                bonds show 40% lower turnover risk. Your team rituals are likely
-                driving this.
-              </p>
+              <AiCaption>
+                Top 10% of teams your size — strong peer bonds cut turnover risk
+                40%.
+              </AiCaption>
 
-              <div className="mt-3">
-                <Sparkline
-                  data={[7.8, 7.9, 8.0, 8.1, 8.2, 8.3, 8.4, 8.5]}
-                  color="#4a9e6b"
-                  width={120}
-                  height={48}
-                />
+              <div className="mt-4">
+                <button
+                  className="text-sm font-medium cursor-pointer"
+                  style={{ color: "var(--sidebar-primary)" }}
+                >
+                  Celebrate this →
+                </button>
               </div>
-
-              <button
-                className="mt-3 text-sm cursor-pointer"
-                style={{ color: "var(--sidebar-primary)" }}
-              >
-                Celebrate this with your team →
-              </button>
             </Widget>
 
-            {/* ── Widget 4: Manager effectiveness ────────────────────────── */}
-            <Widget className="col-span-4">
-              <p
-                className="text-xs font-semibold uppercase tracking-wide"
-                style={{ color: "var(--muted-foreground)" }}
-              >
-                Your impact as manager
-              </p>
-              <p className="mt-1 text-3xl font-light text-[var(--foreground)]">
+            {/* Card 3 — Your Impact */}
+            <Widget className="col-span-4 border-t-4 border-t-[var(--border)]">
+              <p className="text-2xl font-light text-[var(--foreground)]">
                 Top 25%
               </p>
-              <p className="text-sm" style={{ color: "var(--muted-foreground)" }}>
+              <p
+                className="text-sm"
+                style={{ color: "var(--muted-foreground)" }}
+              >
                 of managers your size
               </p>
 
               <div className="mt-3">
                 {[
-                  { label: "1:1 consistency", value: "92%", green: true },
-                  { label: "Avg response to signals", value: "1.4 days", green: false },
-                  { label: "Recognition sent (30d)", value: "6", green: false },
+                  {
+                    label: "1:1 consistency",
+                    value: "92%",
+                    green: true,
+                  },
+                  {
+                    label: "Avg response to signals",
+                    value: "1.4 days",
+                    green: false,
+                  },
+                  {
+                    label: "Recognition sent (30d)",
+                    value: "6",
+                    green: false,
+                  },
                 ].map((row, i, arr) => (
                   <div
                     key={row.label}
                     className={`flex items-center justify-between py-2 ${
-                      i < arr.length - 1 ? "border-b border-[var(--border)]" : ""
+                      i < arr.length - 1
+                        ? "border-b border-[var(--border)]"
+                        : ""
                     }`}
                   >
                     <span className="text-sm text-[var(--foreground)]">
@@ -418,7 +472,9 @@ export default function InsightsPage() {
                     </span>
                     <span
                       className={`text-sm font-medium ${
-                        row.green ? "text-green-600" : "text-[var(--foreground)]"
+                        row.green
+                          ? "text-green-600"
+                          : "text-[var(--foreground)]"
                       }`}
                     >
                       {row.value}
@@ -427,127 +483,41 @@ export default function InsightsPage() {
                 ))}
               </div>
 
-              <p
-                className="mt-3 text-sm leading-relaxed"
-                style={{ color: "var(--muted-foreground)" }}
-              >
-                Managers with your 1:1 consistency show 0.8pt higher engagement
-                over 12 weeks. Your recognition frequency is slightly below your
-                peer average of 9.
-              </p>
-            </Widget>
-
-            {/* ── Widget 5: Trend watch ──────────────────────────────────── */}
-            <Widget className="col-span-8">
-              <div className="flex items-baseline gap-2">
-                <p
-                  className="text-xs font-semibold uppercase tracking-wide"
-                  style={{ color: "var(--muted-foreground)" }}
-                >
-                  Metric trends
-                </p>
-                <span className="text-xs" style={{ color: "var(--muted-foreground)" }}>
-                  Last 8 weeks
-                </span>
-              </div>
-
-              <div className="mt-3">
-                {TREND_METRICS.map((metric, i) => (
-                  <div
-                    key={metric.name}
-                    className={`flex items-center justify-between py-3 ${
-                      i < TREND_METRICS.length - 1
-                        ? "border-b border-[var(--border)]"
-                        : ""
-                    }`}
-                  >
-                    <span className="text-sm font-medium text-[var(--foreground)] w-[140px]">
-                      {metric.name}
-                    </span>
-                    <span className="text-sm text-[var(--foreground)] w-[40px] text-center">
-                      {metric.score}
-                    </span>
-                    <div className="w-[80px]">
-                      <Sparkline
-                        data={metric.data}
-                        color={
-                          metric.trend === "declining"
-                            ? "#ef4444"
-                            : metric.trend === "improving"
-                            ? "#4a9e6b"
-                            : "var(--muted-foreground)"
-                        }
-                      />
-                    </div>
-                    <div className="w-[90px] text-right">
-                      <TrendBadge trend={metric.trend} />
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <p className="mt-2 text-xs" style={{ color: "var(--muted-foreground)" }}>
-                Showing your team&apos;s 4 most watched metrics.{" "}
-                <button
-                  className="cursor-pointer"
-                  style={{ color: "var(--sidebar-primary)" }}
-                >
-                  View all 9 metrics →
-                </button>
-              </p>
-            </Widget>
-
-            {/* ── Widget 6: What's working ───────────────────────────────── */}
-            <Widget className="col-span-4">
-              <p
-                className="text-xs font-semibold uppercase tracking-wide"
-                style={{ color: "var(--muted-foreground)" }}
-              >
-                Interventions
-              </p>
-              <p className="text-xs" style={{ color: "var(--muted-foreground)" }}>
-                Actions correlated to team outcomes
-              </p>
-
-              <div className="mt-3 flex flex-col gap-3">
-                {INTERVENTIONS.map((item) => (
-                  <div key={item.action} className="flex items-start gap-2.5">
-                    <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-green-500" />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm text-[var(--foreground)]">
-                        {item.action}
-                      </p>
-                    </div>
-                    <span className="shrink-0 rounded-full bg-green-100 dark:bg-green-900/30 px-2 py-0.5 text-xs font-medium text-green-700 dark:text-green-400">
-                      {item.outcome}
-                    </span>
-                  </div>
-                ))}
-              </div>
-
-              <p
-                className="mt-3 text-xs italic leading-relaxed"
-                style={{ color: "var(--muted-foreground)" }}
-              >
-                Workleap tracks correlations between your actions and team
-                outcomes over time.
-              </p>
+              <AiCaption>
+                Your 1:1 consistency drives +0.8pt engagement over 12 weeks.
+              </AiCaption>
             </Widget>
           </div>
 
-          {/* Ask Workleap surface */}
-          <div className="mt-4 flex items-center justify-between rounded-xl border border-[var(--sidebar-primary)]/20 bg-[var(--sidebar-primary)]/5 p-4">
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4" style={{ color: "var(--sidebar-primary)" }} />
-              <span className="text-sm text-[var(--foreground)]">
-                Want to understand why alignment is declining, or get ideas to
-                improve recognition?
-              </span>
+          {/* ────────────────────────────────────────────────────────────────── */}
+          {/* YOUR ACTIONS, MEASURED                                             */}
+          {/* ────────────────────────────────────────────────────────────────── */}
+          <Widget>
+            <p className="text-lg font-medium text-[var(--foreground)]">
+              Your actions, measured
+            </p>
+
+            <div className="mt-4 flex flex-col gap-3">
+              {INTERVENTIONS.map((item) => (
+                <div
+                  key={item.action}
+                  className="flex items-center gap-3"
+                >
+                  <span className="h-2 w-2 shrink-0 rounded-full bg-green-500" />
+                  <span className="flex-1 text-sm text-[var(--foreground)]">
+                    {item.action}
+                  </span>
+                  <span className="shrink-0 rounded-full bg-green-100 dark:bg-green-900/30 px-2.5 py-0.5 text-xs font-medium text-green-700 dark:text-green-400">
+                    {item.outcome}
+                  </span>
+                </div>
+              ))}
             </div>
-            <button className="shrink-0 rounded-lg bg-[var(--sidebar-primary)] px-4 py-2 text-sm text-white cursor-pointer">
-              Ask Workleap →
-            </button>
-          </div>
+
+            <AiCaption>
+              Workleap tracks what you do and measures impact over time.
+            </AiCaption>
+          </Widget>
         </div>
       </div>
     </div>
