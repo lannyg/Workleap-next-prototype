@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, MessageCircle, Sparkles } from "lucide-react";
+import { ChevronDown, ChevronRight, MessageCircle, Sparkles } from "lucide-react";
 import {
   LineChart,
   Line,
@@ -80,32 +80,31 @@ const INTERVENTIONS = [
 
 const NARRATIVE_INSIGHTS = [
   {
-    id: "deep-work",
-    headline: "Deep work time dropped 30% this month",
-    narrative:
-      "Meeting load is up across your team, and three people haven\u2019t had a focus block longer than 2 hours in two weeks. Jira velocity is flat despite more hours logged \u2014 the extra time isn\u2019t producing more output.",
-    sources: ["Calendar", "Jira"],
-    action: "Review team calendar \u2192",
-    color: "#3b82f6", // blue
+    id: "quiet-disengage",
+    headline: "Two team members have gone quiet",
+    oneliner: "Slack, calendar, and Confluence activity down significantly \u2014 this pattern preceded past departures.",
+    sources: ["Slack", "Calendar", "Confluence"],
+    action: "Schedule a check-in \u2192",
+    color: "#e55353",
+    severity: "HIGH PRIORITY" as const,
   },
   {
     id: "recognition-gap",
-    headline:
-      "Public recognition is up, but meaningful recognition isn\u2019t",
-    narrative:
-      "Slack shoutouts in #team-wins are up 40% this quarter, but survey scores for recognition quality are declining. The gap suggests visible gestures are happening but personal, specific recognition isn\u2019t reaching the people who need it.",
+    headline: "Recognition is up publicly, but not meaningfully",
+    oneliner: "Slack shoutouts up 40%, but survey quality scores are declining \u2014 gestures aren\u2019t landing.",
     sources: ["Pulse", "Slack"],
     action: "Send personal recognition \u2192",
-    color: "#f59e0b", // amber
+    color: "#f59e0b",
+    severity: "NEEDS ATTENTION" as const,
   },
   {
-    id: "quiet-disengage",
-    headline: "Two team members have gone noticeably quiet",
-    narrative:
-      "Slack activity is down significantly for two people, their calendars are increasingly blocked with external meetings, and neither has contributed to Confluence in three weeks. This pattern has preceded past departures on your team.",
-    sources: ["Slack", "Calendar", "Confluence"],
-    action: "Schedule a check-in \u2192",
-    color: "#e11d48", // rose
+    id: "deep-work",
+    headline: "Deep work dropped 30% this month",
+    oneliner: "3 people haven\u2019t had a 2-hour focus block in two weeks \u2014 output is flat despite more hours.",
+    sources: ["Calendar", "Jira"],
+    action: "Review team calendar \u2192",
+    color: "#3b82f6",
+    severity: "MONITOR" as const,
   },
 ];
 
@@ -235,7 +234,9 @@ export default function InsightsPage() {
   const [recognitionExpanded, setRecognitionExpanded] = useState(false);
   const [feedbackExpanded, setFeedbackExpanded] = useState(false);
   const [selectedMetric, setSelectedMetric] = useState<string | null>(null);
-  const [narrativeVersion, setNarrativeVersion] = useState<"A" | "B" | "C">("A");
+  const [narrativeVersion, setNarrativeVersion] = useState<"D" | "E" | "F">("D");
+  const [expandedCards, setExpandedCards] = useState<Set<string>>(new Set());
+  const [spotlightIndex, setSpotlightIndex] = useState(0);
 
   const timeLabels: Record<string, string> = {
     "4w": "Last 4 weeks",
@@ -464,12 +465,21 @@ export default function InsightsPage() {
   );
 
   // ─── Page header (shared across versions) ────────────────────────────────
+  const toggleCard = (id: string) => {
+    setExpandedCards((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
   const pageHeader = (
     <div className="flex items-start justify-between mb-8">
       <div>
-        <h1 className="text-2xl font-semibold text-[var(--foreground)]">Your team insights</h1>
+        <h1 className="text-2xl font-semibold text-[var(--foreground)]">Product Team insights</h1>
         <p className="text-sm font-normal" style={{ color: "var(--muted-foreground)" }}>
-          Product Team · Based on this week&apos;s pulse · Updated 2h ago
+          Last updated 2h ago
         </p>
       </div>
       <div className="flex items-center gap-1">
@@ -484,7 +494,7 @@ export default function InsightsPage() {
       {/* Prototype picker — fixed strip above content */}
       <div className="shrink-0 border-b border-[var(--border)] bg-[var(--muted)]/50 px-6 py-2 flex items-center gap-3">
         <span className="text-xs font-normal" style={{ color: "var(--muted-foreground)" }}>Narrative:</span>
-        {(["A", "B", "C"] as const).map((v) => (
+        {(["D", "E", "F"] as const).map((v) => (
           <button
             key={v}
             onClick={() => setNarrativeVersion(v)}
@@ -494,36 +504,57 @@ export default function InsightsPage() {
                 : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
             }`}
           >
-            {v === "A" ? "A \u2014 Editorial stack" : v === "B" ? "B \u2014 Single narrative" : "C \u2014 Signal cards"}
+            {v === "D" ? "D \u2014 Priority cards" : v === "E" ? "E \u2014 Structured brief" : "F \u2014 Spotlight"}
           </button>
         ))}
       </div>
 
       <div className="flex-1 overflow-y-auto">
-        {/* VERSION A — Editorial stack */}
-        {narrativeVersion === "A" && (
+        {/* VERSION D — Priority cards (stoplight) */}
+        {narrativeVersion === "D" && (
           <div className="mx-auto max-w-6xl w-full px-8 pt-10 pb-32">
             {pageHeader}
 
-            <div className="mb-8">
-              <p className="text-xs uppercase tracking-wide mb-6" style={{ color: "var(--muted-foreground)", opacity: 0.5 }}>
+            <div className="mb-10">
+              <p className="text-xs uppercase tracking-wide mb-4" style={{ color: "var(--muted-foreground)", opacity: 0.5 }}>
                 Cross-signal insights
               </p>
-              <div className="flex flex-col gap-6">
-                {NARRATIVE_INSIGHTS.map((insight) => (
-                  <div
-                    key={insight.id}
-                    className="pl-5"
-                    style={{ borderLeftWidth: 3, borderLeftStyle: "solid", borderLeftColor: "color-mix(in srgb, var(--sidebar-primary) 30%, transparent)" }}
-                  >
-                    <p className="text-lg font-semibold text-[var(--foreground)]">{insight.headline}</p>
-                    <p className="mt-2 text-base font-normal leading-relaxed text-[var(--foreground)]" style={{ opacity: 0.8 }}>{insight.narrative}</p>
-                    <div className="mt-3 flex items-center gap-2 flex-wrap">
-                      {insight.sources.map((s) => (<SourceBadge key={s} label={s} />))}
-                      <span className="ml-2 text-sm font-medium text-[var(--sidebar-primary)] cursor-pointer">{insight.action}</span>
+              <div className="grid grid-cols-3 gap-4">
+                {NARRATIVE_INSIGHTS.map((insight) => {
+                  const isOpen = expandedCards.has(insight.id);
+                  return (
+                    <div key={insight.id}>
+                      <p className="text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: insight.color }}>
+                        {insight.severity}
+                      </p>
+                      <button
+                        onClick={() => toggleCard(insight.id)}
+                        className="w-full text-left rounded-xl bg-[var(--card)] border border-[var(--border)]/50 p-4 cursor-pointer transition-all"
+                        style={{ borderLeftWidth: 4, borderLeftColor: insight.color }}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="text-sm font-semibold text-[var(--foreground)]">{insight.headline}</p>
+                          <ChevronRight
+                            size={16}
+                            className={`shrink-0 mt-0.5 transition-transform ${isOpen ? "rotate-90" : ""}`}
+                            style={{ color: "var(--muted-foreground)" }}
+                          />
+                        </div>
+                        {isOpen && (
+                          <div className="mt-3">
+                            <p className="text-sm font-normal text-[var(--foreground)]" style={{ opacity: 0.8 }}>{insight.oneliner}</p>
+                            <div className="mt-3 flex items-center gap-2 flex-wrap">
+                              {insight.sources.map((s) => (<SourceBadge key={s} label={s} />))}
+                            </div>
+                            <div className="mt-3">
+                              <span className="rounded-full bg-[var(--sidebar-primary)]/10 text-[var(--sidebar-primary)] px-3 py-1.5 text-sm font-medium inline-block">{insight.action}</span>
+                            </div>
+                          </div>
+                        )}
+                      </button>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
 
@@ -531,26 +562,37 @@ export default function InsightsPage() {
           </div>
         )}
 
-        {/* VERSION B — Single narrative */}
-        {narrativeVersion === "B" && (
+        {/* VERSION E — Structured brief */}
+        {narrativeVersion === "E" && (
           <div className="mx-auto max-w-6xl w-full px-8 pt-10 pb-32">
             {pageHeader}
 
-            <div className="mb-8">
-              <div className="rounded-xl bg-[var(--card)] p-8">
-                <div className="flex items-center gap-2 mb-4">
-                  <Sparkles className="shrink-0" style={{ width: 20, height: 20, color: "var(--muted-foreground)" }} />
-                  <span className="text-xs uppercase tracking-wide" style={{ color: "var(--muted-foreground)" }}>Workleap Intelligence</span>
+            <div className="mb-10">
+              <div className="rounded-xl bg-[var(--card)] p-6">
+                <div className="flex items-center gap-2 mb-5">
+                  <Sparkles className="shrink-0" style={{ width: 18, height: 18, color: "var(--muted-foreground)" }} />
+                  <span className="text-sm font-medium" style={{ color: "var(--muted-foreground)" }}>This week&apos;s signals</span>
                 </div>
-                <p className="text-base font-normal leading-relaxed text-[var(--foreground)]">
-                  Your team&apos;s deep work time dropped 30% this month — meeting load is up, and Jira velocity is flat despite more hours. Meanwhile, recognition presents a paradox: Slack shoutouts in #team-wins are up 40%, but survey scores for recognition quality are declining, suggesting public gestures aren&apos;t landing as meaningful. More concerning, two team members have gone noticeably quiet across Slack, Calendar, and Confluence — a pattern that has preceded departures before. The highest-leverage move this week: protect focus time and have a genuine check-in with the two people going quiet.
-                </p>
-                <div className="mt-4 flex items-center gap-2 flex-wrap">
-                  {["Pulse", "Slack", "Calendar", "Jira", "Confluence"].map((s) => (<SourceBadge key={s} label={s} />))}
-                </div>
-                <div className="mt-4 flex items-center gap-3">
-                  {["Review team calendar \u2192", "Send personal recognition \u2192", "Schedule check-ins \u2192"].map((cta) => (
-                    <button key={cta} className="rounded-full bg-[var(--sidebar-primary)]/10 text-[var(--sidebar-primary)] px-3 py-1.5 text-sm font-medium cursor-pointer">{cta}</button>
+                <div className="flex flex-col gap-4">
+                  {NARRATIVE_INSIGHTS.map((insight, i) => (
+                    <div key={insight.id}>
+                      <div className="flex gap-3">
+                        <span className="text-lg font-bold text-[var(--sidebar-primary)] shrink-0" style={{ opacity: 0.4 }}>{i + 1}</span>
+                        <div className="flex-1">
+                          <p className="text-sm font-bold text-[var(--foreground)]">{insight.headline}</p>
+                          <p className="mt-1 text-sm font-normal text-[var(--foreground)]" style={{ opacity: 0.7 }}>{insight.oneliner}</p>
+                          <div className="mt-2 flex items-center justify-between">
+                            <div className="flex items-center gap-1.5">
+                              {insight.sources.map((s) => (<SourceBadge key={s} label={s} />))}
+                            </div>
+                            <span className="text-sm font-medium text-[var(--sidebar-primary)] cursor-pointer">{insight.action}</span>
+                          </div>
+                        </div>
+                      </div>
+                      {i < NARRATIVE_INSIGHTS.length - 1 && (
+                        <div className="mt-4 border-b" style={{ borderColor: "color-mix(in srgb, var(--border) 20%, transparent)" }} />
+                      )}
+                    </div>
                   ))}
                 </div>
               </div>
@@ -560,36 +602,59 @@ export default function InsightsPage() {
           </div>
         )}
 
-        {/* VERSION C — Signal cards */}
-        {narrativeVersion === "C" && (
+        {/* VERSION F — Spotlight */}
+        {narrativeVersion === "F" && (
           <div className="mx-auto max-w-6xl w-full px-8 pt-10 pb-32">
             {pageHeader}
 
-            <div className="mb-8">
-              <p className="text-xs uppercase tracking-wide mb-6" style={{ color: "var(--muted-foreground)", opacity: 0.5 }}>
-                Cross-signal insights
-              </p>
-              <div className="grid grid-cols-3 gap-4">
-                {NARRATIVE_INSIGHTS.map((insight) => (
+            <div className="mb-10">
+              {(() => {
+                const active = NARRATIVE_INSIGHTS[spotlightIndex];
+                return (
                   <div
-                    key={insight.id}
-                    className="rounded-xl bg-[var(--card)] p-5 border border-[var(--border)]/50 flex flex-col"
-                    style={{ borderTopWidth: 3, borderTopColor: insight.color }}
+                    className="pl-6"
+                    style={{ borderLeftWidth: 4, borderLeftStyle: "solid", borderLeftColor: active.color }}
                   >
-                    <p className="text-sm font-bold text-[var(--foreground)]">{insight.headline}</p>
-                    <p className="mt-2 text-sm font-normal leading-relaxed text-[var(--foreground)]" style={{ opacity: 0.8 }}>
-                      {insight.narrative.split(". ").slice(0, 2).join(". ")}.
+                    <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: active.color }}>
+                      {active.severity}
                     </p>
-                    <div className="mt-3 flex items-center gap-1.5 flex-wrap">
-                      {insight.sources.map((s) => (<SourceBadge key={s} label={s} />))}
-                    </div>
-                    <div className="mt-auto pt-4">
-                      <button className="rounded-full bg-[var(--sidebar-primary)]/10 text-[var(--sidebar-primary)] px-3 py-1.5 text-sm font-medium cursor-pointer">{insight.action}</button>
+                    <p className="mt-2 text-xl font-semibold text-[var(--foreground)]">{active.headline}</p>
+                    <p className="mt-2 text-base font-normal leading-relaxed text-[var(--foreground)]" style={{ opacity: 0.8 }}>
+                      {active.oneliner}
+                    </p>
+                    <div className="mt-4 flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        {active.sources.map((s) => (<SourceBadge key={s} label={s} />))}
+                      </div>
+                      <button className="rounded-full bg-[var(--sidebar-primary)]/10 text-[var(--sidebar-primary)] px-3 py-1.5 text-sm font-medium cursor-pointer">
+                        {active.action}
+                      </button>
                     </div>
                   </div>
-                ))}
+                );
+              })()}
+
+              {/* Other headlines as navigation */}
+              <div className="mt-5 flex items-center gap-1 text-sm" style={{ color: "var(--muted-foreground)" }}>
+                <span>Also:</span>
+                {NARRATIVE_INSIGHTS.map((insight, i) => {
+                  if (i === spotlightIndex) return null;
+                  return (
+                    <span key={insight.id}>
+                      <button
+                        onClick={() => setSpotlightIndex(i)}
+                        className="text-sm font-medium cursor-pointer hover:underline"
+                        style={{ color: "var(--muted-foreground)" }}
+                      >
+                        {insight.headline}
+                      </button>
+                      {i < NARRATIVE_INSIGHTS.length - 1 && i !== spotlightIndex - 1 && (
+                        <span className="mx-1">&middot;</span>
+                      )}
+                    </span>
+                  );
+                })}
               </div>
-              <div className="mt-8 border-t" style={{ borderColor: "color-mix(in srgb, var(--border) 30%, transparent)" }} />
             </div>
 
             {metricWidgets}
