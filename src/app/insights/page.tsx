@@ -96,17 +96,14 @@ function Widget({
 }
 
 /** Editorial AI insight — spark icon + italic text, no container */
-function AiInsight({ children }: { children: React.ReactNode }) {
+function AiInsight({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className="mt-2 mb-4 flex items-start gap-2">
+    <div className={`mt-3 mb-5 flex items-start gap-2 ${className}`}>
       <Sparkles
-        className="mt-0.5 h-4 w-4 shrink-0"
-        style={{ color: "var(--foreground)", opacity: 0.5 }}
+        className="mt-0.5 shrink-0"
+        style={{ width: 18, height: 18, color: "var(--foreground)", opacity: 0.6 }}
       />
-      <p
-        className="text-sm font-normal italic leading-snug"
-        style={{ color: "var(--foreground)", opacity: 0.7 }}
-      >
+      <p className="text-base font-normal italic leading-snug text-[var(--foreground)]">
         {children}
       </p>
     </div>
@@ -242,20 +239,55 @@ export default function InsightsPage() {
 
           {/* ── HERO — Team Engagement ──────────────────────────────────────── */}
           <Widget className="mb-4">
-            {/* Two-column layout: left score + insight, right chart */}
+            {/* Top section — full width: title, dropdown, insight */}
+            <div className="flex items-start justify-between">
+              <h2 className="text-lg font-bold text-[var(--foreground)]">
+                Team engagement
+              </h2>
+              <div className="relative">
+                <button
+                  onClick={() => setTimeDropdownOpen(!timeDropdownOpen)}
+                  className="flex items-center gap-1 rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm font-normal cursor-pointer"
+                  style={{ color: "var(--muted-foreground)" }}
+                >
+                  {timeLabels[timeScale]}
+                  <ChevronDown size={14} />
+                </button>
+                {timeDropdownOpen && (
+                  <div className="absolute right-0 top-full z-50 mt-1 rounded-lg border border-[var(--border)] bg-[var(--card)] py-1 shadow-md">
+                    {Object.entries(timeLabels).map(([key, label]) => (
+                      <button
+                        key={key}
+                        onClick={() => {
+                          setTimeScale(key);
+                          setTimeDropdownOpen(false);
+                        }}
+                        className="block w-full px-4 py-1.5 text-left text-sm font-normal cursor-pointer hover:bg-[var(--accent)]"
+                        style={{
+                          color:
+                            key === timeScale
+                              ? "var(--sidebar-primary)"
+                              : "var(--foreground)",
+                        }}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* AI insight — full width */}
+            <AiInsight>
+              Peer relationships are your strongest signal — recognition
+              needs your attention.
+            </AiInsight>
+
+            {/* Two-column section: left score, right chart */}
             <div className="flex gap-8">
               {/* Left column ~40% */}
               <div className="w-[38%] shrink-0">
-                <h2 className="text-lg font-bold text-[var(--foreground)]">
-                  Team engagement
-                </h2>
-
-                {/* AI editorial insight — directly below title */}
-                <AiInsight>
-                  Peer relationships are your strongest signal — recognition
-                  needs your attention.
-                </AiInsight>
-
                 {/* Score with donut ring */}
                 <div className="flex items-center gap-4">
                   <ScoreRing score={7.4} />
@@ -283,42 +315,6 @@ export default function InsightsPage() {
 
               {/* Right column ~60% */}
               <div className="flex-1 min-w-0">
-                {/* Time dropdown top-right */}
-                <div className="flex justify-end mb-2">
-                  <div className="relative">
-                    <button
-                      onClick={() => setTimeDropdownOpen(!timeDropdownOpen)}
-                      className="flex items-center gap-1 rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm font-normal cursor-pointer"
-                      style={{ color: "var(--muted-foreground)" }}
-                    >
-                      {timeLabels[timeScale]}
-                      <ChevronDown size={14} />
-                    </button>
-                    {timeDropdownOpen && (
-                      <div className="absolute right-0 top-full z-50 mt-1 rounded-lg border border-[var(--border)] bg-[var(--card)] py-1 shadow-md">
-                        {Object.entries(timeLabels).map(([key, label]) => (
-                          <button
-                            key={key}
-                            onClick={() => {
-                              setTimeScale(key);
-                              setTimeDropdownOpen(false);
-                            }}
-                            className="block w-full px-4 py-1.5 text-left text-sm font-normal cursor-pointer hover:bg-[var(--accent)]"
-                            style={{
-                              color:
-                                key === timeScale
-                                  ? "var(--sidebar-primary)"
-                                  : "var(--foreground)",
-                            }}
-                          >
-                            {label}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
                 {/* Trend chart */}
                 <div className="h-[150px]">
                   <ResponsiveContainer width="100%" height="100%">
@@ -608,59 +604,63 @@ export default function InsightsPage() {
 
           {/* ── HOW YOU COMPARE — wide bottom row ─────────────────────────── */}
           <Widget>
-            <h3 className="text-lg font-bold text-[var(--foreground)]">
-              How you compare
-            </h3>
+            <div className="flex gap-8">
+              {/* Left anchor ~30%: title + insight */}
+              <div className="w-[30%] shrink-0">
+                <h3 className="text-lg font-bold text-[var(--foreground)]">
+                  How you compare
+                </h3>
+                <AiInsight>
+                  Your 1:1 consistency drives +0.8pt engagement.
+                </AiInsight>
+              </div>
 
-            <AiInsight>
-              Your 1:1 consistency drives +0.8pt engagement.
-            </AiInsight>
-
-            <div className="flex items-baseline gap-6">
-              {/* Headline stat */}
-              <div>
-                <span className="text-2xl font-semibold text-[var(--foreground)]">
+              {/* Center headline stat ~30% */}
+              <div className="w-[30%] shrink-0 flex flex-col justify-center">
+                <span className="text-3xl font-bold text-[var(--foreground)]">
                   Top 25%
                 </span>
                 <span
-                  className="text-sm font-normal ml-2"
+                  className="text-sm font-normal mt-1"
                   style={{ color: "var(--muted-foreground)" }}
                 >
                   of managers your size
                 </span>
               </div>
-            </div>
 
-            {/* Supporting stats — horizontal row */}
-            <div className="mt-4 flex items-center gap-8">
-              {[
-                { label: "1:1 consistency", value: "92%", green: true },
-                { label: "Avg response to signals", value: "1.4 days", green: false },
-                { label: "Recognition sent (30d)", value: "6", green: false },
-              ].map((stat, i, arr) => (
-                <div key={stat.label} className="flex items-center gap-6">
-                  <div>
-                    <p className="text-sm font-medium text-[var(--foreground)]">
+              {/* Right stats column ~40% */}
+              <div className="flex-1 flex flex-col justify-center">
+                {[
+                  { label: "1:1 consistency", value: "92%", green: true },
+                  { label: "Avg response to signals", value: "1.4 days", green: false },
+                  { label: "Recognition sent (30d)", value: "6", green: false },
+                ].map((stat, i, arr) => (
+                  <div
+                    key={stat.label}
+                    className={`flex items-center justify-between py-2 ${
+                      i < arr.length - 1
+                        ? "border-b border-[var(--border)]"
+                        : ""
+                    }`}
+                  >
+                    <span
+                      className="text-sm font-normal"
+                      style={{ color: "var(--muted-foreground)" }}
+                    >
                       {stat.label}
-                    </p>
-                    <p
-                      className={`text-sm font-medium ${
+                    </span>
+                    <span
+                      className={`text-sm font-semibold ${
                         stat.green
                           ? "text-green-600"
                           : "text-[var(--foreground)]"
                       }`}
                     >
                       {stat.value}
-                    </p>
+                    </span>
                   </div>
-                  {i < arr.length - 1 && (
-                    <div
-                      className="h-8 w-px"
-                      style={{ backgroundColor: "var(--border)" }}
-                    />
-                  )}
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           </Widget>
         </div>
