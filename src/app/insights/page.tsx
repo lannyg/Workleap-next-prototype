@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, Sparkles } from "lucide-react";
+import { ChevronDown, ChevronUp, Sparkles } from "lucide-react";
 import {
   LineChart,
   Line,
@@ -72,12 +72,6 @@ const DIMENSION_METRICS = [
   },
 ];
 
-const INTERVENTIONS = [
-  { action: "Weekly 1:1s (started 6 wks ago)", outcome: "+0.4 engagement" },
-  { action: "Feedback cadence increased", outcome: "+0.3 feedback score" },
-  { action: "Team retro reinstated", outcome: "peers up 0.2" },
-];
-
 const NARRATIVE_INSIGHTS = [
   {
     id: "quiet-disengage",
@@ -132,7 +126,6 @@ function Widget({
   );
 }
 
-/** Editorial AI insight — spark icon + italic text, no container */
 function AiInsight({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
     <div className={`mt-3 mb-5 flex items-start gap-2 ${className}`}>
@@ -167,28 +160,13 @@ function TrendBadge({
 }) {
   const absDelta = Math.abs(delta).toFixed(1);
   if (trend === "improving")
-    return (
-      <span className="text-sm font-normal text-green-600">
-        ↑ {absDelta}
-      </span>
-    );
+    return <span className="text-sm font-normal text-green-600">↑ {absDelta}</span>;
   if (trend === "declining")
-    return (
-      <span className="text-sm font-normal text-red-500">
-        ↓ {absDelta}
-      </span>
-    );
+    return <span className="text-sm font-normal text-red-500">↓ {absDelta}</span>;
   return (
-    <span
-      className="text-sm font-normal"
-      style={{ color: "var(--muted-foreground)" }}
-    >
-      →
-    </span>
+    <span className="text-sm font-normal" style={{ color: "var(--muted-foreground)" }}>→</span>
   );
 }
-
-// ─── Donut / radial ring ──────────────────────────────────────────────────────
 
 function ScoreRing({ score, size = 80 }: { score: number; size?: number }) {
   const pct = (score / 10) * 100;
@@ -197,34 +175,14 @@ function ScoreRing({ score, size = 80 }: { score: number; size?: number }) {
   const offset = circ - (pct / 100) * circ;
   return (
     <svg width={size} height={size} className="shrink-0">
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--border)" strokeWidth={6} />
       <circle
-        cx={size / 2}
-        cy={size / 2}
-        r={r}
-        fill="none"
-        stroke="var(--border)"
-        strokeWidth={6}
-      />
-      <circle
-        cx={size / 2}
-        cy={size / 2}
-        r={r}
-        fill="none"
-        stroke="var(--sidebar-primary)"
-        strokeWidth={6}
-        strokeLinecap="round"
-        strokeDasharray={circ}
-        strokeDashoffset={offset}
+        cx={size / 2} cy={size / 2} r={r} fill="none"
+        stroke="var(--sidebar-primary)" strokeWidth={6} strokeLinecap="round"
+        strokeDasharray={circ} strokeDashoffset={offset}
         transform={`rotate(-90 ${size / 2} ${size / 2})`}
       />
-      <text
-        x={size / 2}
-        y={size / 2}
-        textAnchor="middle"
-        dominantBaseline="central"
-        className="text-sm font-semibold"
-        fill="var(--foreground)"
-      >
+      <text x={size / 2} y={size / 2} textAnchor="middle" dominantBaseline="central" className="text-sm font-semibold" fill="var(--foreground)">
         {score}
       </text>
     </svg>
@@ -238,8 +196,8 @@ export default function InsightsPage() {
   const [timeScale, setTimeScale] = useState("8w");
   const [timeDropdownOpen, setTimeDropdownOpen] = useState(false);
   const [selectedMetric, setSelectedMetric] = useState<string | null>(null);
-  const [narrativeVersion, setNarrativeVersion] = useState<"J" | "K" | "L">("J");
-  const [expandedCards, setExpandedCards] = useState<Set<string>>(new Set());
+  const [narrativeVersion, setNarrativeVersion] = useState<"M" | "N" | "O">("M");
+  const [expandedCard, setExpandedCard] = useState<string | null>(null);
 
   const timeLabels: Record<string, string> = {
     "4w": "Last 4 weeks",
@@ -256,25 +214,27 @@ export default function InsightsPage() {
   });
 
   const toggleCard = (id: string) => {
-    setExpandedCards((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+    setExpandedCard((prev) => (prev === id ? null : id));
   };
 
-  // ─── Insight cards (shared across all versions) ───────────────────────────
-  const insightCards = (
-    <div className="grid grid-cols-3 gap-4">
+  // ─── VERSION M — Clean expand cards ───────────────────────────────────────
+  const insightCardsM = (
+    <div className="grid grid-cols-3 gap-4 items-start">
       {NARRATIVE_INSIGHTS.map((insight) => {
-        const isOpen = expandedCards.has(insight.id);
+        const isOpen = expandedCard === insight.id;
         return (
           <button
             key={insight.id}
             onClick={() => toggleCard(insight.id)}
-            className="text-left rounded-xl bg-[var(--card)] border border-[var(--border)]/50 p-5 cursor-pointer transition-all duration-200"
+            className="relative text-left rounded-xl bg-[var(--card)] border border-[var(--border)]/50 p-5 cursor-pointer transition-all duration-200 ease-in-out overflow-hidden hover:shadow-sm hover:border-[var(--border)]"
           >
+            {isOpen && (
+              <ChevronUp
+                size={14}
+                className="absolute top-4 right-4"
+                style={{ color: "var(--muted-foreground)" }}
+              />
+            )}
             {/* Severity dot + label */}
             <div className="flex items-center gap-2">
               <span className="shrink-0 rounded-full" style={{ width: 10, height: 10, backgroundColor: insight.color }} />
@@ -284,29 +244,103 @@ export default function InsightsPage() {
             </div>
             {/* Headline */}
             <p className="mt-2 text-sm font-semibold text-[var(--foreground)]">{insight.headline}</p>
-            {/* Source badges + expand hint */}
-            <div className="mt-3 flex items-center justify-between">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                {insight.sources.map((s) => (<SourceBadge key={s} label={s} />))}
-              </div>
-              <ChevronDown
-                size={16}
-                className={`shrink-0 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
-                style={{ color: "var(--muted-foreground)" }}
-              />
-            </div>
-            {/* Expanded: one-liner + action */}
+            {/* Expanded: one-liner + sources + action */}
             {isOpen && (
-              <div className="mt-3 pt-3" style={{ borderTop: "1px solid color-mix(in srgb, var(--border) 30%, transparent)" }}>
-                <p className="text-sm text-[var(--foreground)]" style={{ opacity: 0.7 }}>{insight.oneliner}</p>
-                <div className="mt-3">
-                  <span className="rounded-full bg-[var(--sidebar-primary)]/10 px-3 py-1.5 text-sm font-medium inline-block" style={{ color: "var(--sidebar-primary)" }}>
+              <div className="mt-2.5">
+                <p className="text-sm font-normal text-[var(--foreground)]" style={{ opacity: 0.7 }}>{insight.oneliner}</p>
+                <div className="mt-3 flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-1.5">
+                    {insight.sources.map((s) => (<SourceBadge key={s} label={s} />))}
+                  </div>
+                  <span className="rounded-full bg-[var(--sidebar-primary)]/10 px-3 py-1.5 text-sm font-medium" style={{ color: "var(--sidebar-primary)" }}>
                     {insight.action}
                   </span>
                 </div>
               </div>
             )}
           </button>
+        );
+      })}
+    </div>
+  );
+
+  // ─── VERSION N — Always visible cards ─────────────────────────────────────
+  const insightCardsN = (
+    <div className="grid grid-cols-3 gap-4 items-start">
+      {NARRATIVE_INSIGHTS.map((insight) => (
+        <div
+          key={insight.id}
+          className="rounded-xl bg-[var(--card)] border border-[var(--border)]/50 p-5"
+        >
+          {/* Severity dot + label */}
+          <div className="flex items-center gap-2">
+            <span className="shrink-0 rounded-full" style={{ width: 10, height: 10, backgroundColor: insight.color }} />
+            <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: insight.color }}>
+              {insight.severity}
+            </span>
+          </div>
+          {/* Headline */}
+          <p className="mt-2 text-sm font-semibold text-[var(--foreground)]">{insight.headline}</p>
+          {/* One-liner */}
+          <p className="mt-1.5 text-sm font-normal text-[var(--foreground)]" style={{ opacity: 0.7 }}>{insight.oneliner}</p>
+          {/* Action as plain text link */}
+          <div className="mt-3">
+            <button className="text-sm font-medium cursor-pointer hover:underline" style={{ color: "var(--sidebar-primary)" }}>
+              {insight.action}
+            </button>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+
+  // ─── VERSION O — Hybrid cards ─────────────────────────────────────────────
+  const insightCardsO = (
+    <div className="grid grid-cols-3 gap-4 items-start">
+      {NARRATIVE_INSIGHTS.map((insight) => {
+        const isOpen = expandedCard === insight.id;
+        return (
+          <div
+            key={insight.id}
+            className="relative rounded-xl bg-[var(--card)] border border-[var(--border)]/50 p-5 transition-all duration-200 ease-in-out overflow-hidden cursor-pointer hover:shadow-sm hover:border-[var(--border)]"
+            onClick={(e) => {
+              // Don't toggle if clicking the CTA link
+              if ((e.target as HTMLElement).closest("[data-cta]")) return;
+              toggleCard(insight.id);
+            }}
+          >
+            {isOpen && (
+              <ChevronUp
+                size={14}
+                className="absolute top-4 right-4"
+                style={{ color: "var(--muted-foreground)" }}
+              />
+            )}
+            {/* Severity dot + label */}
+            <div className="flex items-center gap-2">
+              <span className="shrink-0 rounded-full" style={{ width: 10, height: 10, backgroundColor: insight.color }} />
+              <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: insight.color }}>
+                {insight.severity}
+              </span>
+            </div>
+            {/* Headline */}
+            <p className="mt-2 text-sm font-semibold text-[var(--foreground)]">{insight.headline}</p>
+            {/* Expanded: one-liner + sources inserted between headline and CTA */}
+            {isOpen && (
+              <div className="mt-2">
+                <p className="text-sm font-normal text-[var(--foreground)]" style={{ opacity: 0.7 }}>{insight.oneliner}</p>
+                <div className="mt-2 flex items-center gap-1.5 flex-wrap">
+                  {insight.sources.map((s) => (<SourceBadge key={s} label={s} />))}
+                </div>
+              </div>
+            )}
+            {/* Action — always visible */}
+            <div className="mt-2">
+              <button data-cta="" className="text-sm font-medium cursor-pointer hover:underline" style={{ color: "var(--sidebar-primary)" }}>
+                {insight.action}
+              </button>
+            </div>
+          </div>
         );
       })}
     </div>
@@ -319,13 +353,11 @@ export default function InsightsPage() {
     </div>
   );
 
-  // ─── Team engagement widget (shared) ──────────────────────────────────────
+  // ─── Team engagement widget ───────────────────────────────────────────────
   const engagementWidget = (
     <Widget className="mt-6 mb-4">
       <div className="flex items-start justify-between">
-        <h2 className="text-lg font-bold text-[var(--foreground)]">
-          Team engagement
-        </h2>
+        <h2 className="text-lg font-bold text-[var(--foreground)]">Team engagement</h2>
         <div className="relative">
           <button
             onClick={() => setTimeDropdownOpen(!timeDropdownOpen)}
@@ -340,17 +372,9 @@ export default function InsightsPage() {
               {Object.entries(timeLabels).map(([key, label]) => (
                 <button
                   key={key}
-                  onClick={() => {
-                    setTimeScale(key);
-                    setTimeDropdownOpen(false);
-                  }}
+                  onClick={() => { setTimeScale(key); setTimeDropdownOpen(false); }}
                   className="block w-full px-4 py-1.5 text-left text-sm font-normal cursor-pointer hover:bg-[var(--accent)]"
-                  style={{
-                    color:
-                      key === timeScale
-                        ? "var(--sidebar-primary)"
-                        : "var(--foreground)",
-                  }}
+                  style={{ color: key === timeScale ? "var(--sidebar-primary)" : "var(--foreground)" }}
                 >
                   {label}
                 </button>
@@ -360,32 +384,21 @@ export default function InsightsPage() {
         </div>
       </div>
 
-      <AiInsight>
-        Peer relationships are your strongest signal — recognition
-        needs your attention.
-      </AiInsight>
+      <AiInsight>Peer relationships are your strongest signal — recognition needs your attention.</AiInsight>
 
       <div className="flex gap-8">
         <div className="w-[38%] shrink-0">
           <ScoreRing score={7.4} size={64} />
           <div className="mt-2 flex items-center gap-2 text-sm font-normal">
             <span className="text-green-600">↑ 0.3 pts</span>
-            <span style={{ color: "var(--muted-foreground)" }}>
-              · Benchmark 7.2
-            </span>
+            <span style={{ color: "var(--muted-foreground)" }}>· Benchmark 7.2</span>
           </div>
         </div>
-
         <div className="flex-1 min-w-0">
           <div className="h-[150px]">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={chartData}>
-                <XAxis
-                  dataKey="week"
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
-                />
+                <XAxis dataKey="week" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} />
                 <YAxis domain={[6.5, 8.5]} hide />
                 <Line type="monotone" dataKey="value" stroke="var(--sidebar-primary)" strokeWidth={2} dot={false} />
                 <Line type="monotone" dataKey="benchmark" stroke="var(--muted-foreground)" strokeWidth={1.5} strokeDasharray="4 4" dot={false} />
@@ -434,14 +447,62 @@ export default function InsightsPage() {
     </Widget>
   );
 
+  // ─── Below-the-fold cards (Version K layout — shared across all) ──────────
+  const compareStats = [
+    { label: "1:1 consistency", value: "92%", green: true },
+    { label: "Avg response to signals", value: "1.4 days", green: false },
+    { label: "Recognition sent (30d)", value: "6", green: false },
+  ];
+
+  const belowFoldCards = (
+    <div className="grid grid-cols-2 gap-5">
+      {/* Recent feedback */}
+      <div className="rounded-xl border border-[var(--border)]/50 bg-[var(--card)] p-6 flex flex-col">
+        <h3 className="text-lg font-bold text-[var(--foreground)]">Recent feedback</h3>
+        <div className="mt-3 mb-4 flex items-start gap-2">
+          <Sparkles className="mt-0.5 shrink-0" style={{ width: 18, height: 18, color: "var(--foreground)", opacity: 0.6 }} />
+          <p className="text-base font-normal italic leading-snug text-[var(--foreground)]">
+            Your team is sharing — 3 new responses this week.
+          </p>
+        </div>
+        <div className="flex flex-col gap-2">
+          {FEEDBACK_SNIPPETS.map((snippet) => (
+            <p key={snippet} className="text-sm text-[var(--foreground)] border-l-2 pl-3" style={{ borderColor: "color-mix(in srgb, var(--muted-foreground) 20%, transparent)" }}>
+              &ldquo;{snippet}&rdquo;
+            </p>
+          ))}
+        </div>
+        <div className="mt-auto pt-4">
+          <button className="text-sm font-medium cursor-pointer" style={{ color: "var(--muted-foreground)" }}>View all feedback →</button>
+        </div>
+      </div>
+
+      {/* How you compare */}
+      <div className="rounded-xl border border-[var(--border)]/50 bg-[var(--card)] p-6 flex flex-col">
+        <h3 className="text-lg font-bold text-[var(--foreground)]">How you compare</h3>
+        <div className="mt-3">
+          <span className="text-3xl font-bold text-[var(--foreground)]">Top 25%</span>
+          <p className="text-sm font-normal mt-0.5" style={{ color: "var(--muted-foreground)" }}>of managers your size</p>
+        </div>
+        <div className="mt-5 flex flex-col">
+          {compareStats.map((stat, i, arr) => (
+            <div key={stat.label} className={`flex items-center justify-between py-2.5 ${i < arr.length - 1 ? "border-b border-[var(--border)]" : ""}`}>
+              <span className="text-sm font-normal" style={{ color: "var(--muted-foreground)" }}>{stat.label}</span>
+              <span className={`text-sm font-semibold ${stat.green ? "text-green-600" : "text-[var(--foreground)]"}`}>{stat.value}</span>
+            </div>
+          ))}
+        </div>
+        <p className="mt-auto pt-4 text-sm" style={{ color: "var(--foreground)", opacity: 0.7 }}>Your weekly 1:1s correlate with +0.4 engagement over 12 weeks</p>
+      </div>
+    </div>
+  );
+
   // ─── Page header ──────────────────────────────────────────────────────────
   const pageHeader = (
     <div className="flex items-start justify-between mb-8">
       <div>
         <h1 className="text-2xl font-semibold text-[var(--foreground)]">Product Team insights</h1>
-        <p className="text-sm font-normal" style={{ color: "var(--muted-foreground)" }}>
-          Last updated 2h ago
-        </p>
+        <p className="text-sm font-normal" style={{ color: "var(--muted-foreground)" }}>Last updated 2h ago</p>
       </div>
       <div className="flex items-center gap-1">
         <button className="rounded-full px-3 py-1 text-sm font-medium bg-[var(--sidebar-primary)]/10 text-[var(--sidebar-primary)]">My team</button>
@@ -450,30 +511,15 @@ export default function InsightsPage() {
     </div>
   );
 
-  // ─── Reusable feedback snippets (blockquote style) ────────────────────────
-  const feedbackBlockquotes = (
-    <div className="flex flex-col gap-2">
-      {FEEDBACK_SNIPPETS.map((snippet) => (
-        <p key={snippet} className="text-sm text-[var(--foreground)] border-l-2 pl-3" style={{ borderColor: "color-mix(in srgb, var(--muted-foreground) 20%, transparent)" }}>
-          &ldquo;{snippet}&rdquo;
-        </p>
-      ))}
-    </div>
-  );
-
-  // ─── How you compare stats ────────────────────────────────────────────────
-  const compareStats = [
-    { label: "1:1 consistency", value: "92%", green: true },
-    { label: "Avg response to signals", value: "1.4 days", green: false },
-    { label: "Recognition sent (30d)", value: "6", green: false },
-  ];
+  // Pick the right insight cards based on version
+  const currentInsightCards = narrativeVersion === "M" ? insightCardsM : narrativeVersion === "N" ? insightCardsN : insightCardsO;
 
   return (
     <div className="flex h-full flex-col">
       {/* Prototype picker */}
       <div className="shrink-0 border-b border-[var(--border)] bg-[var(--muted)]/50 px-6 py-2 flex items-center gap-3">
         <span className="text-xs font-normal" style={{ color: "var(--muted-foreground)" }}>Version:</span>
-        {(["J", "K", "L"] as const).map((v) => (
+        {(["M", "N", "O"] as const).map((v) => (
           <button
             key={v}
             onClick={() => setNarrativeVersion(v)}
@@ -483,164 +529,19 @@ export default function InsightsPage() {
                 : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
             }`}
           >
-            {v === "J" ? "J — Full" : v === "K" ? "K — Streamlined" : "L — Minimal"}
+            {v === "M" ? "M — Clean expand" : v === "N" ? "N — Always visible" : "O — Hybrid"}
           </button>
         ))}
       </div>
 
       <div className="flex-1 overflow-y-auto">
-        {/* VERSION J — Full */}
-        {narrativeVersion === "J" && (
-          <div className="mx-auto max-w-6xl w-full px-8 pt-10 pb-32">
-            {pageHeader}
-            {insightCards}
-            {chapterBreak}
-            {engagementWidget}
-
-            {/* Bento: Recent feedback | How you compare | Your actions */}
-            <div className="grid grid-cols-3 gap-4">
-              {/* Recent feedback */}
-              <div className="rounded-xl border border-[var(--border)]/50 bg-[var(--card)] p-6 flex flex-col">
-                <h3 className="text-lg font-bold text-[var(--foreground)] mb-4">Recent feedback</h3>
-                {feedbackBlockquotes}
-                <div className="mt-auto pt-4">
-                  <button className="text-sm font-medium cursor-pointer" style={{ color: "var(--muted-foreground)" }}>View all feedback →</button>
-                </div>
-              </div>
-
-              {/* How you compare */}
-              <div className="rounded-xl border border-[var(--border)]/50 bg-[var(--card)] p-6 flex flex-col">
-                <h3 className="text-lg font-bold text-[var(--foreground)]">How you compare</h3>
-                <div className="mt-3">
-                  <span className="text-2xl font-semibold text-[var(--foreground)]">Top 25%</span>
-                  <p className="text-sm font-normal mt-0.5" style={{ color: "var(--muted-foreground)" }}>of managers your size</p>
-                </div>
-                <div className="mt-4 flex flex-col">
-                  {compareStats.map((stat, i, arr) => (
-                    <div key={stat.label} className={`flex items-center justify-between py-2 ${i < arr.length - 1 ? "border-b border-[var(--border)]" : ""}`}>
-                      <span className="text-sm font-normal" style={{ color: "var(--muted-foreground)" }}>{stat.label}</span>
-                      <span className={`text-sm font-semibold ${stat.green ? "text-green-600" : "text-[var(--foreground)]"}`}>{stat.value}</span>
-                    </div>
-                  ))}
-                </div>
-                <p className="mt-auto pt-4 text-sm" style={{ color: "var(--foreground)", opacity: 0.7 }}>Your 1:1s correlate with +0.4 engagement</p>
-              </div>
-
-              {/* Your actions, measured */}
-              <div className="rounded-xl border border-[var(--border)]/50 bg-[var(--card)] p-6 flex flex-col">
-                <h3 className="text-lg font-bold text-[var(--foreground)] mb-4">Your actions, measured</h3>
-                <div className="flex flex-col gap-3">
-                  {INTERVENTIONS.map((item) => (
-                    <div key={item.action} className="flex items-center gap-3">
-                      <span className="h-2 w-2 shrink-0 rounded-full bg-green-500" />
-                      <span className="flex-1 text-sm font-normal text-[var(--foreground)]">{item.action}</span>
-                      <span className="shrink-0 text-sm font-medium text-green-600 text-right">{item.outcome}</span>
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-auto pt-4">
-                  <button className="text-sm font-medium text-[var(--sidebar-primary)] cursor-pointer">View all actions →</button>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* VERSION K — Streamlined */}
-        {narrativeVersion === "K" && (
-          <div className="mx-auto max-w-6xl w-full px-8 pt-10 pb-32">
-            {pageHeader}
-            {insightCards}
-            {chapterBreak}
-            {engagementWidget}
-
-            {/* Two cards: Recent feedback | How you compare */}
-            <div className="grid grid-cols-2 gap-5">
-              {/* Recent feedback */}
-              <div className="rounded-xl border border-[var(--border)]/50 bg-[var(--card)] p-6 flex flex-col">
-                <h3 className="text-lg font-bold text-[var(--foreground)]">Recent feedback</h3>
-                <div className="mt-3 mb-4 flex items-start gap-2">
-                  <Sparkles
-                    className="mt-0.5 shrink-0"
-                    style={{ width: 18, height: 18, color: "var(--foreground)", opacity: 0.6 }}
-                  />
-                  <p className="text-base font-normal italic leading-snug text-[var(--foreground)]">
-                    Your team is sharing — 3 new responses this week.
-                  </p>
-                </div>
-                {feedbackBlockquotes}
-                <div className="mt-auto pt-4">
-                  <button className="text-sm font-medium cursor-pointer" style={{ color: "var(--muted-foreground)" }}>View all feedback →</button>
-                </div>
-              </div>
-
-              {/* How you compare */}
-              <div className="rounded-xl border border-[var(--border)]/50 bg-[var(--card)] p-6 flex flex-col">
-                <h3 className="text-lg font-bold text-[var(--foreground)]">How you compare</h3>
-                <div className="mt-3">
-                  <span className="text-3xl font-bold text-[var(--foreground)]">Top 25%</span>
-                  <p className="text-sm font-normal mt-0.5" style={{ color: "var(--muted-foreground)" }}>of managers your size</p>
-                </div>
-                <div className="mt-5 flex flex-col">
-                  {compareStats.map((stat, i, arr) => (
-                    <div key={stat.label} className={`flex items-center justify-between py-2.5 ${i < arr.length - 1 ? "border-b border-[var(--border)]" : ""}`}>
-                      <span className="text-sm font-normal" style={{ color: "var(--muted-foreground)" }}>{stat.label}</span>
-                      <span className={`text-sm font-semibold ${stat.green ? "text-green-600" : "text-[var(--foreground)]"}`}>{stat.value}</span>
-                    </div>
-                  ))}
-                </div>
-                <p className="mt-auto pt-4 text-sm" style={{ color: "var(--foreground)", opacity: 0.7 }}>Your weekly 1:1s correlate with +0.4 engagement over 12 weeks</p>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* VERSION L — Minimal */}
-        {narrativeVersion === "L" && (
-          <div className="mx-auto max-w-6xl w-full px-8 pt-10 pb-32">
-            {pageHeader}
-            {insightCards}
-            {chapterBreak}
-            {engagementWidget}
-
-            {/* Recent feedback — full width, horizontal snippets */}
-            <div className="rounded-xl border border-[var(--border)]/50 bg-[var(--card)] p-6 mb-4">
-              <h3 className="text-lg font-bold text-[var(--foreground)] mb-4">Recent feedback</h3>
-              <div className="grid grid-cols-3 gap-4">
-                {FEEDBACK_SNIPPETS.map((snippet) => (
-                  <p key={snippet} className="text-sm text-[var(--foreground)] border-l-2 pl-3" style={{ borderColor: "color-mix(in srgb, var(--muted-foreground) 20%, transparent)" }}>
-                    &ldquo;{snippet}&rdquo;
-                  </p>
-                ))}
-              </div>
-              <div className="mt-4 flex justify-end">
-                <button className="text-sm font-medium cursor-pointer" style={{ color: "var(--muted-foreground)" }}>View all feedback →</button>
-              </div>
-            </div>
-
-            {/* How you compare — full width, two-column layout */}
-            <div className="rounded-xl border border-[var(--border)]/50 bg-[var(--card)] p-6">
-              <div className="flex gap-8">
-                <div className="w-1/2 shrink-0">
-                  <h3 className="text-lg font-bold text-[var(--foreground)]">How you compare</h3>
-                  <div className="mt-3">
-                    <span className="text-3xl font-bold text-[var(--foreground)]">Top 25%</span>
-                    <p className="text-sm font-normal mt-0.5" style={{ color: "var(--muted-foreground)" }}>of managers your size</p>
-                  </div>
-                </div>
-                <div className="flex-1 flex flex-col justify-center border-l border-[var(--border)] pl-8">
-                  {compareStats.map((stat, i, arr) => (
-                    <div key={stat.label} className={`flex items-center justify-between py-2.5 ${i < arr.length - 1 ? "border-b border-[var(--border)]" : ""}`}>
-                      <span className="text-sm font-normal" style={{ color: "var(--muted-foreground)" }}>{stat.label}</span>
-                      <span className={`text-sm font-semibold ${stat.green ? "text-green-600" : "text-[var(--foreground)]"}`}>{stat.value}</span>
-                    </div>
-                  ))}
-                  <p className="mt-3 text-sm" style={{ color: "var(--foreground)", opacity: 0.7 }}>Your weekly 1:1s correlate with +0.4 engagement over 12 weeks</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
+        <div className="mx-auto max-w-6xl w-full px-8 pt-10 pb-32">
+          {pageHeader}
+          {currentInsightCards}
+          {chapterBreak}
+          {engagementWidget}
+          {belowFoldCards}
+        </div>
       </div>
     </div>
   );
